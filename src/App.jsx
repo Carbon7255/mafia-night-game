@@ -1,21 +1,19 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Home from "./pages/Home";
+import GameRoom from "./pages/GameRoom";
+import JoinGame from "./pages/JoinGame";
+
 function App() {
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-        height: "100vh",
-        gap: "20px",
-      }}
-    >
-      <h1>Mafia Mystery</h1>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
 
-      <button>Create Game</button>
+        <Route path="/room/:code" element={<GameRoom />} />
 
-      <button>Join Game</button>
-    </div>
+        <Route path="/join" element={<JoinGame />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 
