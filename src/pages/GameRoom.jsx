@@ -1,40 +1,75 @@
-import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { db } from "../firebase";
-import { collection, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 
 function GameRoom() {
+
   const { code } = useParams();
-  const [players, setPlayers] = useState([]);
+
+  const [room, setRoom] = useState(null);
+
 
   useEffect(() => {
-    const playersRef = collection(db, "rooms", code, "players");
 
-    const unsubscribe = onSnapshot(playersRef, (snapshot) => {
-      const playerList = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
+    const roomRef = doc(db, "rooms", code);
 
-      setPlayers(playerList);
-    });
+
+    const unsubscribe = onSnapshot(
+      roomRef,
+      (snapshot) => {
+
+        if (snapshot.exists()) {
+          setRoom(snapshot.data());
+        }
+
+      }
+    );
+
 
     return () => unsubscribe();
+
   }, [code]);
+
+
+  if (!room) {
+    return (
+      <h2>
+        Loading room...
+      </h2>
+    );
+  }
+
 
   return (
     <div>
-      <h1>Game Room</h1>
 
-      <h2>Room Code: {code}</h2>
+      <h1>Mafia Night</h1>
 
-      <h3>Players:</h3>
 
-      {players.map((player) => (
+      <h2>
+        Room Code: {code}
+      </h2>
+
+
+      <h3>
+        Players ({room.players.length}/{room.maxPlayers})
+      </h3>
+
+
+      {room.players.map((player) => (
         <p key={player.id}>
           {player.name}
+          {player.isHost && " (Host)"}
         </p>
       ))}
+
+
+      <h3>
+        Waiting for players...
+      </h3>
+
+
     </div>
   );
 }

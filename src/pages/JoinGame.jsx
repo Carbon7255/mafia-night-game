@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addPlayer } from "../services/playerService";
+import { roomExists, isNameTaken } from "../services/roomService";
 
 function JoinGame() {
   const [name, setName] = useState("");
@@ -8,11 +9,27 @@ function JoinGame() {
   const navigate = useNavigate();
 
   async function joinGame() {
-    if (code.trim() !== "" && name.trim() !== "") {
-      await addPlayer(code.toUpperCase(), name);
+    const roomCode = code.trim().toUpperCase();
+    const playerName = name.trim();
 
-      navigate(`/room/${code.toUpperCase()}`);
+    if (!playerName || !roomCode) {
+      alert("Please enter your name and room code.");
+      return;
     }
+
+    if (!(await roomExists(roomCode))) {
+      alert("Room not found.");
+      return;
+    }
+
+    if (await isNameTaken(roomCode, playerName)) {
+      alert("That name is already taken.");
+      return;
+    }
+
+    await addPlayer(roomCode, playerName);
+
+    navigate(`/room/${roomCode}`);
   }
 
   return (
@@ -21,10 +38,13 @@ function JoinGame() {
 
       <input
         type="text"
-        placeholder="Enter Your Name"
+        placeholder="Your Name"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
+
+      <br />
+      <br />
 
       <input
         type="text"
@@ -33,8 +53,11 @@ function JoinGame() {
         onChange={(e) => setCode(e.target.value)}
       />
 
+      <br />
+      <br />
+
       <button onClick={joinGame}>
-        Join
+        Join Game
       </button>
     </div>
   );

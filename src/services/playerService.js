@@ -19,14 +19,16 @@ export function getPlayerId() {
 export async function addPlayer(roomCode, name) {
   const playerId = getPlayerId();
 
-  await setDoc(
-    doc(db, "rooms", roomCode, "players", playerId),
-    {
-      name: name,
-      alive: true,
-      joinedAt: serverTimestamp(),
-    }
-  );
+await setDoc(
+  doc(db, "rooms", roomCode, "players", playerId),
+  {
+    name,
+    alive: true,
+    connected: true,
+    joinedAt: serverTimestamp(),
+  },
+  { merge: true }
+);
 
   return playerId;
 }
