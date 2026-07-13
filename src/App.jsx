@@ -5,6 +5,7 @@ import JoinGame from "./pages/JoinGame";
 import CreateGame from "./pages/CreateGame";
 import GamePreview from "./pages/GamePreview";
 import CreateRoom from "./pages/CreateRoom";
+import RoleReveal from "./pages/RoleReveal";
 
 function App() {
   return (
@@ -21,6 +22,8 @@ function App() {
         <Route path="/preview" element={<GamePreview />} />
 
         <Route path="/create-room" element={<CreateRoom />} />
+
+        <Route path="/role/:code" element={<RoleReveal />} />
       </Routes>
     </BrowserRouter>
   );

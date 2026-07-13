@@ -8,15 +8,13 @@ function CreateRoom() {
   const navigate = useNavigate();
 
   const {
-    mode,
     maxPlayers,
     hostName,
     finalRoles,
+    selectedSpecialRoles,
   } = location.state || {};
 
-
   useEffect(() => {
-
     async function create() {
 
       const code = Math.random()
@@ -24,32 +22,25 @@ function CreateRoom() {
         .substring(2, 8)
         .toUpperCase();
 
-
       const playerId = getPlayerId();
 
-
-      await createRoom(
-        code,
-        {
-          hostName,
-          maxPlayers,
-          roles: finalRoles,
-          hostId: playerId,
-        }
-      );
-
+      await createRoom(code, {
+        hostName,
+        maxPlayers,
+        roles: {
+          finalRoles,
+        },
+        selectedSpecialRoles: selectedSpecialRoles || [],
+        hostId: playerId,
+      });
 
       navigate(`/room/${code}`);
 
     }
 
-
-    if (mode) {
-      create();
-    }
+    create();
 
   }, []);
-
 
   return (
     <div>

@@ -1,5 +1,9 @@
 import { db } from "../firebase";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import {
+  doc,
+  runTransaction,
+  serverTimestamp,
+} from "firebase/firestore";
 
 function generatePlayerId() {
   return crypto.randomUUID();
@@ -16,19 +20,44 @@ export function getPlayerId() {
   return playerId;
 }
 
-export async function addPlayer(roomCode, name) {
+export async function addPlayer(roomCode, playerName) {
+  const roomRef = doc(db, "rooms", roomCode.toUpperCase());
+
   const playerId = getPlayerId();
 
-await setDoc(
-  doc(db, "rooms", roomCode, "players", playerId),
-  {
-    name,
-    alive: true,
-    connected: true,
-    joinedAt: serverTimestamp(),
-  },
-  { merge: true }
-);
+  await runTransaction(db, async (transaction) => {
+    const roomSnapshot = await transaction.get(roomRef);
 
-  return playerId;
+    if (!roomSnapshot.exists()) {
+      throw new Error("Room not found");
+    }
+
+    const roomData = roomSnapshot.data();
+
+    const players = roomData.players || [];
+
+    const duplicate = players.some(
+      (player) =>
+        player.name.toLowerCase() === playerName.trim().toLowerCase()
+    );
+
+    if (duplicate) {
+      throw new Error("Name already taken");
+    }
+
+    const newPlayer = {
+      id: playerId,
+      name: playerName.trim(),
+      isHost: false,
+      joinedAt: Date.now(),
+    };
+
+    transaction.update(roomRef, {
+      players: [
+        ...players,
+        newPlayer,
+      ],
+      updatedAt: serverTimestamp(),
+    });
+  });
 }

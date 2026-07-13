@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addPlayer } from "../services/playerService";
-import { roomExists, isNameTaken } from "../services/roomService";
 
 function JoinGame() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+
   const navigate = useNavigate();
 
   async function joinGame() {
@@ -17,19 +17,14 @@ function JoinGame() {
       return;
     }
 
-    if (!(await roomExists(roomCode))) {
-      alert("Room not found.");
-      return;
+    try {
+      await addPlayer(roomCode, playerName);
+
+      navigate(`/room/${roomCode}`);
+    } catch (error) {
+      console.error(error);
+      alert(error.message);
     }
-
-    if (await isNameTaken(roomCode, playerName)) {
-      alert("That name is already taken.");
-      return;
-    }
-
-    await addPlayer(roomCode, playerName);
-
-    navigate(`/room/${roomCode}`);
   }
 
   return (
