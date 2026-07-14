@@ -64,8 +64,16 @@ export async function startGame(roomCode) {
     })
   );
 
+
   await updateDoc(roomRef, {
-    players: updatedPlayers,
-    status: "starting",
+  players: updatedPlayers,
+
+  status: "playing",
+
+  phase: "roleReveal",
+
+  dayNumber: 1,
+
+  nightNumber: 1,
   });
 }

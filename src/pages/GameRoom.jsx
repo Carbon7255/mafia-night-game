@@ -28,9 +28,30 @@ function GameRoom() {
   }
 
 
-  if (room?.status === "starting") {
-    navigate(`/role/${code}`);
-  }
+  useEffect(() => {
+  if (!room) return;
+
+  switch (room.phase) {
+    case "roleReveal":
+      navigate(`/role/${code}`);
+      break;
+
+    case "night":
+      navigate(`/night/${code}`);
+      break;
+
+    case "morning":
+      navigate(`/morning/${code}`);
+      break;
+
+    case "voting":
+      navigate(`/vote/${code}`);
+      break;
+
+    default:
+      break;
+    }
+  }, [room, code, navigate]);
 
 
   const currentPlayer = room.players.find(

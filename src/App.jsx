@@ -6,6 +6,10 @@ import CreateGame from "./pages/CreateGame";
 import GamePreview from "./pages/GamePreview";
 import CreateRoom from "./pages/CreateRoom";
 import RoleReveal from "./pages/RoleReveal";
+import Credits from "./pages/Credits";
+import Night from "./pages/Night";
+import Morning from "./pages/Morning";
+import Voting from "./pages/Voting";
 
 function App() {
   return (
@@ -24,6 +28,14 @@ function App() {
         <Route path="/create-room" element={<CreateRoom />} />
 
         <Route path="/role/:code" element={<RoleReveal />} />
+        
+        <Route path="/credits" element={<Credits />} />
+
+        <Route path="/night/:code" element={<Night />} />
+
+        <Route path="/morning/:code" element={<Morning />} />
+
+        <Route path="/vote/:code" element={<Voting />} />
       </Routes>
     </BrowserRouter>
   );

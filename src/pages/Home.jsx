@@ -19,6 +19,10 @@ const navigate = useNavigate();
       <button onClick={() => navigate("/join")}>
         Join Game
       </button>
+      
+      <button onClick={() => navigate("/credits")}>
+        Credits
+      </button>
     </div>
   );
 
