@@ -61,6 +61,8 @@ export async function startGame(roomCode) {
     (player, index) => ({
       ...player,
       role: shuffledRoles[index],
+      alive: true,
+      ...(shuffledRoles[index] === "Bodyguard" ? { vest: true } : {}),
     })
   );
 

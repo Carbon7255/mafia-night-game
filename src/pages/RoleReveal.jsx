@@ -1,86 +1,95 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { db } from "../firebase";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, updateDoc, getDoc } from "firebase/firestore";
 import { getPlayerId } from "../services/playerService";
-import { useNavigate } from "react-router-dom";
-import { updateDoc } from "firebase/firestore";
-import { getDoc } from "firebase/firestore";
 
 function RoleReveal() {
   const { code } = useParams();
   const navigate = useNavigate();
+
   const [role, setRole] = useState(null);
 
+
+  // Get player's role
   useEffect(() => {
     const roomRef = doc(db, "rooms", code.toUpperCase());
 
     const unsubscribe = onSnapshot(roomRef, (snapshot) => {
-      if (snapshot.exists()) {
-        const room = snapshot.data();
+      if (!snapshot.exists()) return;
 
-        const player = room.players.find(
-          (p) => p.id === getPlayerId()
-        );
+      const room = snapshot.data();
 
-        if (player) {
-          setRole(player.role);
-        }
+      const player = room.players.find(
+        (p) => p.id === getPlayerId()
+      );
+
+      if (player) {
+        setRole(player.role);
       }
     });
 
     return () => unsubscribe();
+
   }, [code]);
 
+
+  // Move to night phase
   useEffect(() => {
-  const roomRef = doc(db, "rooms", code.toUpperCase());
-
-  const unsubscribe = onSnapshot(roomRef, (snapshot) => {
-    if (!snapshot.exists()) return;
-
-    const room = snapshot.data();
-
-    if (room.phase === "night") {
-      navigate(`/night/${code}`);
-    }
-  });
-
-  useEffect(() => {
-  if (!role) return;
-
-  const timer = setTimeout(async () => {
     const roomRef = doc(db, "rooms", code.toUpperCase());
 
-    const snap = await getDoc(roomRef);
+    const unsubscribe = onSnapshot(roomRef, (snapshot) => {
+      if (!snapshot.exists()) return;
 
-    if (!snap.exists()) return;
+      const room = snapshot.data();
 
-    const room = snap.data();
+      if (room.phase === "night") {
+        navigate(`/night/${code}`);
+      }
+    });
 
-    if (room.phase === "roleReveal") {
-      await updateDoc(roomRef, {
-        phase: "night",
-      });
-    }
-  }, 10000);
+    return () => unsubscribe();
 
-  return () => clearTimeout(timer);
+  }, [code, navigate]);
 
-}, [role]);
 
-  return () => unsubscribe();
-}, [code, navigate]);
+  // Host starts night after reveal timer
+  useEffect(() => {
+    if (!role) return;
+
+    const timer = setTimeout(async () => {
+
+      const roomRef = doc(db, "rooms", code.toUpperCase());
+
+      const snap = await getDoc(roomRef);
+
+      if (!snap.exists()) return;
+
+      const room = snap.data();
+
+      if (room.phase === "roleReveal") {
+        await updateDoc(roomRef, {
+          phase: "night",
+          nightStartedAt: Date.now(),
+        });
+      }
+
+    }, 10000);
+
+
+    return () => clearTimeout(timer);
+
+  }, [role, code]);
+
 
   if (!role) {
-    return (
-      <h2>
-        Revealing role...
-      </h2>
-    );
+    return <h2>Revealing role...</h2>;
   }
+
 
   return (
     <div>
+
       <h1>Mafia Night</h1>
 
       <h2>Your Role</h2>
