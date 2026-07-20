@@ -1,14 +1,48 @@
 import { runNightResolution } from "./nightEngine";
 
-// Only the host schedules the resolution. Every non-host client returns
-// null immediately, so we don't get 8 competing setTimeouts racing to
-// resolve the same night.
-export function startNightTimer(roomCode, seconds = 60, isHost = false) {
-  if (!isHost) return null;
+
+export function startNightTimer(
+  roomCode,
+  seconds = 10,
+  isHost = false
+) {
+
+  if (!isHost) {
+    console.log("Not host. Timer skipped.");
+    return null;
+  }
+
 
   const timer = setTimeout(async () => {
-    await runNightResolution(roomCode);
+
+    console.log("Timer finished. Starting resolver...");
+
+
+    try {
+
+      const result =
+        await runNightResolution(roomCode);
+
+
+      console.log(
+        "Resolver completed:",
+        result
+      );
+
+
+    } catch(error) {
+
+      console.error(
+        "Resolver ERROR:",
+        error
+      );
+
+    }
+
+
   }, seconds * 1000);
 
+
   return timer;
+
 }
