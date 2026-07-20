@@ -75,6 +75,12 @@ function Night() {
     const isHost =
       room.hostId === player.id;
 
+    console.log("HOST CHECK", {
+      roomHost: room.hostId,
+      playerId: player.id,
+      isHost
+    });
+
 
     if (!isHost) {
 
@@ -86,7 +92,7 @@ function Night() {
 
     timerStartedRef.current = true;
 
-
+    console.log("Starting timer");
     const timer = startNightTimer(
       code,
       10,
