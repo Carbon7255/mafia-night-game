@@ -5,6 +5,7 @@ import { resolveNight } from "./nightResolver";
 import { checkWinCondition } from "./winService";
 
 export async function runNightResolution(roomCode) {
+  console.log("ENGINE STARTED", roomCode);
   const roomRef = doc(db, "rooms", roomCode.toUpperCase());
 
   const snapshot = await getDoc(roomRef);

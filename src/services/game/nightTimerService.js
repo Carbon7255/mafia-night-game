@@ -1,6 +1,5 @@
 import { runNightResolution } from "./nightEngine";
 
-
 export function startNightTimer(
   roomCode,
   seconds = 10,
@@ -8,41 +7,31 @@ export function startNightTimer(
 ) {
 
   if (!isHost) {
-    console.log("Not host. Timer skipped.");
+    console.log("Not host");
     return null;
   }
 
+  console.log("Timer created");
 
-  const timer = setTimeout(async () => {
+  setTimeout(async () => {
 
-    console.log("Timer finished. Starting resolver...");
-
+    console.log("Timer ended");
 
     try {
 
-      const result =
-        await runNightResolution(roomCode);
+      await runNightResolution(roomCode);
 
+      console.log("Night resolution finished");
 
-      console.log(
-        "Resolver completed:",
-        result
-      );
-
-
-    } catch(error) {
+    } catch (error) {
 
       console.error(
-        "Resolver ERROR:",
+        "Night resolution error:",
         error
       );
 
     }
 
-
   }, seconds * 1000);
-
-
-  return timer;
 
 }
