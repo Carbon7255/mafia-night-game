@@ -53,33 +53,42 @@ function RoleReveal() {
   }, [code, navigate]);
 
 
-  // Host starts night after reveal timer
-  useEffect(() => {
-    if (!role) return;
+// Only the host starts the night
+useEffect(() => {
+  if (!role) return;
 
-    const timer = setTimeout(async () => {
+  const timer = setTimeout(async () => {
 
-      const roomRef = doc(db, "rooms", code.toUpperCase());
+    const roomRef = doc(db, "rooms", code.toUpperCase());
 
-      const snap = await getDoc(roomRef);
+    const snap = await getDoc(roomRef);
 
-      if (!snap.exists()) return;
+    if (!snap.exists()) return;
 
-      const room = snap.data();
+    const room = snap.data();
 
-      if (room.phase === "roleReveal") {
-        await updateDoc(roomRef, {
-          phase: "night",
-          nightStartedAt: Date.now(),
-        });
-      }
+    const player = room.players.find(
+      (p) => p.id === getPlayerId()
+    );
 
-    }, 10000);
+    if (!player) return;
 
+    const isHost = room.hostId === player.id;
 
-    return () => clearTimeout(timer);
+    if (!isHost) return;
 
-  }, [role, code]);
+    if (room.phase === "roleReveal") {
+      await updateDoc(roomRef, {
+        phase: "night",
+        nightStartedAt: Date.now(),
+      });
+    }
+
+  }, 10000);
+
+  return () => clearTimeout(timer);
+
+}, [role, code]);
 
 
   if (!role) {

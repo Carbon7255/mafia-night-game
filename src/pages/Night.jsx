@@ -57,59 +57,38 @@ function Night() {
 
 
 
-  // Only host starts night resolution timer
+useEffect(() => {
+  if (!room || timerStartedRef.current) return;
 
-  useEffect(() => {
+  const player = room.players.find(
+    (p) => p.id === getPlayerId()
+  );
 
-    if (!room || timerStartedRef.current) return;
+  if (!player) return;
 
+  const isHost = room.hostId === player.id;
 
-    const player = room.players.find(
-      (p) => p.id === getPlayerId()
-    );
-
-
-    if (!player) return;
-
-
-    const isHost =
-      room.hostId === player.id;
-
-    console.log("HOST CHECK", {
-      roomHost: room.hostId,
-      playerId: player.id,
-      isHost
-    });
-
-
-    if (!isHost) {
-
-      timerStartedRef.current = true;
-      return;
-
-    }
-
-
+  // Non-hosts never create a timer
+  if (!isHost) {
     timerStartedRef.current = true;
+    return;
+  }
 
-    console.log("Starting timer");
-    const timer = startNightTimer(
-      code,
-      10,
-      true
-    );
+  timerStartedRef.current = true;
 
+  const timer = startNightTimer(
+    code,
+    10,
+    true
+  );
 
-    return () => {
+  return () => {
+    if (timer) {
+      clearTimeout(timer);
+    }
+  };
 
-      if (timer) {
-        clearTimeout(timer);
-      }
-
-    };
-
-
-  }, [room, code]);
+}, [room, code]);
 
 
 
@@ -145,7 +124,7 @@ function Night() {
     const interval =
       setInterval(
         tick,
-        1000
+        250
       );
 
 
