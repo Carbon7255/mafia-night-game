@@ -73,7 +73,7 @@ function CreateRoom() {
     hostName,
     finalRoles,
     extraRoles,
-    nightDuration,
+    timers,
     navigate,
   ]);
 
