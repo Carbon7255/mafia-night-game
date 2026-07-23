@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import "./App.css";
 
 import Home from "./pages/Home";
 import GameRoom from "./pages/GameRoom";
@@ -19,31 +20,18 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-
         <Route path="/create" element={<CreateGame />} />
-
         <Route path="/preview" element={<GamePreview />} />
-
         <Route path="/create-room" element={<CreateRoom />} />
-
         <Route path="/join" element={<JoinGame />} />
-
         <Route path="/room/:code" element={<GameRoom />} />
-
         <Route path="/role/:code" element={<RoleReveal />} />
-
         <Route path="/night/:code" element={<Night />} />
-
         <Route path="/morning/:code" element={<Morning />} />
-
         <Route path="/vote/:code" element={<Voting />} />
-
         <Route path="/vote-results/:code" element={<VoteResults />} />
-
         <Route path="/gameover/:code" element={<GameOver />} />
-
         <Route path="/credits" element={<Credits />} />
-        
       </Routes>
     </BrowserRouter>
   );
