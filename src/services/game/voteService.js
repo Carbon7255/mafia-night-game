@@ -1,12 +1,23 @@
-import { doc, updateDoc, getDoc } from "firebase/firestore";
+import {
+  doc,
+  updateDoc,
+  getDoc,
+} from "firebase/firestore";
+
 import { db } from "../../firebase";
 import { roleRules } from "../../data/roleRules";
 import { checkWinCondition } from "./winService";
 
-// Votes are stored as votes.<voterId> = targetId, same map pattern as
-// nightActions, so re-voting overwrites cleanly.
-export async function submitVote(roomCode, voterId, targetId) {
-  const roomRef = doc(db, "rooms", roomCode.toUpperCase());
+export async function submitVote(
+  roomCode,
+  voterId,
+  targetId
+) {
+  const roomRef = doc(
+    db,
+    "rooms",
+    roomCode.toUpperCase()
+  );
 
   await updateDoc(roomRef, {
     [`votes.${voterId}`]: targetId,
@@ -14,7 +25,12 @@ export async function submitVote(roomCode, voterId, targetId) {
 }
 
 export async function resolveVoting(roomCode) {
-  const roomRef = doc(db, "rooms", roomCode.toUpperCase());
+  const roomRef = doc(
+    db,
+    "rooms",
+    roomCode.toUpperCase()
+  );
+
   const snapshot = await getDoc(roomRef);
 
   if (!snapshot.exists()) {
@@ -25,49 +41,117 @@ export async function resolveVoting(roomCode) {
   const players = room.players || [];
   const votes = room.votes || {};
 
-  // Judge's decision was locked in during the night that just ended.
-  const executionCancelled = room.nightResult?.executionCancelled === true;
+  const executionCancelled =
+    room.nightResult?.executionCancelled === true;
+
+  const tally = {};
+  let abstainVotes = 0;
+  let ballotsCast = 0;
+
+  Object.entries(votes).forEach(
+    ([voterId, targetId]) => {
+      const voter = players.find(
+        (player) => player.id === voterId
+      );
+
+      if (!voter || voter.alive === false) {
+        return;
+      }
+
+      ballotsCast += 1;
+
+      const votePower =
+        roleRules[voter.role]?.votePower || 1;
+
+      if (!targetId) {
+        abstainVotes += votePower;
+        return;
+      }
+
+      tally[targetId] =
+        (tally[targetId] || 0) + votePower;
+    }
+  );
+
+  const sortedVotes = Object.entries(tally)
+    .map(([targetId, count]) => ({
+      targetId,
+      count,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const tie =
+    sortedVotes.length > 1 &&
+    sortedVotes[0].count === sortedVotes[1].count;
 
   let executedId = null;
 
-  if (!executionCancelled) {
-    const tally = {};
-
-    Object.entries(votes).forEach(([voterId, targetId]) => {
-      if (!targetId) return; // no vote / abstain doesn't count
-
-      const voter = players.find((p) => p.id === voterId);
-      if (!voter || voter.alive === false) return;
-
-      const weight = roleRules[voter.role]?.votePower || 1;
-      tally[targetId] = (tally[targetId] || 0) + weight;
-    });
-
-    const sorted = Object.entries(tally).sort((a, b) => b[1] - a[1]);
-
-    // Only execute on a clear plurality — a tie for first means no one dies.
-    if (sorted.length > 0 && (sorted.length === 1 || sorted[0][1] > sorted[1][1])) {
-      executedId = sorted[0][0];
-    }
+  if (
+    !executionCancelled &&
+    !tie &&
+    sortedVotes.length > 0
+  ) {
+    executedId = sortedVotes[0].targetId;
   }
 
   const updatedPlayers = players.map((player) =>
-    player.id === executedId ? { ...player, alive: false } : player
+    player.id === executedId
+      ? {
+          ...player,
+          alive: false,
+        }
+      : player
   );
 
-  const winner = checkWinCondition(updatedPlayers);
+  const winner =
+    checkWinCondition(updatedPlayers);
+
+  const counts = sortedVotes.map((entry) => {
+    const target = players.find(
+      (player) => player.id === entry.targetId
+    );
+
+    return {
+      targetId: entry.targetId,
+      name: target?.name || "Unknown",
+      votes: entry.count,
+    };
+  });
+
+  if (abstainVotes > 0) {
+    counts.push({
+      targetId: null,
+      name: "Abstain",
+      votes: abstainVotes,
+    });
+  }
 
   await updateDoc(roomRef, {
     players: updatedPlayers,
-    executedId: executedId || null,
+
+    voteResult: {
+      counts,
+      ballotsCast,
+      eligibleVoters: players.filter(
+        (player) => player.alive !== false
+      ).length,
+      executedId,
+      executionCancelled,
+      tie,
+    },
+
+    executedId,
     executionCancelled,
-    votes: {},
     winner: winner || null,
-    phase: winner ? "gameOver" : "night",
-    dayNumber: (room.dayNumber || 1) + 1,
-    nightNumber: winner ? room.nightNumber || 1 : (room.nightNumber || 1) + 1,
-    nightStartedAt: winner ? null : Date.now(),
+    votes: {},
+    phase: "voteResults",
   });
 
-  return { executedId, winner };
+  return {
+    executedId,
+    executionCancelled,
+    tie,
+    winner,
+    counts,
+  };
 }

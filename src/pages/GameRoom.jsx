@@ -22,8 +22,6 @@ function GameRoom() {
     return () => unsubscribe();
   }, [code]);
 
-  // This effect must run every render regardless of whether `room` is
-  // loaded yet, so the early "loading" return below has to come after it.
   useEffect(() => {
     if (!room) return;
 
@@ -54,7 +52,13 @@ function GameRoom() {
   }, [room, code, navigate]);
 
   if (!room) {
-    return <h2>Loading room...</h2>;
+    return (
+      <div className="page">
+        <div className="game-card">
+          <h1>Loading Room...</h1>
+        </div>
+      </div>
+    );
   }
 
   const currentPlayer = room.players.find(
@@ -63,28 +67,101 @@ function GameRoom() {
 
   const isHost = currentPlayer?.isHost;
 
+  function copyCode() {
+    navigator.clipboard.writeText(code);
+  }
+
   return (
-    <div>
-      <h1>Mafia Night</h1>
+    <div className="page">
 
-      <h2>Room Code: {code}</h2>
+      <div className="game-card">
 
-      <h3>
-        Players ({room.players?.length || 0}/{room.maxPlayers})
-      </h3>
+        <h1>Game Lobby</h1>
 
-      {room.players?.map((player) => (
-        <p key={player.id}>
-          {player.name}
-          {player.isHost && " (Host)"}
+        <p className="section-text">
+          Invite your friends using the room code.
         </p>
-      ))}
 
-      {isHost && (
-        <button onClick={() => startGame(code)}>Start Game</button>
-      )}
+        <div className="select-card selected">
 
-      <h3>Waiting for players...</h3>
+          <h2 style={{ fontSize: "34px", letterSpacing: "4px" }}>
+            {code}
+          </h2>
+
+          <button
+            className="secondary-btn"
+            style={{ marginTop: "15px" }}
+            onClick={copyCode}
+          >
+            Copy Room Code
+          </button>
+
+        </div>
+
+        <div className="section">
+
+          <h2>
+            Players ({room.players.length}/{room.maxPlayers})
+          </h2>
+
+          <div className="role-grid">
+
+            {room.players.map((player) => (
+
+              <div
+                key={player.id}
+                className="role-card locked"
+              >
+                <div>
+
+                  <strong>{player.name}</strong>
+
+                  {player.isHost && (
+                    <div
+                      style={{
+                        marginTop: "8px",
+                        color: "#3b82f6",
+                        fontSize: "14px",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      HOST
+                    </div>
+                  )}
+
+                </div>
+              </div>
+
+            ))}
+
+          </div>
+
+        </div>
+
+        <div
+          style={{
+            marginTop: "30px",
+            textAlign: "center",
+            color: "#9ca3af",
+            fontSize: "18px",
+          }}
+        >
+          Waiting for players...
+        </div>
+
+        {isHost && (
+
+          <button
+            className="primary-btn"
+            onClick={() => startGame(code)}
+          >
+            Start Game
+          </button>
+
+        )}
+
+      </div>
+
     </div>
   );
 }

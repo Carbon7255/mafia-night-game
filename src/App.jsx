@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+
 import Home from "./pages/Home";
 import GameRoom from "./pages/GameRoom";
 import JoinGame from "./pages/JoinGame";
@@ -10,6 +11,7 @@ import Credits from "./pages/Credits";
 import Night from "./pages/Night";
 import Morning from "./pages/Morning";
 import Voting from "./pages/Voting";
+import VoteResults from "./pages/VoteResults";
 import GameOver from "./pages/GameOver";
 
 function App() {
@@ -18,19 +20,17 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
 
-        <Route path="/room/:code" element={<GameRoom />} />
-
-        <Route path="/join" element={<JoinGame />} />
-
         <Route path="/create" element={<CreateGame />} />
 
         <Route path="/preview" element={<GamePreview />} />
 
         <Route path="/create-room" element={<CreateRoom />} />
 
+        <Route path="/join" element={<JoinGame />} />
+
+        <Route path="/room/:code" element={<GameRoom />} />
+
         <Route path="/role/:code" element={<RoleReveal />} />
-        
-        <Route path="/credits" element={<Credits />} />
 
         <Route path="/night/:code" element={<Night />} />
 
@@ -38,7 +38,12 @@ function App() {
 
         <Route path="/vote/:code" element={<Voting />} />
 
+        <Route path="/vote-results/:code" element={<VoteResults />} />
+
         <Route path="/gameover/:code" element={<GameOver />} />
+
+        <Route path="/credits" element={<Credits />} />
+        
       </Routes>
     </BrowserRouter>
   );

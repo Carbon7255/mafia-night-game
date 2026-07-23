@@ -1,31 +1,46 @@
 import { useNavigate } from "react-router-dom";
 
-
 function Home() {
-const navigate = useNavigate();
-
+  const navigate = useNavigate();
 
   return (
-    <div>
-      <h1>Mafia Night</h1>
+    <div className="page">
 
-      <br />
-      <br />
+      <div className="home-card">
 
-      <button onClick={() => navigate("/create")}>
-        Create Game
-      </button>
+        <h1 className="logo">🎭</h1>
 
-      <button onClick={() => navigate("/join")}>
-        Join Game
-      </button>
-      
-      <button onClick={() => navigate("/credits")}>
-        Credits
-      </button>
+        <h1 className="title">MAFIA NIGHT</h1>
+
+        <p className="subtitle">
+          Companion Game
+        </p>
+
+        <button
+          className="primary-btn"
+          onClick={() => navigate("/create")}
+        >
+          Create Game
+        </button>
+
+        <button
+          className="primary-btn"
+          onClick={() => navigate("/join")}
+        >
+          Join Game
+        </button>
+
+        <button
+          className="secondary-btn"
+          onClick={() => navigate("/credits")}
+        >
+          Credits
+        </button>
+
+      </div>
+
     </div>
   );
-
 }
 
 export default Home;

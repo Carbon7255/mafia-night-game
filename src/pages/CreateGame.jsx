@@ -2,167 +2,244 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { gameModes } from "../data/gameModes";
 
-
 function CreateGame() {
-    const [hostName, setHostName] = useState("");
-    const navigate = useNavigate();
-    const [maxPlayers, setMaxPlayers] = useState(8);
-    const [gameMode, setGameMode] = useState("classic");
-    const [extraRoles, setExtraRoles] = useState([]);
-    const mode = gameModes[gameMode];
+  const navigate = useNavigate();
+
+  const [hostName, setHostName] = useState("");
+  const [maxPlayers, setMaxPlayers] = useState(8);
+  const [gameMode, setGameMode] = useState("classic");
+  const [extraRoles, setExtraRoles] = useState([]);
+
+  const mode = gameModes[gameMode];
+
+  function toggleOptionalRole(role) {
+    if (extraRoles.includes(role.name)) {
+      setExtraRoles(extraRoles.filter((r) => r !== role.name));
+      return;
+    }
+
+    if (role.limitGroup === "townSpecial" && maxPlayers === 10) {
+      const alreadySelected = extraRoles.some(
+        (selected) =>
+          selected === "Spy" ||
+          selected === "Town Roleblocker"
+      );
+
+      if (alreadySelected) return;
+    }
+
+    setExtraRoles([...extraRoles, role.name]);
+  }
+
+  function createGame() {
+    if (!hostName.trim()) {
+      alert("Enter your name.");
+      return;
+    }
+
     const fixedRoles = mode.fixedRoles;
 
-    async function createGame() {
-        if (hostName.trim() === "") {
-        alert("Please enter your name.");
-        return;
+    if (fixedRoles.length > maxPlayers) {
+      alert("Too many fixed roles.");
+      return;
     }
 
-
-
-    const baseRoleCount = fixedRoles.length;
-
-    if (baseRoleCount > maxPlayers) {
-    alert("Too many fixed roles for this player count.");
-    return;
-    }
-
-    if (baseRoleCount + extraRoles.length > maxPlayers) {
-    alert("Too many roles selected for this player count.");
-    return;
+    if (fixedRoles.length + extraRoles.length > maxPlayers) {
+      alert("Too many roles selected.");
+      return;
     }
 
     navigate("/preview", {
-    state: {
+      state: {
         mode,
         maxPlayers,
         hostName,
         extraRoles,
-    }
+      },
     });
-    }
+  }
 
-    function toggleOptionalRole(role) {
+  return (
+    <div className="page">
 
-        if (extraRoles.includes(role.name)) {
-            setExtraRoles(
-            extraRoles.filter((r) => r !== role.name)
-            );
-            return;
-        }
+      <div className="game-card">
 
-
-        // Check if this group has a limit
-        if (role.limitGroup === "townSpecial" && maxPlayers === 10) {
-
-            const alreadySelected = extraRoles.some(
-            (selected) =>
-                selected === "Spy" ||
-                selected === "Town Roleblocker"
-            );
-
-            if (alreadySelected) {
-            return;
-            }
-        }
-
-
-        setExtraRoles([
-            ...extraRoles,
-            role.name,
-        ]);
-    }
-
-
-    return (
-        <div>
         <h1>Create Game</h1>
 
-        <input
+        <p className="section-text">
+          Setup your Mafia Night game.
+        </p>
+
+        <div className="input-group">
+
+          <label>Your Name</label>
+
+          <input
+            className="game-input"
             type="text"
-            placeholder="Your Name"
+            placeholder="Enter your name"
             value={hostName}
             onChange={(e) => setHostName(e.target.value)}
-        />
+          />
 
-        <h3>Game Mode</h3>
+        </div>
 
-            <select
-            value={gameMode}
-            onChange={(e) => setGameMode(e.target.value)}
-            >
-            {Object.keys(gameModes).map((modeKey) => (
-                <option key={modeKey} value={modeKey}>
-                {gameModes[modeKey].name}
-                </option>
+        <div className="section">
+
+          <h2>Game Mode</h2>
+
+          <div className="card-grid">
+
+            {Object.entries(gameModes).map(([key, value]) => (
+
+              <div
+                key={key}
+                className={`select-card ${
+                  gameMode === key ? "selected" : ""
+                }`}
+                onClick={() => setGameMode(key)}
+              >
+
+                <h3>{value.name}</h3>
+
+              </div>
+
             ))}
-            </select>
 
-            <label>
-                Max Players: {maxPlayers}
-            </label>
+          </div>
 
-            <input
-                type="range"
-                min="8"
-                max="12"
-                value={maxPlayers}
-                onChange={(e) => setMaxPlayers(Number(e.target.value))}
-            />
+        </div>
 
-            <h3>Fixed Roles</h3>
+        <div className="section">
+
+          <h2>Players</h2>
+
+          <div className="player-grid">
+
+            {[8, 9, 10, 11, 12].map((count) => (
+
+              <button
+                key={count}
+                className={
+                  maxPlayers === count
+                    ? "player-btn active"
+                    : "player-btn"
+                }
+                onClick={() => setMaxPlayers(count)}
+              >
+                {count}
+              </button>
+
+            ))}
+
+          </div>
+
+        </div>
+
+        <div className="section">
+
+          <h2>Fixed Roles</h2>
+
+          <div className="role-grid">
 
             {mode.fixedRoles.map((role) => (
-            <div key={role}>
-                <input
-                type="checkbox"
-                checked
-                disabled
-                />
+
+              <div
+                key={role}
+                className="role-card locked"
+              >
                 {role}
-            </div>
+              </div>
+
             ))}
 
+          </div>
 
-            <h3>Town Special Roles</h3>
+        </div>
+
+        <div className="section">
+
+          <h2>Town Specials</h2>
+
+          <div className="role-grid">
 
             {mode.optionalRoles.town.map((role) => (
-            <div key={role.name}>
-                <input
-                type="checkbox"
-                disabled={maxPlayers < role.minPlayers}
-                checked={extraRoles.includes(role.name)}
-                onChange={() => toggleOptionalRole(role)}
-                />
 
-                {role.name}
-            </div>
+              <div
+                key={role.name}
+                onClick={() => {
+                  if (maxPlayers >= role.minPlayers) {
+                    toggleOptionalRole(role);
+                  }
+                }}
+                className={`role-card ${
+                  extraRoles.includes(role.name)
+                    ? "selected"
+                    : ""
+                } ${
+                  maxPlayers < role.minPlayers
+                    ? "disabled"
+                    : ""
+                }`}
+              >
+
+                <strong>{role.name}</strong>
+
+              </div>
+
             ))}
 
+          </div>
 
-            <h3>Mafia Special Roles</h3>
+        </div>
+
+        <div className="section">
+
+          <h2>Mafia Specials</h2>
+
+          <div className="role-grid">
 
             {mode.optionalRoles.mafia.map((role) => (
-            <div key={role.name}>
-                <input
-                type="checkbox"
-                disabled={maxPlayers < role.minPlayers}
-                checked={extraRoles.includes(role.name)}
-                onChange={() => toggleOptionalRole(role)}
-                />
 
-                {role.name}
-            </div>
+              <div
+                key={role.name}
+                onClick={() => {
+                  if (maxPlayers >= role.minPlayers) {
+                    toggleOptionalRole(role);
+                  }
+                }}
+                className={`role-card ${
+                  extraRoles.includes(role.name)
+                    ? "selected"
+                    : ""
+                } ${
+                  maxPlayers < role.minPlayers
+                    ? "disabled"
+                    : ""
+                }`}
+              >
+
+                <strong>{role.name}</strong>
+
+              </div>
+
             ))}
 
-        <br />
-        <br />
+          </div>
 
-        <button onClick={createGame}>
-            Create Room
-        </button>
         </div>
-    );
-    }
+
+        <button
+          className="primary-btn"
+          onClick={createGame}
+        >
+          Create Room
+        </button>
+
+      </div>
+
+    </div>
+  );
+}
 
 export default CreateGame;

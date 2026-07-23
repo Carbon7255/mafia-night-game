@@ -7,7 +7,9 @@ import { usePhaseSync } from "../hooks/usePhaseSync";
 
 function Morning() {
   const { code } = useParams();
+
   const [room, setRoom] = useState(null);
+  const [continuing, setContinuing] = useState(false);
 
   useEffect(() => {
     const roomRef = doc(db, "rooms", code.toUpperCase());
@@ -21,68 +23,211 @@ function Morning() {
     return () => unsubscribe();
   }, [code]);
 
-  // Once the host clicks "Continue to Voting", every other client here
-  // gets redirected too.
   usePhaseSync(room?.phase, code, "morning");
 
   if (!room) {
-    return <h2>Loading morning...</h2>;
+    return (
+      <div className="page">
+        <div className="game-card loading-card">
+          <div className="loading-spinner" />
+          <h2>Loading Morning...</h2>
+        </div>
+      </div>
+    );
   }
 
-  const player = room.players.find((p) => p.id === getPlayerId());
+  const player = room.players.find(
+    (item) => item.id === getPlayerId()
+  );
+
   const result = room.nightResult || {};
   const deaths = result.deaths || [];
-  const deadPlayers = room.players.filter((p) => deaths.includes(p.id));
 
-  // Investigation/spy results are private — only shown to the player who
-  // submitted that action.
+  const deadPlayers = room.players.filter(
+    (item) => deaths.includes(item.id)
+  );
+
   const myInvestigation = result.investigations?.find(
-    (inv) => inv.playerId === player?.id
+    (investigation) =>
+      investigation.playerId === player?.id
   );
 
   const mySpyReport = result.spyReports?.find(
     (report) => report.playerId === player?.id
   );
 
-  async function continueToVoting() {
-    const roomRef = doc(db, "rooms", code.toUpperCase());
+  const spyTarget = room.players.find(
+    (item) => item.id === mySpyReport?.visited
+  );
 
-    await updateDoc(roomRef, {
-      phase: "voting",
-      votes: {},
-    });
+  const isHost =
+    room.hostId === player?.id ||
+    player?.isHost === true;
+
+  async function continueToVoting() {
+    if (!isHost || continuing) return;
+
+    setContinuing(true);
+
+    try {
+      const roomRef = doc(
+        db,
+        "rooms",
+        code.toUpperCase()
+      );
+
+      await updateDoc(roomRef, {
+        phase: "voting",
+        votes: {},
+      });
+    } finally {
+      setContinuing(false);
+    }
   }
 
   return (
-    <div>
-      <h1>Morning</h1>
+    <div className="page">
+      <div className="game-card morning-card">
+        <div className="phase-row">
+          <span className="phase-label">
+            MORNING
+          </span>
 
-      {deadPlayers.length === 0 ? (
-        <h2>No one died last night.</h2>
-      ) : (
-        <div>
-          <h2>Died last night:</h2>
-          {deadPlayers.map((p) => (
-            <p key={p.id}>{p.name}</p>
-          ))}
+          <span className="day-badge">
+            DAY {room.dayNumber || 1}
+          </span>
         </div>
-      )}
 
-      {myInvestigation && (
-        <p>Your investigation result: {myInvestigation.result}</p>
-      )}
+        <div className="morning-hero">
+          <div className="morning-icon">☀</div>
 
-      {mySpyReport && (
-        <p>
-          You saw them visit:{" "}
-          {room.players.find((p) => p.id === mySpyReport.visited)?.name ||
-            "no one"}
-        </p>
-      )}
+          <h1>Morning Has Arrived</h1>
 
-      {player?.isHost && (
-        <button onClick={continueToVoting}>Continue to Voting</button>
-      )}
+          <p>
+            The town gathers to discover what happened
+            during the night.
+          </p>
+        </div>
+
+        <div
+          className={
+            deadPlayers.length === 0
+              ? "morning-result-card safe-morning"
+              : "morning-result-card danger-morning"
+          }
+        >
+          {deadPlayers.length === 0 ? (
+            <>
+              <div className="morning-result-icon">
+                ✓
+              </div>
+
+              <h2>No One Died</h2>
+
+              <p>
+                Everyone survived the night.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="morning-result-icon">
+                !
+              </div>
+
+              <h2>
+                {deadPlayers.length === 1
+                  ? "One Player Died"
+                  : `${deadPlayers.length} Players Died`}
+              </h2>
+
+              <div className="dead-player-list">
+                {deadPlayers.map((deadPlayer) => (
+                  <div
+                    key={deadPlayer.id}
+                    className="dead-player-card"
+                  >
+                    <span className="dead-avatar">
+                      {deadPlayer.name
+                        .trim()
+                        .charAt(0)
+                        .toUpperCase()}
+                    </span>
+
+                    <strong>{deadPlayer.name}</strong>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {myInvestigation && (
+          <div className="private-result-card investigation-card">
+            <p className="private-result-label">
+              PRIVATE DETECTIVE RESULT
+            </p>
+
+            <h2>
+              Result: {myInvestigation.result}
+            </h2>
+
+            <p>
+              Only you can see this information.
+            </p>
+          </div>
+        )}
+
+        {mySpyReport && (
+          <div className="private-result-card spy-result-card">
+            <p className="private-result-label">
+              PRIVATE SPY REPORT
+            </p>
+
+            <h2>
+              {spyTarget
+                ? `They visited ${spyTarget.name}`
+                : "They visited no one"}
+            </h2>
+
+            <p>
+              Only you can see this information.
+            </p>
+          </div>
+        )}
+
+        <div className="discussion-card">
+          <p className="info-heading">
+            Discussion
+          </p>
+
+          <h2>Talk With the Town</h2>
+
+          <p>
+            Discuss what happened and decide who may be
+            suspicious.
+          </p>
+        </div>
+
+        {isHost ? (
+          <button
+            className="primary-btn"
+            onClick={continueToVoting}
+            disabled={continuing}
+          >
+            {continuing
+              ? "Starting Voting..."
+              : "Continue to Voting"}
+          </button>
+        ) : (
+          <div className="host-waiting-card">
+            <div className="waiting-pulse" />
+
+            <p>
+              Waiting for the host to begin voting...
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
