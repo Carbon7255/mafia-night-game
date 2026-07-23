@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { createRoom } from "../services/roomService";
 import { getPlayerId } from "../services/playerService";
@@ -7,17 +7,33 @@ import { getPlayerId } from "../services/playerService";
 function CreateRoom() {
   const location = useLocation();
   const navigate = useNavigate();
+  const creationStartedRef = useRef(false);
 
   const {
+    mode,
     maxPlayers,
     hostName,
     finalRoles,
-    selectedSpecialRoles,
+    extraRoles,
+    timers,
   } = location.state || {};
 
   useEffect(() => {
+    if (creationStartedRef.current) return;
+
+    creationStartedRef.current = true;
+
     async function create() {
       try {
+        if (
+          !hostName ||
+          !maxPlayers ||
+          !Array.isArray(finalRoles)
+        ) {
+          navigate("/create");
+          return;
+        }
+
         const code = Math.random()
           .toString(36)
           .substring(2, 8)
@@ -28,27 +44,36 @@ function CreateRoom() {
         await createRoom(code, {
           hostName,
           maxPlayers,
+          gameMode: mode?.id || mode?.key || mode?.name || "classic",
           roles: {
             finalRoles,
           },
-          selectedSpecialRoles:
-            selectedSpecialRoles || [],
+          selectedSpecialRoles: extraRoles || [],
+          timers: timers || {
+          roleReveal: 10,
+          night: 60,
+          discussion: 180,
+          voting: 60,
+          voteResults: 10,
+        },
           hostId: playerId,
         });
 
         navigate(`/room/${code}`);
       } catch (error) {
-        console.error(error);
-        navigate("/");
+        console.error("Room creation failed:", error);
+        navigate("/create");
       }
     }
 
     create();
   }, [
-    hostName,
+    mode,
     maxPlayers,
+    hostName,
     finalRoles,
-    selectedSpecialRoles,
+    extraRoles,
+    nightDuration,
     navigate,
   ]);
 

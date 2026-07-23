@@ -1,248 +1,193 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { db } from "../firebase";
+import { useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
 import {
   doc,
+  getDoc,
   onSnapshot,
   updateDoc,
-  getDoc,
 } from "firebase/firestore";
+
+import { db } from "../firebase";
 import { getPlayerId } from "../services/playerService";
+import { getRoleInfo } from "../data/roleInfo";
+import { usePhaseSync } from "../hooks/usePhaseSync";
 
-const REVEAL_TIME = 10;
-
-const roleInfo = {
-  Detective: {
-    team: "Town",
-    icon: "🔎",
-    color: "#3b82f6",
-    ability: "Investigate one player every night.",
-    rules: [
-      "Vigilante appears Mafia.",
-      "Godfather appears Town.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  Doctor: {
-    team: "Town",
-    icon: "✚",
-    color: "#22c55e",
-    ability: "Protect one player from tonight's attack.",
-    rules: [
-      "You may protect yourself.",
-      "You cannot protect the same player on consecutive nights.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  Mayor: {
-    team: "Town",
-    icon: "★",
-    color: "#3b82f6",
-    ability: "Your vote counts as two votes.",
-    rules: [
-      "Use your influence carefully during voting.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  Judge: {
-    team: "Town",
-    icon: "⚖",
-    color: "#f59e0b",
-    ability: "Choose at night whether to cancel tomorrow's execution.",
-    rules: [
-      "If you make no choice, the execution proceeds normally.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  Vigilante: {
-    team: "Town",
-    icon: "➤",
-    color: "#8b5cf6",
-    ability: "Choose a possible target every night.",
-    rules: [
-      "Detective sees you as Mafia.",
-      "If your attack kills Town, you permanently lose your killing power.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  Bodyguard: {
-    team: "Town",
-    icon: "🛡",
-    color: "#14b8a6",
-    ability: "Protect one player every night.",
-    rules: [
-      "Your vest absorbs your first bullet.",
-      "After losing your vest, you die when saving an attacked player.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  Spy: {
-    team: "Town",
-    icon: "◉",
-    color: "#06b6d4",
-    ability: "Watch one player and learn who they visited.",
-    rules: [
-      "Your result is shown privately after the night.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  "Town Roleblocker": {
-    team: "Town",
-    icon: "✕",
-    color: "#3b82f6",
-    ability: "Block one player's night ability.",
-    rules: [
-      "You cannot target yourself.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-
-  Mafia: {
-    team: "Mafia",
-    icon: "◆",
-    color: "#ef4444",
-    ability: "Choose a target for tonight's possible kill.",
-    rules: [
-      "You cannot target another Mafia member.",
-      "The Godfather decides whose target is used.",
-    ],
-    goal: "Equal or outnumber the remaining Town players.",
-  },
-
-  Godfather: {
-    team: "Mafia",
-    icon: "♛",
-    color: "#dc2626",
-    ability: "Choose who performs tonight's kill.",
-    rules: [
-      "You appear Town to the Detective.",
-      "The selected killer's chosen target is attacked.",
-    ],
-    goal: "Equal or outnumber the remaining Town players.",
-  },
-
-  "Mafia Roleblocker": {
-    team: "Mafia",
-    icon: "✕",
-    color: "#ef4444",
-    ability: "Block one player's night ability.",
-    rules: [
-      "You cannot target another Mafia member.",
-    ],
-    goal: "Equal or outnumber the remaining Town players.",
-  },
-
-  Town: {
-    team: "Town",
-    icon: "●",
-    color: "#3b82f6",
-    ability: "Discuss, investigate, and vote during the day.",
-    rules: [
-      "You have no special night ability.",
-    ],
-    goal: "Help the Town eliminate every Mafia member.",
-  },
-};
+const DEFAULT_REVEAL_TIME = 10;
 
 function RoleReveal() {
   const { code } = useParams();
-  const navigate = useNavigate();
 
   const [room, setRoom] = useState(null);
-  const [currentPlayer, setCurrentPlayer] = useState(null);
-  const [remaining, setRemaining] = useState(REVEAL_TIME);
+  const [currentPlayer, setCurrentPlayer] =
+    useState(null);
+  const [remaining, setRemaining] = useState(
+    DEFAULT_REVEAL_TIME
+  );
+
+  const timerStartedRef = useRef(false);
 
   useEffect(() => {
-    const roomRef = doc(db, "rooms", code.toUpperCase());
+    const roomRef = doc(
+      db,
+      "rooms",
+      code.toUpperCase()
+    );
 
-    const unsubscribe = onSnapshot(roomRef, (snapshot) => {
-      if (!snapshot.exists()) return;
+    const unsubscribe = onSnapshot(
+      roomRef,
+      (snapshot) => {
+        if (!snapshot.exists()) return;
 
-      const roomData = snapshot.data();
+        const roomData = snapshot.data();
 
-      setRoom(roomData);
+        setRoom(roomData);
 
-      const player = roomData.players.find(
-        (item) => item.id === getPlayerId()
-      );
+        const player = roomData.players?.find(
+          (item) => item.id === getPlayerId()
+        );
 
-      setCurrentPlayer(player || null);
-
-      if (roomData.phase === "night") {
-        navigate(`/night/${code}`);
+        setCurrentPlayer(player || null);
       }
-    });
+    );
 
     return () => unsubscribe();
-  }, [code, navigate]);
+  }, [code]);
+
+  usePhaseSync(
+    room?.phase,
+    code,
+    "roleReveal"
+  );
+
+  const revealDuration =
+    room?.timers?.roleReveal ||
+    DEFAULT_REVEAL_TIME;
+
+  const roleRevealStartedAt =
+    room?.roleRevealStartedAt;
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setRemaining((current) => Math.max(0, current - 1));
-    }, 1000);
+    if (!roleRevealStartedAt) return;
+
+    function updateRemaining() {
+      const elapsed = Math.floor(
+        (Date.now() - roleRevealStartedAt) /
+          1000
+      );
+
+      setRemaining(
+        Math.max(
+          0,
+          revealDuration - elapsed
+        )
+      );
+    }
+
+    updateRemaining();
+
+    const interval = setInterval(
+      updateRemaining,
+      250
+    );
 
     return () => clearInterval(interval);
-  }, []);
+  }, [
+    roleRevealStartedAt,
+    revealDuration,
+  ]);
 
   useEffect(() => {
-    if (!room || !currentPlayer) return;
+    if (
+      !room ||
+      !currentPlayer ||
+      !roleRevealStartedAt ||
+      timerStartedRef.current
+    ) {
+      return;
+    }
 
-    const isHost = room.hostId === currentPlayer.id;
+    const isHost =
+      room.hostId === currentPlayer.id ||
+      currentPlayer.isHost === true;
 
     if (!isHost) return;
 
+    timerStartedRef.current = true;
+
+    const elapsed =
+      Date.now() - roleRevealStartedAt;
+
+    const timeLeft = Math.max(
+      0,
+      revealDuration * 1000 - elapsed
+    );
+
     const timer = setTimeout(async () => {
-      const roomRef = doc(db, "rooms", code.toUpperCase());
+      const roomRef = doc(
+        db,
+        "rooms",
+        code.toUpperCase()
+      );
+
       const snapshot = await getDoc(roomRef);
 
       if (!snapshot.exists()) return;
 
       const latestRoom = snapshot.data();
 
-      if (latestRoom.phase !== "roleReveal") return;
+      if (
+        latestRoom.phase !== "roleReveal"
+      ) {
+        return;
+      }
 
       await updateDoc(roomRef, {
         phase: "night",
         nightStartedAt: Date.now(),
+        nightActions: {},
       });
-    }, REVEAL_TIME * 1000);
+    }, timeLeft);
 
     return () => clearTimeout(timer);
-  }, [room, currentPlayer, code]);
+  }, [
+    room,
+    currentPlayer,
+    code,
+    roleRevealStartedAt,
+    revealDuration,
+  ]);
 
-  if (!currentPlayer) {
+  if (!room || !currentPlayer) {
     return (
       <div className="page">
-        <div className="game-card">
-          <h1>Revealing Role...</h1>
+        <div className="game-card loading-card">
+          <div className="loading-spinner" />
+          <h2>Revealing Role...</h2>
         </div>
       </div>
     );
   }
 
-  const info = roleInfo[currentPlayer.role] || {
-    team: "Unknown",
-    icon: "?",
-    color: "#8b5cf6",
-    ability: "Your role information will be revealed during the game.",
-    rules: [],
-    goal: "Complete your team's objective.",
-  };
+  const info = getRoleInfo(
+    currentPlayer.role
+  );
+
+  const timerClass =
+    remaining <= 3
+      ? "timer-badge timer-danger"
+      : remaining <= 5
+        ? "timer-badge timer-warning"
+        : "timer-badge";
 
   return (
     <div className="page">
       <div className="game-card role-reveal-card">
         <div className="phase-row">
-          <span className="phase-label">ROLE REVEAL</span>
+          <span className="phase-label">
+            ROLE REVEAL
+          </span>
 
-          <span className="timer-badge">
+          <span className={timerClass}>
             {remaining}s
           </span>
         </div>
@@ -255,7 +200,8 @@ function RoleReveal() {
           className="role-display"
           style={{
             borderColor: info.color,
-            boxShadow: `0 0 28px ${info.color}35`,
+            boxShadow:
+              `0 0 28px ${info.color}35`,
           }}
         >
           <div
@@ -278,29 +224,44 @@ function RoleReveal() {
         </div>
 
         <div className="info-card">
-          <p className="info-heading">Ability</p>
-          <p className="info-text">{info.ability}</p>
+          <p className="info-heading">
+            Ability
+          </p>
+
+          <p className="info-text">
+            {info.ability}
+          </p>
         </div>
 
         {info.rules.length > 0 && (
           <div className="info-card">
-            <p className="info-heading">Rules</p>
+            <p className="info-heading">
+              Rules
+            </p>
 
             <div className="rule-list">
               {info.rules.map((rule) => (
-                <p key={rule}>• {rule}</p>
+                <p key={rule}>
+                  • {rule}
+                </p>
               ))}
             </div>
           </div>
         )}
 
         <div className="info-card">
-          <p className="info-heading">Goal</p>
-          <p className="info-text">{info.goal}</p>
+          <p className="info-heading">
+            Goal
+          </p>
+
+          <p className="info-text">
+            {info.goal}
+          </p>
         </div>
 
         <p className="reveal-warning">
-          The night begins automatically.
+          Night begins automatically in{" "}
+          {remaining} seconds.
         </p>
       </div>
     </div>

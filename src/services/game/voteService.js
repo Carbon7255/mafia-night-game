@@ -1,7 +1,6 @@
 import {
   doc,
-  updateDoc,
-  getDoc,
+  runTransaction,
 } from "firebase/firestore";
 
 import { db } from "../../firebase";
@@ -19,139 +18,241 @@ export async function submitVote(
     roomCode.toUpperCase()
   );
 
-  await updateDoc(roomRef, {
-    [`votes.${voterId}`]: targetId,
-  });
+  await runTransaction(
+    db,
+    async (transaction) => {
+      const snapshot =
+        await transaction.get(roomRef);
+
+      if (!snapshot.exists()) {
+        throw new Error("Room not found");
+      }
+
+      const room = snapshot.data();
+
+      if (room.phase !== "voting") {
+        throw new Error(
+          "Voting has already ended"
+        );
+      }
+
+      const voter =
+        room.players?.find(
+          (player) =>
+            player.id === voterId
+        );
+
+      if (!voter || voter.alive === false) {
+        throw new Error(
+          "You cannot vote"
+        );
+      }
+
+      transaction.update(roomRef, {
+        [`votes.${voterId}`]:
+          targetId || null,
+      });
+    }
+  );
 }
 
-export async function resolveVoting(roomCode) {
+export async function resolveVoting(
+  roomCode
+) {
   const roomRef = doc(
     db,
     "rooms",
     roomCode.toUpperCase()
   );
 
-  const snapshot = await getDoc(roomRef);
+  return runTransaction(
+    db,
+    async (transaction) => {
+      const snapshot =
+        await transaction.get(roomRef);
 
-  if (!snapshot.exists()) {
-    throw new Error("Room not found");
-  }
+      if (!snapshot.exists()) {
+        throw new Error("Room not found");
+      }
 
-  const room = snapshot.data();
-  const players = room.players || [];
-  const votes = room.votes || {};
+      const room = snapshot.data();
 
-  const executionCancelled =
-    room.nightResult?.executionCancelled === true;
+      if (room.phase !== "voting") {
+        return {
+          alreadyResolved: true,
+        };
+      }
 
-  const tally = {};
-  let abstainVotes = 0;
-  let ballotsCast = 0;
+      const players =
+        room.players || [];
 
-  Object.entries(votes).forEach(
-    ([voterId, targetId]) => {
-      const voter = players.find(
-        (player) => player.id === voterId
+      const votes =
+        room.votes || {};
+
+      const executionCancelled =
+        room.nightResult
+          ?.executionCancelled === true;
+
+      const tally = {};
+      let abstainVotes = 0;
+      let ballotsCast = 0;
+
+      Object.entries(votes).forEach(
+        ([voterId, targetId]) => {
+          const voter = players.find(
+            (player) =>
+              player.id === voterId
+          );
+
+          if (
+            !voter ||
+            voter.alive === false
+          ) {
+            return;
+          }
+
+          ballotsCast += 1;
+
+          const votePower =
+            roleRules[voter.role]
+              ?.votePower || 1;
+
+          if (!targetId) {
+            abstainVotes += votePower;
+            return;
+          }
+
+          const target = players.find(
+            (player) =>
+              player.id === targetId
+          );
+
+          if (
+            !target ||
+            target.alive === false
+          ) {
+            return;
+          }
+
+          tally[targetId] =
+            (tally[targetId] || 0) +
+            votePower;
+        }
       );
 
-      if (!voter || voter.alive === false) {
-        return;
+      const sortedVotes =
+        Object.entries(tally)
+          .map(
+            ([targetId, count]) => ({
+              targetId,
+              count,
+            })
+          )
+          .sort(
+            (first, second) =>
+              second.count -
+              first.count
+          );
+
+      const tie =
+        sortedVotes.length > 1 &&
+        sortedVotes[0].count ===
+          sortedVotes[1].count;
+
+      let executedId = null;
+
+      if (
+        !executionCancelled &&
+        !tie &&
+        sortedVotes.length > 0
+      ) {
+        executedId =
+          sortedVotes[0].targetId;
       }
 
-      ballotsCast += 1;
+      const updatedPlayers =
+        players.map((player) =>
+          player.id === executedId
+            ? {
+                ...player,
+                alive: false,
+              }
+            : player
+        );
 
-      const votePower =
-        roleRules[voter.role]?.votePower || 1;
+      const winner =
+        checkWinCondition(
+          updatedPlayers
+        );
 
-      if (!targetId) {
-        abstainVotes += votePower;
-        return;
+      const counts =
+        sortedVotes.map((entry) => {
+          const target =
+            players.find(
+              (player) =>
+                player.id ===
+                entry.targetId
+            );
+
+          return {
+            targetId:
+              entry.targetId,
+            name:
+              target?.name ||
+              "Unknown",
+            votes: entry.count,
+          };
+        });
+
+      if (abstainVotes > 0) {
+        counts.push({
+          targetId: null,
+          name: "Abstain",
+          votes: abstainVotes,
+        });
       }
 
-      tally[targetId] =
-        (tally[targetId] || 0) + votePower;
+      const eligibleVoters =
+        players.filter(
+          (player) =>
+            player.alive !== false
+        ).length;
+
+      transaction.update(roomRef, {
+        players: updatedPlayers,
+
+        voteResult: {
+          counts,
+          ballotsCast,
+          eligibleVoters,
+          executedId,
+          executionCancelled,
+          tie,
+        },
+
+        executedId:
+          executedId || null,
+
+        executionCancelled,
+
+        winner:
+          winner || null,
+
+        votes: {},
+
+        phase: "voteResults",
+
+        voteResultsStartedAt:
+          Date.now(),
+      });
+
+      return {
+        executedId,
+        executionCancelled,
+        tie,
+        winner,
+        counts,
+      };
     }
   );
-
-  const sortedVotes = Object.entries(tally)
-    .map(([targetId, count]) => ({
-      targetId,
-      count,
-    }))
-    .sort((a, b) => b.count - a.count);
-
-  const tie =
-    sortedVotes.length > 1 &&
-    sortedVotes[0].count === sortedVotes[1].count;
-
-  let executedId = null;
-
-  if (
-    !executionCancelled &&
-    !tie &&
-    sortedVotes.length > 0
-  ) {
-    executedId = sortedVotes[0].targetId;
-  }
-
-  const updatedPlayers = players.map((player) =>
-    player.id === executedId
-      ? {
-          ...player,
-          alive: false,
-        }
-      : player
-  );
-
-  const winner =
-    checkWinCondition(updatedPlayers);
-
-  const counts = sortedVotes.map((entry) => {
-    const target = players.find(
-      (player) => player.id === entry.targetId
-    );
-
-    return {
-      targetId: entry.targetId,
-      name: target?.name || "Unknown",
-      votes: entry.count,
-    };
-  });
-
-  if (abstainVotes > 0) {
-    counts.push({
-      targetId: null,
-      name: "Abstain",
-      votes: abstainVotes,
-    });
-  }
-
-  await updateDoc(roomRef, {
-    players: updatedPlayers,
-
-    voteResult: {
-      counts,
-      ballotsCast,
-      eligibleVoters: players.filter(
-        (player) => player.alive !== false
-      ).length,
-      executedId,
-      executionCancelled,
-      tie,
-    },
-
-    executedId,
-    executionCancelled,
-    winner: winner || null,
-    votes: {},
-    phase: "voteResults",
-  });
-
-  return {
-    executedId,
-    executionCancelled,
-    tie,
-    winner,
-    counts,
-  };
 }

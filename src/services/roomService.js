@@ -5,21 +5,40 @@ import {
   getDoc,
   updateDoc,
 } from "firebase/firestore";
+
 import { db } from "../firebase";
 
 export async function createRoom(roomCode, data) {
-  await setDoc(doc(db, "rooms", roomCode.toUpperCase()), {
+  const roomRef = doc(
+    db,
+    "rooms",
+    roomCode.toUpperCase()
+  );
+
+  await setDoc(roomRef, {
     status: "lobby",
+    phase: "lobby",
 
     createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
 
     hostId: data.hostId,
-
     hostName: data.hostName,
 
     maxPlayers: data.maxPlayers,
+    gameMode: data.gameMode || "classic",
+    timers: data.timers || {
+      roleReveal: 10,
+      night: 60,
+      discussion: 180,
+      voting: 60,
+      voteResults: 10,
+    },
 
     roles: data.roles,
+
+    selectedSpecialRoles:
+      data.selectedSpecialRoles || [],
 
     players: [
       {
@@ -29,11 +48,18 @@ export async function createRoom(roomCode, data) {
         joinedAt: Date.now(),
       },
     ],
+
+    nightActions: {},
+    votes: {},
   });
 }
 
 export async function roomExists(roomCode) {
-  const roomRef = doc(db, "rooms", roomCode.toUpperCase());
+  const roomRef = doc(
+    db,
+    "rooms",
+    roomCode.toUpperCase()
+  );
 
   const roomSnapshot = await getDoc(roomRef);
 
@@ -41,7 +67,11 @@ export async function roomExists(roomCode) {
 }
 
 export async function startGame(roomCode) {
-  const roomRef = doc(db, "rooms", roomCode.toUpperCase());
+  const roomRef = doc(
+    db,
+    "rooms",
+    roomCode.toUpperCase()
+  );
 
   const roomSnap = await getDoc(roomRef);
 
@@ -50,32 +80,69 @@ export async function startGame(roomCode) {
   }
 
   const room = roomSnap.data();
+  const players = room.players || [];
+  const roles = [...(room.roles?.finalRoles || [])];
 
-  const roles = [...room.roles.finalRoles];
+  if (players.length !== roles.length) {
+    throw new Error(
+      `The room has ${players.length} players but ${roles.length} roles.`
+    );
+  }
 
-  const shuffledRoles = roles.sort(
-    () => Math.random() - 0.5
+  const shuffledRoles = [...roles];
+
+  for (
+    let index = shuffledRoles.length - 1;
+    index > 0;
+    index -= 1
+  ) {
+    const randomIndex = Math.floor(
+      Math.random() * (index + 1)
+    );
+
+    [
+      shuffledRoles[index],
+      shuffledRoles[randomIndex],
+    ] = [
+      shuffledRoles[randomIndex],
+      shuffledRoles[index],
+    ];
+  }
+
+  const updatedPlayers = players.map(
+    (player, index) => {
+      const role = shuffledRoles[index];
+
+      return {
+        ...player,
+        role,
+        alive: true,
+        lastProtected: null,
+        lostKillPower: false,
+        ...(role === "Bodyguard"
+          ? { vest: true }
+          : {}),
+      };
+    }
   );
-
-  const updatedPlayers = room.players.map(
-    (player, index) => ({
-      ...player,
-      role: shuffledRoles[index],
-      alive: true,
-      ...(shuffledRoles[index] === "Bodyguard" ? { vest: true } : {}),
-    })
-  );
-
 
   await updateDoc(roomRef, {
-  players: updatedPlayers,
+    players: updatedPlayers,
 
-  status: "playing",
+    status: "playing",
+    phase: "roleReveal",
 
-  phase: "roleReveal",
+    dayNumber: 1,
+    nightNumber: 1,
 
-  dayNumber: 1,
+    roleRevealStartedAt: Date.now(),
 
-  nightNumber: 1,
+    nightActions: {},
+    votes: {},
+    nightResult: null,
+    voteResult: null,
+    winner: null,
+
+    updatedAt: serverTimestamp(),
   });
 }

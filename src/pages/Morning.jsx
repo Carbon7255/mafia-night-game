@@ -1,31 +1,179 @@
 import { useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  doc,
+  onSnapshot,
+} from "firebase/firestore";
+
 import { db } from "../firebase";
-import { doc, onSnapshot, updateDoc } from "firebase/firestore";
 import { getPlayerId } from "../services/playerService";
 import { usePhaseSync } from "../hooks/usePhaseSync";
+import { transitionRoomPhase } from "../services/game/phaseService";
+import RoleModal from "../components/game/RoleModal";
+
+const DEFAULT_DISCUSSION_DURATION = 180;
 
 function Morning() {
   const { code } = useParams();
 
   const [room, setRoom] = useState(null);
-  const [continuing, setContinuing] = useState(false);
+  const [continuing, setContinuing] =
+    useState(false);
+  const [remaining, setRemaining] =
+    useState(DEFAULT_DISCUSSION_DURATION);
+  const [showRole, setShowRole] =
+    useState(false);
+
+  const transitionedRef = useRef(false);
 
   useEffect(() => {
-    const roomRef = doc(db, "rooms", code.toUpperCase());
+    const roomRef = doc(
+      db,
+      "rooms",
+      code.toUpperCase()
+    );
 
-    const unsubscribe = onSnapshot(roomRef, (snapshot) => {
-      if (snapshot.exists()) {
-        setRoom(snapshot.data());
+    const unsubscribe = onSnapshot(
+      roomRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          setRoom(snapshot.data());
+        }
       }
-    });
+    );
 
     return () => unsubscribe();
   }, [code]);
 
-  usePhaseSync(room?.phase, code, "morning");
+  const player = room?.players?.find(
+    (item) => item.id === getPlayerId()
+  );
 
-  if (!room) {
+  const isHost =
+    room?.hostId === player?.id ||
+    player?.isHost === true;
+
+  const discussionDuration =
+    room?.timers?.discussion ||
+    DEFAULT_DISCUSSION_DURATION;
+
+  const morningStartedAt =
+    room?.morningStartedAt;
+
+  useEffect(() => {
+    if (!morningStartedAt) return;
+
+    function updateRemaining() {
+      const elapsed = Math.floor(
+        (Date.now() - morningStartedAt) /
+          1000
+      );
+
+      setRemaining(
+        Math.max(
+          0,
+          discussionDuration - elapsed
+        )
+      );
+    }
+
+    updateRemaining();
+
+    const interval = setInterval(
+      updateRemaining,
+      250
+    );
+
+    return () => clearInterval(interval);
+  }, [
+    morningStartedAt,
+    discussionDuration,
+  ]);
+
+  const continueToVoting = useCallback(
+    async () => {
+      if (
+        !isHost ||
+        continuing ||
+        transitionedRef.current
+      ) {
+        return;
+      }
+
+      transitionedRef.current = true;
+      setContinuing(true);
+
+      try {
+        const changed =
+          await transitionRoomPhase(
+            code,
+            "morning",
+            "voting",
+            {
+              votes: {},
+              votingStartedAt: Date.now(),
+            }
+          );
+
+        if (!changed) {
+          transitionedRef.current = false;
+        }
+      } catch (error) {
+        transitionedRef.current = false;
+        console.error(
+          "Could not start voting:",
+          error
+        );
+      } finally {
+        setContinuing(false);
+      }
+    },
+    [code, isHost, continuing]
+  );
+
+  useEffect(() => {
+    if (
+      !isHost ||
+      !morningStartedAt ||
+      transitionedRef.current
+    ) {
+      return;
+    }
+
+    const elapsed =
+      Date.now() - morningStartedAt;
+
+    const timeLeft = Math.max(
+      0,
+      discussionDuration * 1000 -
+        elapsed
+    );
+
+    const timer = setTimeout(
+      continueToVoting,
+      timeLeft
+    );
+
+    return () => clearTimeout(timer);
+  }, [
+    isHost,
+    morningStartedAt,
+    discussionDuration,
+    continueToVoting,
+  ]);
+
+  usePhaseSync(
+    room?.phase,
+    code,
+    "morning"
+  );
+
+  if (!room || !player) {
     return (
       <div className="page">
         <div className="game-card loading-card">
@@ -36,76 +184,84 @@ function Morning() {
     );
   }
 
-  const player = room.players.find(
-    (item) => item.id === getPlayerId()
-  );
+  const result =
+    room.nightResult || {};
 
-  const result = room.nightResult || {};
-  const deaths = result.deaths || [];
+  const deaths =
+    result.deaths || [];
 
-  const deadPlayers = room.players.filter(
-    (item) => deaths.includes(item.id)
-  );
+  const deadPlayers =
+    room.players.filter((item) =>
+      deaths.includes(item.id)
+    );
 
-  const myInvestigation = result.investigations?.find(
-    (investigation) =>
-      investigation.playerId === player?.id
-  );
+  const myInvestigation =
+    result.investigations?.find(
+      (investigation) =>
+        investigation.playerId ===
+        player.id
+    );
 
-  const mySpyReport = result.spyReports?.find(
-    (report) => report.playerId === player?.id
-  );
+  const mySpyReport =
+    result.spyReports?.find(
+      (report) =>
+        report.playerId === player.id
+    );
 
   const spyTarget = room.players.find(
-    (item) => item.id === mySpyReport?.visited
+    (item) =>
+      item.id === mySpyReport?.visited
   );
 
-  const isHost =
-    room.hostId === player?.id ||
-    player?.isHost === true;
-
-  async function continueToVoting() {
-    if (!isHost || continuing) return;
-
-    setContinuing(true);
-
-    try {
-      const roomRef = doc(
-        db,
-        "rooms",
-        code.toUpperCase()
-      );
-
-      await updateDoc(roomRef, {
-        phase: "voting",
-        votes: {},
-      });
-    } finally {
-      setContinuing(false);
-    }
-  }
+  const timerClass =
+    remaining <= 10
+      ? "timer-badge timer-danger"
+      : remaining <= 20
+        ? "timer-badge timer-warning"
+        : "timer-badge";
 
   return (
     <div className="page">
       <div className="game-card morning-card">
         <div className="phase-row">
           <span className="phase-label">
-            MORNING
+            MORNING — DAY{" "}
+            {room.dayNumber || 1}
           </span>
 
-          <span className="day-badge">
-            DAY {room.dayNumber || 1}
+          <span className={timerClass}>
+            {remaining}s
           </span>
         </div>
 
+        <button
+          type="button"
+          className="role-open-btn"
+          onClick={() =>
+            setShowRole(true)
+          }
+        >
+          Role
+        </button>
+
+        <RoleModal
+          role={player.role}
+          open={showRole}
+          onClose={() =>
+            setShowRole(false)
+          }
+        />
+
         <div className="morning-hero">
-          <div className="morning-icon">☀</div>
+          <div className="morning-icon">
+            ☀
+          </div>
 
           <h1>Morning Has Arrived</h1>
 
           <p>
-            The town gathers to discover what happened
-            during the night.
+            The town gathers to discover what
+            happened during the night.
           </p>
         </div>
 
@@ -123,10 +279,7 @@ function Morning() {
               </div>
 
               <h2>No One Died</h2>
-
-              <p>
-                Everyone survived the night.
-              </p>
+              <p>Everyone survived the night.</p>
             </>
           ) : (
             <>
@@ -141,21 +294,25 @@ function Morning() {
               </h2>
 
               <div className="dead-player-list">
-                {deadPlayers.map((deadPlayer) => (
-                  <div
-                    key={deadPlayer.id}
-                    className="dead-player-card"
-                  >
-                    <span className="dead-avatar">
-                      {deadPlayer.name
-                        .trim()
-                        .charAt(0)
-                        .toUpperCase()}
-                    </span>
+                {deadPlayers.map(
+                  (deadPlayer) => (
+                    <div
+                      key={deadPlayer.id}
+                      className="dead-player-card"
+                    >
+                      <span className="dead-avatar">
+                        {deadPlayer.name
+                          .trim()
+                          .charAt(0)
+                          .toUpperCase()}
+                      </span>
 
-                    <strong>{deadPlayer.name}</strong>
-                  </div>
-                ))}
+                      <strong>
+                        {deadPlayer.name}
+                      </strong>
+                    </div>
+                  )
+                )}
               </div>
             </>
           )}
@@ -168,7 +325,8 @@ function Morning() {
             </p>
 
             <h2>
-              Result: {myInvestigation.result}
+              Result:{" "}
+              {myInvestigation.result}
             </h2>
 
             <p>
@@ -203,8 +361,8 @@ function Morning() {
           <h2>Talk With the Town</h2>
 
           <p>
-            Discuss what happened and decide who may be
-            suspicious.
+            Discuss what happened and decide who
+            may be suspicious.
           </p>
         </div>
 
@@ -223,7 +381,8 @@ function Morning() {
             <div className="waiting-pulse" />
 
             <p>
-              Waiting for the host to begin voting...
+              Voting begins automatically in{" "}
+              {remaining} seconds.
             </p>
           </div>
         )}

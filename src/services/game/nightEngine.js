@@ -56,6 +56,7 @@ export async function runNightResolution(roomCode) {
     winner: winner || null,
     nightActions: {},
     nightNumber: (room.nightNumber || 1) + 1,
+    morningStartedAt: winner ? null : Date.now(),
   });
 
   return result;

@@ -1,6 +1,13 @@
 import { useParams } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  doc,
+  onSnapshot,
+} from "firebase/firestore";
 
 import { db } from "../firebase";
 import { getPlayerId } from "../services/playerService";
@@ -10,90 +17,120 @@ import { getAvailableTargets } from "../services/game/nightService";
 import { submitNightAction } from "../services/nightActionService";
 import { startNightTimer } from "../services/game/nightTimerService";
 import { usePhaseSync } from "../hooks/usePhaseSync";
+import RoleModal from "../components/game/RoleModal";
+import { getRoleInfo } from "../data/roleInfo";
 
-const NIGHT_DURATION = 10;
-
-const roleDescriptions = {
-  Detective: "Investigate one player and learn whether they appear Town or Mafia.",
-  Doctor: "Protect one player from tonight's attack.",
-  Mayor: "You have no night action. Your vote counts twice during voting.",
-  Judge: "Choose whether tomorrow's execution should be cancelled.",
-  Vigilante: "Choose a possible target for tonight's kill.",
-  Bodyguard: "Protect one player using your vest and sacrifice ability.",
-  Spy: "Watch one player and learn who they visited tonight.",
-  Mafia: "Choose a target. The Godfather decides whose target is used.",
-  Godfather: "Choose which Mafia member or Vigilante performs tonight's kill.",
-  "Town Roleblocker": "Choose one player and block their night action.",
-  "Mafia Roleblocker": "Choose one player and block their night action.",
-  Town: "You have no night action tonight.",
-};
-
-function getRoleColor(role) {
-  if (role === "Mafia" || role === "Godfather" || role === "Mafia Roleblocker") {
-    return "#ef4444";
-  }
-
-  if (role === "Judge") {
-    return "#f59e0b";
-  }
-
-  if (role === "Vigilante") {
-    return "#8b5cf6";
-  }
-
-  if (role === "Doctor") {
-    return "#22c55e";
-  }
-
-  if (role === "Bodyguard") {
-    return "#14b8a6";
-  }
-
-  return "#3b82f6";
-}
+const DEFAULT_NIGHT_DURATION = 60;
 
 function Night() {
   const { code } = useParams();
 
   const [room, setRoom] = useState(null);
-  const [selectedTarget, setSelectedTarget] = useState(null);
-  const [selectedChoice, setSelectedChoice] = useState(null);
+  const [selectedTarget, setSelectedTarget] =
+    useState(null);
+  const [selectedChoice, setSelectedChoice] =
+    useState(null);
   const [done, setDone] = useState(false);
-  const [remaining, setRemaining] = useState(NIGHT_DURATION);
-  const [submitting, setSubmitting] = useState(false);
+  const [remaining, setRemaining] = useState(
+    DEFAULT_NIGHT_DURATION
+  );
+  const [submitting, setSubmitting] =
+    useState(false);
+  const [showRole, setShowRole] =
+    useState(false);
+  const [autoMessage, setAutoMessage] =
+    useState("");
 
   const timerStartedRef = useRef(false);
+  const autoSubmittedRef = useRef(false);
 
   useEffect(() => {
-    const roomRef = doc(db, "rooms", code.toUpperCase());
+    const roomRef = doc(
+      db,
+      "rooms",
+      code.toUpperCase()
+    );
 
-    const unsubscribe = onSnapshot(roomRef, (snapshot) => {
-      if (snapshot.exists()) {
-        setRoom(snapshot.data());
+    const unsubscribe = onSnapshot(
+      roomRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          setRoom(snapshot.data());
+        }
       }
-    });
+    );
 
     return () => unsubscribe();
   }, [code]);
 
+  const player = room?.players?.find(
+    (item) => item.id === getPlayerId()
+  );
+
+  const action = player
+    ? nightActions[player.role]
+    : null;
+
+  const roleInfo = player
+    ? getRoleInfo(player.role)
+    : null;
+
+  const nightDuration =
+    room?.timers?.night ||
+    DEFAULT_NIGHT_DURATION;
+
+  const nightStartedAt =
+    room?.nightStartedAt;
+
+  const targets =
+    room &&
+    player &&
+    action &&
+    (action.type === "target" ||
+      action.type === "killer")
+      ? getAvailableTargets(
+          player,
+          room.players,
+          roleRules,
+          nightActions,
+          {
+            lastProtectedPlayer:
+              player.lastProtected,
+          }
+        )
+      : [];
+
   useEffect(() => {
-    if (!room || timerStartedRef.current) return;
+    if (
+      !room ||
+      !player ||
+      room.phase !== "night" ||
+      timerStartedRef.current
+    ) {
+      return;
+    }
 
-    const player = room.players.find(
-      (item) => item.id === getPlayerId()
-    );
-
-    if (!player) return;
-
-    const isHost = room.hostId === player.id;
+    const isHost =
+      room.hostId === player.id ||
+      player.isHost === true;
 
     timerStartedRef.current = true;
 
     if (!isHost) return;
 
+    const elapsed = nightStartedAt
+      ? Date.now() - nightStartedAt
+      : 0;
+
+    const secondsLeft = Math.max(
+      0,
+      nightDuration -
+        Math.floor(elapsed / 1000)
+    );
+
     const timer = startNightTimer(
       code,
-      NIGHT_DURATION,
+      secondsLeft,
       true
     );
 
@@ -102,152 +139,162 @@ function Night() {
         clearTimeout(timer);
       }
     };
-  }, [room, code]);
-
-  const nightStartedAt = room?.nightStartedAt;
+  }, [
+    room,
+    player,
+    code,
+    nightDuration,
+    nightStartedAt,
+  ]);
 
   useEffect(() => {
     if (!nightStartedAt) return;
 
     function updateRemaining() {
       const elapsed = Math.floor(
-        (Date.now() - nightStartedAt) / 1000
+        (Date.now() - nightStartedAt) /
+          1000
       );
 
       setRemaining(
-        Math.max(0, NIGHT_DURATION - elapsed)
+        Math.max(
+          0,
+          nightDuration - elapsed
+        )
       );
     }
 
     updateRemaining();
 
-    const interval = setInterval(updateRemaining, 250);
+    const interval = setInterval(
+      updateRemaining,
+      250
+    );
 
     return () => clearInterval(interval);
-  }, [nightStartedAt]);
+  }, [
+    nightStartedAt,
+    nightDuration,
+  ]);
 
-  usePhaseSync(room?.phase, code, "night");
+  useEffect(() => {
+    if (
+      remaining > 0 ||
+      !room ||
+      !player ||
+      !action ||
+      action.type === "none" ||
+      player.alive === false ||
+      autoSubmittedRef.current
+    ) {
+      return;
+    }
 
-  if (!room) {
-    return (
-      <div className="page">
-        <div className="game-card loading-card">
-          <div className="loading-spinner" />
-          <h2>Loading Night...</h2>
-        </div>
-      </div>
-    );
-  }
+    const existingAction =
+      room.nightActions?.[player.id];
 
-  const player = room.players.find(
-    (item) => item.id === getPlayerId()
+    if (existingAction?.confirmed) {
+      autoSubmittedRef.current = true;
+      setDone(true);
+      return;
+    }
+
+    autoSubmittedRef.current = true;
+
+    async function autoSubmit() {
+      try {
+        let target = selectedTarget;
+        let choice = selectedChoice;
+        let randomlySelected = false;
+
+        if (
+          (action.type === "target" ||
+            action.type === "killer") &&
+          !target &&
+          targets.length > 0
+        ) {
+          const randomIndex = Math.floor(
+            Math.random() * targets.length
+          );
+
+          target = targets[randomIndex];
+          randomlySelected = true;
+          setSelectedTarget(target);
+        }
+
+        if (
+          action.type === "judge" &&
+          !choice
+        ) {
+          choice = "no";
+          setSelectedChoice("no");
+        }
+
+        const payload = {
+          role: player.role,
+          type: action.type,
+          targetId: target?.id || null,
+          autoSubmitted: true,
+          randomlySelected,
+        };
+
+        if (action.type === "judge") {
+          payload.choice = choice;
+        }
+
+        await submitNightAction(
+          code,
+          player.id,
+          payload
+        );
+
+        if (randomlySelected && target) {
+          setAutoMessage(
+            `Time expired. ${target.name} was selected randomly.`
+          );
+        } else {
+          setAutoMessage(
+            "Time expired. Your current selection was submitted."
+          );
+        }
+
+        setDone(true);
+      } catch (error) {
+        autoSubmittedRef.current = false;
+        console.error(
+          "Automatic night submission failed:",
+          error
+        );
+      }
+    }
+
+    autoSubmit();
+  }, [
+    remaining,
+    room,
+    player,
+    action,
+    selectedTarget,
+    selectedChoice,
+    targets,
+    code,
+  ]);
+
+  usePhaseSync(
+    room?.phase,
+    code,
+    "night"
   );
 
-  if (!player) {
-    return (
-      <div className="page">
-        <div className="game-card">
-          <h2>Player not found.</h2>
-        </div>
-      </div>
-    );
-  }
-
-  const action = nightActions[player.role];
-  const roleColor = getRoleColor(player.role);
-  const description =
-    roleDescriptions[player.role] ||
-    "Complete your night action before time expires.";
-
-  const timerClass =
-    remaining <= 3
-      ? "timer-badge timer-danger"
-      : remaining <= 5
-        ? "timer-badge timer-warning"
-        : "timer-badge";
-
-  if (player.alive === false) {
-    return (
-      <div className="page">
-        <div className="game-card night-card">
-          <div className="phase-row">
-            <span className="phase-label">
-              NIGHT {room.nightNumber || 1}
-            </span>
-
-            <span className={timerClass}>
-              {remaining}s
-            </span>
-          </div>
-
-          <div className="night-status-card">
-            <div className="night-symbol">☾</div>
-            <h1>You Are Dead</h1>
-            <p>Watch the game in silence.</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!action || action.type === "none") {
-    return (
-      <div className="page">
-        <div className="game-card night-card">
-          <div className="phase-row">
-            <span className="phase-label">
-              NIGHT {room.nightNumber || 1}
-            </span>
-
-            <span className={timerClass}>
-              {remaining}s
-            </span>
-          </div>
-
-          <div
-            className="night-role-card"
-            style={{
-              borderColor: roleColor,
-              boxShadow: `0 0 24px ${roleColor}25`,
-            }}
-          >
-            <p
-              className="night-team-label"
-              style={{ color: roleColor }}
-            >
-              {roleRules[player.role]?.team || "Town"}
-            </p>
-
-            <h1>{player.role}</h1>
-
-            <p>{description}</p>
-          </div>
-
-          <div className="night-status-card">
-            <div className="waiting-pulse" />
-            <h2>No Action Tonight</h2>
-            <p>Waiting for the night to end...</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const targets =
-    action.type === "target" || action.type === "killer"
-      ? getAvailableTargets(
-          player,
-          room.players,
-          roleRules,
-          nightActions,
-          {
-            lastProtectedPlayer: player.lastProtected,
-          }
-        )
-      : [];
-
   async function confirmAction() {
-    if (submitting) return;
+    if (
+      !player ||
+      !action ||
+      submitting ||
+      remaining <= 0
+    ) {
+      return;
+    }
 
     setSubmitting(true);
 
@@ -255,7 +302,8 @@ function Night() {
       const payload = {
         role: player.role,
         type: action.type,
-        targetId: selectedTarget?.id || null,
+        targetId:
+          selectedTarget?.id || null,
       };
 
       if (action.type === "judge") {
@@ -269,39 +317,133 @@ function Night() {
       );
 
       setDone(true);
+    } catch (error) {
+      console.error(
+        "Night action failed:",
+        error
+      );
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (!room || !player) {
+    return (
+      <div className="page">
+        <div className="game-card loading-card">
+          <div className="loading-spinner" />
+          <h2>Loading Night...</h2>
+        </div>
+      </div>
+    );
+  }
+
+  const timerClass =
+    remaining <= 3
+      ? "timer-badge timer-danger"
+      : remaining <= 5
+        ? "timer-badge timer-warning"
+        : "timer-badge";
+
+  const phaseHeader = (
+    <div className="phase-row">
+      <span className="phase-label">
+        NIGHT {room.nightNumber || 1}
+      </span>
+
+      <span className={timerClass}>
+        {remaining}s
+      </span>
+    </div>
+  );
+
+  const roleButton = (
+    <>
+      <button
+        type="button"
+        className="role-open-btn"
+        onClick={() => setShowRole(true)}
+      >
+        Role
+      </button>
+
+      <RoleModal
+        role={player.role}
+        open={showRole}
+        onClose={() =>
+          setShowRole(false)
+        }
+      />
+    </>
+  );
+
+  if (player.alive === false) {
+    return (
+      <div className="page">
+        <div className="game-card night-card">
+          {phaseHeader}
+          {roleButton}
+
+          <div className="night-status-card">
+            <div className="night-symbol">
+              ☾
+            </div>
+
+            <h1>You Are Dead</h1>
+            <p>Watch the game in silence.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!action || action.type === "none") {
+    return (
+      <div className="page">
+        <div className="game-card night-card">
+          {phaseHeader}
+          {roleButton}
+
+          <div className="night-status-card">
+            <div className="waiting-pulse" />
+            <h2>No Action Tonight</h2>
+            <p>
+              Waiting for the night to end...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (done) {
     return (
       <div className="page">
         <div className="game-card night-card">
-          <div className="phase-row">
-            <span className="phase-label">
-              NIGHT {room.nightNumber || 1}
-            </span>
-
-            <span className={timerClass}>
-              {remaining}s
-            </span>
-          </div>
+          {phaseHeader}
+          {roleButton}
 
           <div className="night-status-card submitted-card">
-            <div className="submitted-check">✓</div>
+            <div className="submitted-check">
+              ✓
+            </div>
 
             <h1>Action Submitted</h1>
 
             <p>
-              Waiting for the night to end.
+              {autoMessage ||
+                "Waiting for the night to end."}
             </p>
           </div>
 
           {remaining > 0 && (
             <button
+              type="button"
               className="secondary-btn night-change-button"
-              onClick={() => setDone(false)}
+              onClick={() => {
+                setDone(false);
+                setAutoMessage("");
+              }}
             >
               Change Action
             </button>
@@ -314,34 +456,30 @@ function Night() {
   return (
     <div className="page">
       <div className="game-card night-card">
-        <div className="phase-row">
-          <span className="phase-label">
-            NIGHT {room.nightNumber || 1}
-          </span>
-
-          <span className={timerClass}>
-            {remaining}s
-          </span>
-        </div>
+        {phaseHeader}
 
         <div
           className="night-role-card"
           style={{
-            borderColor: roleColor,
-            boxShadow: `0 0 24px ${roleColor}25`,
+            borderColor: roleInfo.color,
+            boxShadow:
+              `0 0 24px ${roleInfo.color}25`,
           }}
         >
           <p
             className="night-team-label"
-            style={{ color: roleColor }}
+            style={{
+              color: roleInfo.color,
+            }}
           >
-            {roleRules[player.role]?.team || "Town"}
+            {roleInfo.team}
           </p>
 
           <h1>{player.role}</h1>
-
-          <p>{description}</p>
+          <p>{roleInfo.ability}</p>
         </div>
+
+        {roleButton}
 
         <div className="night-action-section">
           <h2>{action.title}</h2>
@@ -351,7 +489,8 @@ function Night() {
             <div className="target-grid">
               {targets.map((target) => {
                 const selected =
-                  selectedTarget?.id === target.id;
+                  selectedTarget?.id ===
+                  target.id;
 
                 return (
                   <button
@@ -373,7 +512,9 @@ function Night() {
                         .toUpperCase()}
                     </span>
 
-                    <span>{target.name}</span>
+                    <span>
+                      {target.name}
+                    </span>
 
                     {selected && (
                       <span className="target-check">

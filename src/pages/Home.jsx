@@ -5,16 +5,12 @@ function Home() {
 
   return (
     <div className="page">
+      <div className="game-card home-card">
+        <div className="credits-logo">
+          🎭
+        </div>
 
-      <div className="home-card">
-
-        <h1 className="logo">🎭</h1>
-
-        <h1 className="title">MAFIA NIGHT</h1>
-
-        <p className="subtitle">
-          Companion Game
-        </p>
+        <h1>MAFIA NIGHT</h1>
 
         <button
           className="primary-btn"
@@ -24,7 +20,7 @@ function Home() {
         </button>
 
         <button
-          className="primary-btn"
+          className="primary-btn home-action-btn"
           onClick={() => navigate("/join")}
         >
           Join Game
@@ -36,9 +32,7 @@ function Home() {
         >
           Credits
         </button>
-
       </div>
-
     </div>
   );
 }
