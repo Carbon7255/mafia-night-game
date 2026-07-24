@@ -3,6 +3,7 @@ import { getRoleInfo } from "../../data/roleInfo";
 
 function RoleModal({
   role,
+  roomCode,
   gameMode = "classic",
   open,
   onClose,
@@ -21,7 +22,8 @@ function RoleModal({
       }
     }
 
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow =
+      "hidden";
 
     document.addEventListener(
       "keydown",
@@ -29,7 +31,8 @@ function RoleModal({
     );
 
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow =
+        "";
 
       document.removeEventListener(
         "keydown",
@@ -59,6 +62,16 @@ function RoleModal({
         >
           ×
         </button>
+
+        {roomCode && (
+          <div className="role-modal-room-code">
+            <span>ROOM CODE</span>
+
+            <strong>
+              {roomCode.toUpperCase()}
+            </strong>
+          </div>
+        )}
 
         <div
           className="role-modal-display"
@@ -108,11 +121,13 @@ function RoleModal({
             </p>
 
             <div className="rule-list">
-              {info.rules.map((rule) => (
-                <p key={rule}>
-                  • {rule}
-                </p>
-              ))}
+              {info.rules.map(
+                (rule) => (
+                  <p key={rule}>
+                    • {rule}
+                  </p>
+                )
+              )}
             </div>
           </div>
         )}

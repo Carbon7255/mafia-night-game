@@ -9,6 +9,7 @@ import { db } from "../../firebase";
 import { roleRules } from "../../data/roleRules";
 import { checkWinCondition } from "./winService";
 
+
 export async function submitVote(
   roomCode,
   voterId,
@@ -23,6 +24,11 @@ export async function submitVote(
   await updateDoc(roomRef, {
     [`votes.${voterId}`]:
       targetId,
+
+    updatedAt:
+      serverTimestamp(),
+
+
   });
 }
 
@@ -37,54 +43,57 @@ export async function resolveVoting(
 
   let claimedRoom = null;
 
-  const claimed = await runTransaction(
-    db,
-    async (transaction) => {
-      const snapshot =
-        await transaction.get(
-          roomRef
-        );
+  const claimed =
+    await runTransaction(
+      db,
+      async (transaction) => {
+        const snapshot =
+          await transaction.get(
+            roomRef
+          );
 
-      if (!snapshot.exists()) {
-        throw new Error(
-          "Room not found"
-        );
-      }
-
-      const room =
-        snapshot.data();
-
-      if (
-        room.phase !== "voting" ||
-        room.votingResolving ===
-          true
-      ) {
-        return false;
-      }
-
-      claimedRoom = room;
-
-      transaction.update(
-        roomRef,
-        {
-          votingResolving:
-            true,
-          updatedAt:
-            serverTimestamp(),
+        if (!snapshot.exists()) {
+          throw new Error(
+            "Room not found"
+          );
         }
-      );
 
-      return true;
-    }
-  );
+        const room =
+          snapshot.data();
+
+        if (
+          room.phase !== "voting" ||
+          room.votingResolving ===
+            true
+        ) {
+          return false;
+        }
+
+        claimedRoom = room;
+
+        transaction.update(
+          roomRef,
+          {
+            votingResolving:
+              true,
+
+            updatedAt:
+              serverTimestamp(),
+
+
+          }
+        );
+
+        return true;
+      }
+    );
 
   if (!claimed || !claimedRoom) {
     return null;
   }
 
   try {
-    const room =
-      claimedRoom;
+    const room = claimedRoom;
 
     const players =
       room.players || [];
@@ -105,9 +114,7 @@ export async function resolveVoting(
 
     const tally = {};
 
-    Object.entries(
-      votes
-    ).forEach(
+    Object.entries(votes).forEach(
       ([voterId, targetId]) => {
         if (!targetId) return;
 
@@ -127,68 +134,56 @@ export async function resolveVoting(
 
         if (
           !voter ||
-          voter.alive ===
-            false ||
+          voter.alive === false ||
           !target ||
-          target.alive ===
-            false
+          target.alive === false
         ) {
           return;
         }
 
-        const weight =
-          roleRules[
-            voter.role
-          ]?.votePower || 1;
+        const votePower =
+          roleRules[voter.role]
+            ?.votePower || 1;
 
         tally[targetId] =
-          (
-            tally[targetId] ||
-            0
-          ) + weight;
+          (tally[targetId] || 0) +
+          votePower;
       }
     );
 
-    const sorted =
-      Object.entries(
-        tally
-      ).sort(
+    const sortedVotes =
+      Object.entries(tally).sort(
         (first, second) =>
-          second[1] -
-          first[1]
+          second[1] - first[1]
       );
 
-    let executedId =
-      null;
-
+    let executedId = null;
     let tie = false;
 
     if (
       !executionCancelled &&
-      sorted.length > 0
+      sortedVotes.length > 0
     ) {
       if (
-        sorted.length > 1 &&
-        sorted[0][1] ===
-          sorted[1][1]
+        sortedVotes.length > 1 &&
+        sortedVotes[0][1] ===
+          sortedVotes[1][1]
       ) {
         tie = true;
       } else {
         executedId =
-          sorted[0][0];
+          sortedVotes[0][0];
       }
     }
 
     const updatedPlayers =
-      players.map(
-        (player) =>
-          player.id ===
-          executedId
-            ? {
-                ...player,
-                alive: false,
-              }
-            : player
+      players.map((player) =>
+        player.id === executedId
+          ? {
+              ...player,
+              alive: false,
+            }
+          : player
       );
 
     const winner =
@@ -197,8 +192,8 @@ export async function resolveVoting(
       );
 
     const counts =
-      sorted.map(
-        ([targetId, count]) => {
+      sortedVotes.map(
+        ([targetId, voteCount]) => {
           const target =
             players.find(
               (player) =>
@@ -211,7 +206,7 @@ export async function resolveVoting(
             name:
               target?.name ||
               "Unknown",
-            votes: count,
+            votes: voteCount,
           };
         }
       );
@@ -219,9 +214,7 @@ export async function resolveVoting(
     const revealedVotes =
       room.gameMode ===
       "oldSchoolMafia"
-        ? Object.entries(
-            votes
-          )
+        ? Object.entries(votes)
             .map(
               ([
                 voterId,
@@ -245,8 +238,7 @@ export async function resolveVoting(
 
                 if (
                   !voter ||
-                  voter.alive ===
-                    false
+                  voter.alive === false
                 ) {
                   return null;
                 }
@@ -255,9 +247,11 @@ export async function resolveVoting(
                   voterId,
                   voterName:
                     voter.name,
+
                   targetId:
                     targetId ||
                     null,
+
                   targetName:
                     target?.name ||
                     "Abstain",
@@ -269,12 +263,13 @@ export async function resolveVoting(
 
     const voteResult = {
       counts,
+
       ballotsCast:
-        Object.keys(
-          votes
-        ).length,
+        Object.keys(votes).length,
+
       eligibleVoters:
         alivePlayers.length,
+
       executedId,
       executionCancelled,
       tie,
@@ -287,10 +282,6 @@ export async function resolveVoting(
         players:
           updatedPlayers,
 
-        executedId:
-          executedId || null,
-
-        executionCancelled,
         voteResult,
 
         votes: {},
@@ -309,6 +300,8 @@ export async function resolveVoting(
 
         updatedAt:
           serverTimestamp(),
+
+
       }
     );
 
@@ -323,6 +316,11 @@ export async function resolveVoting(
       {
         votingResolving:
           false,
+
+        updatedAt:
+          serverTimestamp(),
+
+
       }
     );
 

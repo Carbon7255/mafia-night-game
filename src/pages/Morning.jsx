@@ -195,6 +195,7 @@ function Morning() {
           role={player.role}
           open={showRole}
           gameMode={room.gameMode}
+          roomCode={code}
           onClose={() =>
             setShowRole(false)
           }

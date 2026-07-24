@@ -468,6 +468,7 @@ function Night() {
         role={player.role}
         gameMode={room.gameMode}
         open={showRole}
+        roomCode={code}
         onClose={() =>
           setShowRole(false)
         }

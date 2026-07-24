@@ -2260,3 +2260,27 @@
   margin-top: 13px;
   font-size: 13px;
 }
+
+.role-modal-room-code {
+  margin: 4px 42px 18px;
+  padding: 14px 18px;
+  border: 1px solid #374151;
+  border-radius: 14px;
+  background: #111827;
+  text-align: center;
+}
+
+.role-modal-room-code span {
+  display: block;
+  margin-bottom: 5px;
+  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+
+.role-modal-room-code strong {
+  color: #f9fafb;
+  font-size: 24px;
+  letter-spacing: 6px;
+}

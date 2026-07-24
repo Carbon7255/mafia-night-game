@@ -3,19 +3,46 @@ import { useNavigate } from "react-router-dom";
 
 import { addPlayer } from "../services/playerService";
 
+function getPhaseRoute(
+  phase,
+  roomCode
+) {
+  const routes = {
+    lobby: `/room/${roomCode}`,
+    roleReveal: `/role/${roomCode}`,
+    night: `/night/${roomCode}`,
+    morning: `/morning/${roomCode}`,
+    voting: `/vote/${roomCode}`,
+    voteResults:
+      `/vote-results/${roomCode}`,
+    gameOver:
+      `/gameover/${roomCode}`,
+  };
+
+  return (
+    routes[phase] ||
+    `/room/${roomCode}`
+  );
+}
+
 function JoinGame() {
   const navigate = useNavigate();
 
   const [name, setName] =
     useState("");
+
   const [code, setCode] =
     useState("");
+
   const [joining, setJoining] =
     useState(false);
+
   const [error, setError] =
     useState("");
 
   async function joinGame() {
+    if (joining) return;
+
     const playerName =
       name.trim();
 
@@ -48,13 +75,17 @@ function JoinGame() {
     setJoining(true);
 
     try {
-      await addPlayer(
-        roomCode,
-        playerName
-      );
+      const result =
+        await addPlayer(
+          roomCode,
+          playerName
+        );
 
       navigate(
-        `/room/${roomCode}`
+        getPhaseRoute(
+          result.phase,
+          roomCode
+        )
       );
     } catch (error) {
       setError(
@@ -66,8 +97,13 @@ function JoinGame() {
     }
   }
 
-  function handleKeyDown(event) {
-    if (event.key === "Enter") {
+  function handleKeyDown(
+    event
+  ) {
+    if (
+      event.key === "Enter" &&
+      !joining
+    ) {
       joinGame();
     }
   }
@@ -78,8 +114,7 @@ function JoinGame() {
         <h1>Join Game</h1>
 
         <p className="section-text">
-          Enter your name and the room code
-          from the host.
+          Enter your name and the room code from the host.
         </p>
 
         {error && (
@@ -99,11 +134,15 @@ function JoinGame() {
             type="text"
             placeholder="Enter your name"
             value={name}
-            onKeyDown={handleKeyDown}
+            disabled={joining}
+            onKeyDown={
+              handleKeyDown
+            }
             onChange={(event) => {
               setName(
                 event.target.value
               );
+
               setError("");
             }}
           />
@@ -118,7 +157,10 @@ function JoinGame() {
             placeholder="ABC123"
             maxLength={6}
             value={code}
-            onKeyDown={handleKeyDown}
+            disabled={joining}
+            onKeyDown={
+              handleKeyDown
+            }
             onChange={(event) => {
               const cleanCode =
                 event.target.value
@@ -135,6 +177,7 @@ function JoinGame() {
         </div>
 
         <button
+          type="button"
           className="primary-btn"
           onClick={joinGame}
           disabled={joining}
@@ -145,6 +188,7 @@ function JoinGame() {
         </button>
 
         <button
+          type="button"
           className="secondary-btn"
           onClick={() =>
             navigate("/")
