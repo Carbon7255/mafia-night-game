@@ -170,10 +170,10 @@ function RoleReveal() {
 
         await updateDoc(roomRef, {
           phase: "night",
-          nightStartedAt:
-            Date.now(),
+          nightStartedAt: Date.now(),
           nightActions: {},
           liveSelections: {},
+          detectiveLiveSelections: {},
         });
       },
       timeLeft

@@ -123,6 +123,7 @@ export async function runNightResolution(
 
     nightActions: {},
     liveSelections: {},
+    detectiveLiveSelections: {},
 
     morningStartedAt: winner
       ? null

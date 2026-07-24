@@ -1,16 +1,40 @@
-import { doc, updateDoc } from "firebase/firestore";
+import {
+  doc,
+  updateDoc,
+} from "firebase/firestore";
+
 import { db } from "../firebase";
 
-export async function updateLiveSelection(
+export async function updateMafiaLiveSelection(
   roomCode,
   playerId,
   targetId
 ) {
-  await updateDoc(
-    doc(db, "rooms", roomCode.toUpperCase()),
-    {
-      [`liveSelections.${playerId}`]:
-      targetId,
-    }
+  const roomRef = doc(
+    db,
+    "rooms",
+    roomCode.toUpperCase()
   );
+
+  await updateDoc(roomRef, {
+    [`liveSelections.${playerId}`]:
+      targetId,
+  });
+}
+
+export async function updateDetectiveLiveSelection(
+  roomCode,
+  playerId,
+  targetId
+) {
+  const roomRef = doc(
+    db,
+    "rooms",
+    roomCode.toUpperCase()
+  );
+
+  await updateDoc(roomRef, {
+    [`detectiveLiveSelections.${playerId}`]:
+      targetId,
+  });
 }

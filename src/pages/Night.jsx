@@ -8,7 +8,10 @@ import {
   doc,
   onSnapshot,
 } from "firebase/firestore";
-import { updateLiveSelection } from "../services/liveSelectionService";
+import {
+  updateMafiaLiveSelection,
+  updateDetectiveLiveSelection,
+} from "../services/liveSelectionService";
 import { db } from "../firebase";
 import { getPlayerId } from "../services/playerService";
 import { nightActions } from "../data/nightActions";
@@ -83,6 +86,19 @@ function Night() {
         room?.gameMode
       )
     : null;
+    const isOldSchool =
+    room?.gameMode === "oldSchoolMafia";
+
+    const isOldSchoolMafiaTeam =
+      isOldSchool &&
+      (
+        player?.role === "Mafia" ||
+        player?.role === "Godfather"
+      );
+
+    const isOldSchoolDetective =
+      isOldSchool &&
+      player?.role === "Detective";
 
   const nightDuration =
     room?.timers?.night ||
@@ -229,6 +245,22 @@ function Night() {
           target = targets[randomIndex];
           randomlySelected = true;
           setSelectedTarget(target);
+
+          if (isOldSchoolMafiaTeam) {
+            await updateMafiaLiveSelection(
+              code,
+              player.id,
+              target.id
+            );
+          }
+
+          if (isOldSchoolDetective) {
+            await updateDetectiveLiveSelection(
+              code,
+              player.id,
+              target.id
+            );
+          }
         }
 
         if (
@@ -287,6 +319,8 @@ function Night() {
     selectedChoice,
     targets,
     code,
+    isOldSchoolMafiaTeam,
+    isOldSchoolDetective,
   ]);
 
   usePhaseSync(
@@ -294,6 +328,33 @@ function Night() {
     code,
     "night"
   );
+
+  async function selectTarget(target) {
+      setSelectedTarget(target);
+
+      try {
+        if (isOldSchoolMafiaTeam) {
+          await updateMafiaLiveSelection(
+            code,
+            player.id,
+            target.id
+          );
+        }
+
+        if (isOldSchoolDetective) {
+          await updateDetectiveLiveSelection(
+            code,
+            player.id,
+            target.id
+          );
+        }
+      } catch (error) {
+        console.error(
+          "Could not update live selection:",
+          error
+        );
+      }
+    }
 
   async function confirmAction() {
     if (
@@ -512,7 +573,7 @@ function Night() {
                         : "target-button"
                     }
                       onClick={() => {
-                        setSelectedTarget(target);
+                        selectTarget(target)
 
                         if (
                           room.gameMode === "oldSchoolMafia" &&
@@ -625,6 +686,87 @@ function Night() {
                   </p>
                 );
               })}
+            </div>
+          )}
+
+          {isOldSchoolDetective && (
+            <div className="detective-live-card">
+              <p className="info-heading">
+                Other Detective Choices
+              </p>
+
+              {Object.entries(
+                room.detectiveLiveSelections || {}
+              ).filter(
+                ([detectiveId]) =>
+                  detectiveId !== player.id
+              ).length === 0 ? (
+                <p className="detective-live-empty">
+                  No other Detective has selected anyone yet.
+                </p>
+              ) : (
+                <div className="detective-live-list">
+                  {Object.entries(
+                    room.detectiveLiveSelections || {}
+                  )
+                    .filter(
+                      ([detectiveId]) => {
+                        if (
+                          detectiveId === player.id
+                        ) {
+                          return false;
+                        }
+
+                        const detective =
+                          room.players.find(
+                            (item) =>
+                              item.id === detectiveId
+                          );
+
+                        return (
+                          detective &&
+                          detective.alive !== false &&
+                          detective.role ===
+                            "Detective"
+                        );
+                      }
+                    )
+                    .map(
+                      (
+                        [detectiveId, targetId],
+                        index
+                      ) => {
+                        const target =
+                          room.players.find(
+                            (item) =>
+                              item.id === targetId
+                          );
+
+                        return (
+                          <div
+                            key={detectiveId}
+                            className="detective-live-row"
+                          >
+                            <strong>
+                              Detective {index + 1}
+                            </strong>
+
+                            <span>→</span>
+
+                            <strong>
+                              {target?.name ||
+                                "No selection"}
+                            </strong>
+                          </div>
+                        );
+                      }
+                    )}
+                </div>
+              )}
+
+              <p className="detective-live-note">
+                Detective identities remain anonymous.
+              </p>
             </div>
           )}
 
