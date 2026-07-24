@@ -84,12 +84,11 @@
   background: #111827;
   border: 2px solid #374151;
   border-radius: 16px;
-
   padding: 18px;
-
+  color: #f9fafb;
+  text-align: left;
   cursor: pointer;
-
-  transition: .2s;
+  transition: 0.2s;
 }
 
 .select-card:hover {
@@ -171,7 +170,8 @@
 }
 
 .role-card.disabled {
-  opacity: .35;
+  color: #f9fafb;
+  opacity: 0.35;
   pointer-events: none;
 }
 
@@ -2199,4 +2199,15 @@
   .info-mode-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.select-card,
+.role-card {
+  color: #f9fafb;
+  font-family: inherit;
+}
+
+.select-card h3,
+.role-card strong {
+  color: inherit;
 }
