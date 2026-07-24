@@ -27,6 +27,14 @@ function Home() {
         </button>
 
         <button
+        type="button"
+        className="secondary-btn"
+        onClick={() => navigate("/info")}
+      >
+        Game Info
+      </button>
+
+        <button
           className="secondary-btn"
           onClick={() => navigate("/credits")}
         >

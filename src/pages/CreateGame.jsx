@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { gameModes } from "../data/gameModes";
 
@@ -10,29 +10,98 @@ const DEFAULT_TIMERS = {
   voteResults: 10,
 };
 
+function getOldSchoolDefaults(playerCount) {
+  return {
+    Godfather: 1,
+    Mafia: 1,
+    Doctor: 1,
+    Detective: 1,
+    Town: Math.max(
+      0,
+      playerCount - 4
+    ),
+  };
+}
+
 function CreateGame() {
   const navigate = useNavigate();
 
   const [hostName, setHostName] =
     useState("");
+
   const [maxPlayers, setMaxPlayers] =
     useState(8);
+
   const [gameMode, setGameMode] =
     useState("classic");
+
   const [extraRoles, setExtraRoles] =
     useState([]);
+
+  const [oldSchoolRoleCounts, setOldSchoolRoleCounts] =
+    useState(
+      getOldSchoolDefaults(8)
+    );
+
   const [timers, setTimers] =
     useState(DEFAULT_TIMERS);
+
   const [error, setError] =
     useState("");
 
   const mode = gameModes[gameMode];
+
+  const isOldSchool =
+    gameMode === "oldSchoolMafia";
+
+  const oldSchoolTotal =
+    Object.values(
+      oldSchoolRoleCounts
+    ).reduce(
+      (total, count) =>
+        total + count,
+      0
+    );
+
+  useEffect(() => {
+    if (!isOldSchool) return;
+
+    setOldSchoolRoleCounts(
+      getOldSchoolDefaults(maxPlayers)
+    );
+  }, [maxPlayers, isOldSchool]);
 
   function updateTimer(name, value) {
     setTimers((current) => ({
       ...current,
       [name]: value,
     }));
+  }
+
+  function updateOldSchoolRole(
+    role,
+    change
+  ) {
+    setError("");
+
+    setOldSchoolRoleCounts(
+      (current) => {
+        const minimum =
+          role === "Godfather"
+            ? 1
+            : 0;
+
+        const nextValue = Math.max(
+          minimum,
+          current[role] + change
+        );
+
+        return {
+          ...current,
+          [role]: nextValue,
+        };
+      }
+    );
   }
 
   function toggleOptionalRole(role) {
@@ -79,6 +148,58 @@ function CreateGame() {
     ]);
   }
 
+  function changeGameMode(key) {
+    setGameMode(key);
+    setExtraRoles([]);
+    setError("");
+
+    if (
+      key === "oldSchoolMafia"
+    ) {
+      setOldSchoolRoleCounts(
+        getOldSchoolDefaults(
+          maxPlayers
+        )
+      );
+    }
+  }
+
+  function changePlayerCount(count) {
+    setMaxPlayers(count);
+    setError("");
+
+    if (isOldSchool) {
+      setOldSchoolRoleCounts(
+        getOldSchoolDefaults(count)
+      );
+
+      return;
+    }
+
+    setExtraRoles((current) =>
+      current.filter(
+        (roleName) => {
+          const allRoles = [
+            ...mode.optionalRoles.town,
+            ...mode.optionalRoles.mafia,
+          ];
+
+          const config =
+            allRoles.find(
+              (role) =>
+                role.name === roleName
+            );
+
+          return (
+            !config ||
+            count >=
+              config.minPlayers
+          );
+        }
+      )
+    );
+  }
+
   function createGame() {
     setError("");
 
@@ -89,39 +210,83 @@ function CreateGame() {
       setError(
         "Enter your name before continuing."
       );
+
       return;
     }
 
-    const fixedRoles =
-      mode.fixedRoles;
+    if (isOldSchool) {
+      if (
+        oldSchoolTotal !==
+        maxPlayers
+      ) {
+        setError(
+          `Role total must equal ${maxPlayers}. Currently selected: ${oldSchoolTotal}.`
+        );
 
-    if (
-      fixedRoles.length >
-      maxPlayers
-    ) {
-      setError(
-        "This mode has too many fixed roles for the selected player count."
-      );
-      return;
-    }
+        return;
+      }
 
-    if (
-      fixedRoles.length +
-        extraRoles.length >
-      maxPlayers
-    ) {
-      setError(
-        "Too many optional roles are selected."
-      );
-      return;
+      if (
+        oldSchoolRoleCounts.Godfather !==
+        1
+      ) {
+        setError(
+          "Old School Mafia requires exactly one Godfather."
+        );
+
+        return;
+      }
+
+      const mafiaTeamCount =
+        oldSchoolRoleCounts.Godfather +
+        oldSchoolRoleCounts.Mafia;
+
+      if (mafiaTeamCount < 2) {
+        setError(
+          "Old School Mafia requires at least two Mafia-team players."
+        );
+
+        return;
+      }
+    } else {
+      const fixedRoles =
+        mode.fixedRoles;
+
+      if (
+        fixedRoles.length >
+        maxPlayers
+      ) {
+        setError(
+          "This mode has too many fixed roles for the selected player count."
+        );
+
+        return;
+      }
+
+      if (
+        fixedRoles.length +
+          extraRoles.length >
+        maxPlayers
+      ) {
+        setError(
+          "Too many optional roles are selected."
+        );
+
+        return;
+      }
     }
 
     navigate("/preview", {
       state: {
+        gameModeKey: gameMode,
         mode,
         maxPlayers,
         hostName: cleanName,
         extraRoles,
+        roleCounts:
+          isOldSchool
+            ? oldSchoolRoleCounts
+            : null,
         timers,
       },
     });
@@ -157,6 +322,7 @@ function CreateGame() {
               setHostName(
                 event.target.value
               );
+
               setError("");
             }}
           />
@@ -168,30 +334,32 @@ function CreateGame() {
           <div className="card-grid">
             {Object.entries(
               gameModes
-            ).map(([key, value]) => (
-              <button
-                key={key}
-                type="button"
-                className={`select-card ${
-                  gameMode === key
-                    ? "selected"
-                    : ""
-                }`}
-                onClick={() => {
-                  setGameMode(key);
-                  setExtraRoles([]);
-                  setError("");
-                }}
-              >
-                <h3>{value.name}</h3>
+            ).map(
+              ([key, value]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`select-card ${
+                    gameMode === key
+                      ? "selected"
+                      : ""
+                  }`}
+                  onClick={() =>
+                    changeGameMode(key)
+                  }
+                >
+                  <h3>
+                    {value.name}
+                  </h3>
 
-                {gameMode === key && (
-                  <span className="option-check">
-                    ✓
-                  </span>
-                )}
-              </button>
-            ))}
+                  {gameMode === key && (
+                    <span className="option-check">
+                      ✓
+                    </span>
+                  )}
+                </button>
+              )
+            )}
           </div>
         </div>
 
@@ -209,38 +377,11 @@ function CreateGame() {
                       ? "player-btn active"
                       : "player-btn"
                   }
-                  onClick={() => {
-                    setMaxPlayers(count);
-                    setExtraRoles(
-                      (current) =>
-                        current.filter(
-                          (roleName) => {
-                            const allRoles = [
-                              ...mode
-                                .optionalRoles
-                                .town,
-                              ...mode
-                                .optionalRoles
-                                .mafia,
-                            ];
-
-                            const config =
-                              allRoles.find(
-                                (role) =>
-                                  role.name ===
-                                  roleName
-                              );
-
-                            return (
-                              !config ||
-                              count >=
-                                config.minPlayers
-                            );
-                          }
-                        )
-                    );
-                    setError("");
-                  }}
+                  onClick={() =>
+                    changePlayerCount(
+                      count
+                    )
+                  }
                 >
                   {count}
                 </button>
@@ -335,35 +476,61 @@ function CreateGame() {
           />
         </div>
 
-        <RoleSection
-          title="Fixed Roles"
-          roles={mode.fixedRoles}
-          locked
-        />
+        {isOldSchool ? (
+          <OldSchoolRoleSetup
+            counts={
+              oldSchoolRoleCounts
+            }
+            total={oldSchoolTotal}
+            maxPlayers={maxPlayers}
+            onChange={
+              updateOldSchoolRole
+            }
+          />
+        ) : (
+          <>
+            <RoleSection
+              title="Fixed Roles"
+              roles={
+                mode.fixedRoles
+              }
+            />
 
-        <OptionalRoleSection
-          title="Town Specials"
-          roles={
-            mode.optionalRoles.town
-          }
-          maxPlayers={maxPlayers}
-          selectedRoles={extraRoles}
-          onToggle={
-            toggleOptionalRole
-          }
-        />
+            <OptionalRoleSection
+              title="Town Specials"
+              roles={
+                mode.optionalRoles
+                  .town
+              }
+              maxPlayers={
+                maxPlayers
+              }
+              selectedRoles={
+                extraRoles
+              }
+              onToggle={
+                toggleOptionalRole
+              }
+            />
 
-        <OptionalRoleSection
-          title="Mafia Specials"
-          roles={
-            mode.optionalRoles.mafia
-          }
-          maxPlayers={maxPlayers}
-          selectedRoles={extraRoles}
-          onToggle={
-            toggleOptionalRole
-          }
-        />
+            <OptionalRoleSection
+              title="Mafia Specials"
+              roles={
+                mode.optionalRoles
+                  .mafia
+              }
+              maxPlayers={
+                maxPlayers
+              }
+              selectedRoles={
+                extraRoles
+              }
+              onToggle={
+                toggleOptionalRole
+              }
+            />
+          </>
+        )}
 
         <button
           className="primary-btn"
@@ -432,6 +599,83 @@ function TimerSetting({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function OldSchoolRoleSetup({
+  counts,
+  total,
+  maxPlayers,
+  onChange,
+}) {
+  const roles = [
+    "Godfather",
+    "Mafia",
+    "Doctor",
+    "Detective",
+    "Town",
+  ];
+
+  return (
+    <div className="section">
+      <div className="role-count-heading">
+        <h2>Role Setup</h2>
+
+        <span
+          className={
+            total === maxPlayers
+              ? "role-total valid-total"
+              : "role-total invalid-total"
+          }
+        >
+          {total}/{maxPlayers}
+        </span>
+      </div>
+
+      <div className="role-count-list">
+        {roles.map((role) => (
+          <div
+            key={role}
+            className="role-count-row"
+          >
+            <strong>{role}</strong>
+
+            <div className="role-count-controls">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange(role, -1)
+                }
+                disabled={
+                  role === "Godfather"
+                    ? counts[role] <= 1
+                    : counts[role] <= 0
+                }
+              >
+                −
+              </button>
+
+              <span>
+                {counts[role]}
+              </span>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onChange(role, 1)
+                }
+              >
+                +
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="role-count-help">
+        Total roles must equal the selected number of players.
+      </p>
     </div>
   );
 }

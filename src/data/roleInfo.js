@@ -140,15 +140,96 @@ export const roleInfo = {
   },
 };
 
-export function getRoleInfo(role) {
-  return (
-    roleInfo[role] || {
-      team: "Unknown",
-      icon: "?",
-      color: "#8b5cf6",
-      ability: "No role information is available.",
-      rules: [],
-      goal: "Complete your team's objective.",
-    }
-  );
+const oldSchoolRoleInfo = {
+  Detective: {
+    team: "Town",
+    icon: "🔎",
+    color: "#3b82f6",
+    ability: "Investigate one player every night.",
+    rules: [
+      "Mafia appears as Mafia.",
+      "Godfather appears as Town.",
+      "Your result is private.",
+    ],
+    goal: "Find and eliminate every Mafia-team member.",
+  },
+
+  Doctor: {
+    team: "Town",
+    icon: "✚",
+    color: "#22c55e",
+    ability: "Protect one player from the Mafia attack.",
+    rules: [
+      "You may protect yourself.",
+      "You cannot protect the same player on consecutive nights.",
+      "If multiple Doctors protect the same player, the protection still blocks one attack.",
+    ],
+    goal: "Keep the Town alive and eliminate the Mafia.",
+  },
+
+  Mafia: {
+    team: "Mafia",
+    icon: "◆",
+    color: "#ef4444",
+    ability: "Choose who the Mafia team should kill tonight.",
+    rules: [
+      "You know the Godfather and other Mafia members.",
+      "You cannot target Mafia-team members.",
+      "You can see the Mafia team's selections live.",
+      "The target with the most Mafia-team selections is attacked.",
+      "If the selections are tied, the Godfather's selection wins.",
+    ],
+    goal: "Equal or outnumber the remaining Town players.",
+  },
+
+  Godfather: {
+    team: "Mafia",
+    icon: "♛",
+    color: "#dc2626",
+    ability: "Choose who the Mafia team should kill tonight.",
+    rules: [
+      "You know every Mafia member.",
+      "You cannot target Mafia-team members.",
+      "You can see the Mafia team's selections live.",
+      "Your selection breaks a tied Mafia-team decision.",
+      "You appear as Town to the Detective.",
+    ],
+    goal: "Lead the Mafia until they equal or outnumber Town.",
+  },
+
+  Town: {
+    team: "Town",
+    icon: "●",
+    color: "#3b82f6",
+    ability: "Discuss and vote during the day.",
+    rules: [
+      "You have no special night ability.",
+      "Old School voting results reveal who voted for whom.",
+    ],
+    goal: "Find and eliminate every Mafia-team member.",
+  },
+};
+
+const fallbackInfo = {
+  team: "Unknown",
+  icon: "?",
+  color: "#8b5cf6",
+  ability: "No role information is available.",
+  rules: [],
+  goal: "Complete your team's objective.",
+};
+
+export function getRoleInfo(
+  role,
+  gameMode = "classic"
+) {
+  if (gameMode === "oldSchoolMafia") {
+    return (
+      oldSchoolRoleInfo[role] ||
+      roleInfo[role] ||
+      fallbackInfo
+    );
+  }
+
+  return roleInfo[role] || fallbackInfo;
 }

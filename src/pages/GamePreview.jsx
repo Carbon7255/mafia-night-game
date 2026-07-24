@@ -6,22 +6,28 @@ function GamePreview() {
   const navigate = useNavigate();
 
   const {
+    gameModeKey,
     mode,
     maxPlayers,
     hostName,
     extraRoles,
+    roleCounts,
     timers,
   } = location.state || {};
 
-  if (!mode) {
+  if (!mode || !gameModeKey) {
     return (
       <div className="page">
         <div className="game-card">
-          <h2>No game setup found.</h2>
+          <h2>
+            No game setup found.
+          </h2>
 
           <button
             className="primary-btn"
-            onClick={() => navigate("/")}
+            onClick={() =>
+              navigate("/")
+            }
           >
             Home
           </button>
@@ -33,7 +39,8 @@ function GamePreview() {
   const finalRoles = generateRoles(
     mode,
     maxPlayers,
-    extraRoles
+    extraRoles,
+    roleCounts
   );
 
   return (
@@ -49,7 +56,9 @@ function GamePreview() {
           <h2>Game Mode</h2>
 
           <div className="select-card selected">
-            <strong>{mode.name}</strong>
+            <strong>
+              {mode.name}
+            </strong>
           </div>
         </div>
 
@@ -57,7 +66,9 @@ function GamePreview() {
           <h2>Players</h2>
 
           <div className="select-card selected">
-            <strong>{maxPlayers} Players</strong>
+            <strong>
+              {maxPlayers} Players
+            </strong>
           </div>
         </div>
 
@@ -65,69 +76,74 @@ function GamePreview() {
           <h2>Game Timers</h2>
 
           <div className="timer-summary-list">
-            <div className="timer-summary-row">
-              <span>Role Reveal</span>
-              <strong>{timers?.roleReveal || 10}s</strong>
-            </div>
+            <TimerSummary
+              label="Role Reveal"
+              value={`${timers?.roleReveal || 10}s`}
+            />
 
-            <div className="timer-summary-row">
-              <span>Night</span>
-              <strong>{timers?.night || 60}s</strong>
-            </div>
+            <TimerSummary
+              label="Night"
+              value={`${timers?.night || 60}s`}
+            />
 
-            <div className="timer-summary-row">
-              <span>Discussion</span>
-              <strong>
-                {Math.round((timers?.discussion || 180) / 60)} min
-              </strong>
-            </div>
+            <TimerSummary
+              label="Discussion"
+              value={`${Math.round(
+                (timers?.discussion ||
+                  180) / 60
+              )} min`}
+            />
 
-            <div className="timer-summary-row">
-              <span>Voting</span>
-              <strong>{timers?.voting || 60}s</strong>
-            </div>
+            <TimerSummary
+              label="Voting"
+              value={`${timers?.voting || 60}s`}
+            />
 
-            <div className="timer-summary-row">
-              <span>Vote Results</span>
-              <strong>{timers?.voteResults || 10}s</strong>
-            </div>
+            <TimerSummary
+              label="Vote Results"
+              value={`${timers?.voteResults || 10}s`}
+            />
           </div>
         </div>
 
         <div className="section">
-          <h2>Final Roles ({finalRoles.length})</h2>
+          <h2>
+            Final Roles (
+            {finalRoles.length})
+          </h2>
 
           <div className="role-grid">
-            {finalRoles.map((role, index) => (
-              <div
-                key={`${role}-${index}`}
-                className="role-card locked"
-              >
-                {role}
-              </div>
-            ))}
+            {finalRoles.map(
+              (role, index) => (
+                <div
+                  key={`${role}-${index}`}
+                  className="role-card locked"
+                >
+                  {role}
+                </div>
+              )
+            )}
           </div>
         </div>
 
         <button
           className="primary-btn"
           onClick={() =>
-            navigate("/create-room", {
-              state: {
-                mode,
-                maxPlayers,
-                hostName,
-                finalRoles,
-                extraRoles,
-                timers: timers || {
-                roleReveal: 10,
-                night: 60,
-                discussion: 180,
-                voting: 60,
-                voteResults: 10,
-              },
-              },
-            })
+            navigate(
+              "/create-room",
+              {
+                state: {
+                  gameModeKey,
+                  mode,
+                  maxPlayers,
+                  hostName,
+                  finalRoles,
+                  extraRoles,
+                  roleCounts,
+                  timers,
+                },
+              }
+            )
           }
         >
           Create Room
@@ -135,11 +151,25 @@ function GamePreview() {
 
         <button
           className="secondary-btn"
-          onClick={() => navigate(-1)}
+          onClick={() =>
+            navigate(-1)
+          }
         >
           Back
         </button>
       </div>
+    </div>
+  );
+}
+
+function TimerSummary({
+  label,
+  value,
+}) {
+  return (
+    <div className="timer-summary-row">
+      <span>{label}</span>
+      <strong>{value}</strong>
     </div>
   );
 }

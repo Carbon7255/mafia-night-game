@@ -1,5 +1,9 @@
 import { useParams } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   doc,
   getDoc,
@@ -17,14 +21,19 @@ const DEFAULT_REVEAL_TIME = 10;
 function RoleReveal() {
   const { code } = useParams();
 
-  const [room, setRoom] = useState(null);
-  const [currentPlayer, setCurrentPlayer] =
+  const [room, setRoom] =
     useState(null);
-  const [remaining, setRemaining] = useState(
-    DEFAULT_REVEAL_TIME
-  );
 
-  const timerStartedRef = useRef(false);
+  const [
+    currentPlayer,
+    setCurrentPlayer,
+  ] = useState(null);
+
+  const [remaining, setRemaining] =
+    useState(DEFAULT_REVEAL_TIME);
+
+  const timerStartedRef =
+    useRef(false);
 
   useEffect(() => {
     const roomRef = doc(
@@ -38,15 +47,21 @@ function RoleReveal() {
       (snapshot) => {
         if (!snapshot.exists()) return;
 
-        const roomData = snapshot.data();
+        const roomData =
+          snapshot.data();
 
         setRoom(roomData);
 
-        const player = roomData.players?.find(
-          (item) => item.id === getPlayerId()
-        );
+        const player =
+          roomData.players?.find(
+            (item) =>
+              item.id ===
+              getPlayerId()
+          );
 
-        setCurrentPlayer(player || null);
+        setCurrentPlayer(
+          player || null
+        );
       }
     );
 
@@ -71,8 +86,10 @@ function RoleReveal() {
 
     function updateRemaining() {
       const elapsed = Math.floor(
-        (Date.now() - roleRevealStartedAt) /
-          1000
+        (
+          Date.now() -
+          roleRevealStartedAt
+        ) / 1000
       );
 
       setRemaining(
@@ -90,7 +107,8 @@ function RoleReveal() {
       250
     );
 
-    return () => clearInterval(interval);
+    return () =>
+      clearInterval(interval);
   }, [
     roleRevealStartedAt,
     revealDuration,
@@ -107,7 +125,8 @@ function RoleReveal() {
     }
 
     const isHost =
-      room.hostId === currentPlayer.id ||
+      room.hostId ===
+        currentPlayer.id ||
       currentPlayer.isHost === true;
 
     if (!isHost) return;
@@ -115,40 +134,53 @@ function RoleReveal() {
     timerStartedRef.current = true;
 
     const elapsed =
-      Date.now() - roleRevealStartedAt;
+      Date.now() -
+      roleRevealStartedAt;
 
     const timeLeft = Math.max(
       0,
-      revealDuration * 1000 - elapsed
+      revealDuration * 1000 -
+        elapsed
     );
 
-    const timer = setTimeout(async () => {
-      const roomRef = doc(
-        db,
-        "rooms",
-        code.toUpperCase()
-      );
+    const timer = setTimeout(
+      async () => {
+        const roomRef = doc(
+          db,
+          "rooms",
+          code.toUpperCase()
+        );
 
-      const snapshot = await getDoc(roomRef);
+        const snapshot =
+          await getDoc(roomRef);
 
-      if (!snapshot.exists()) return;
+        if (!snapshot.exists()) {
+          return;
+        }
 
-      const latestRoom = snapshot.data();
+        const latestRoom =
+          snapshot.data();
 
-      if (
-        latestRoom.phase !== "roleReveal"
-      ) {
-        return;
-      }
+        if (
+          latestRoom.phase !==
+          "roleReveal"
+        ) {
+          return;
+        }
 
-      await updateDoc(roomRef, {
-        phase: "night",
-        nightStartedAt: Date.now(),
-        nightActions: {},
-      });
-    }, timeLeft);
+        await updateDoc(roomRef, {
+          phase: "night",
+          nightStartedAt:
+            Date.now(),
+          nightActions: {},
+          liveSelections: {},
+        });
+      },
+      timeLeft
+    );
 
-    return () => clearTimeout(timer);
+    return () =>
+      clearTimeout(timer);
   }, [
     room,
     currentPlayer,
@@ -162,15 +194,44 @@ function RoleReveal() {
       <div className="page">
         <div className="game-card loading-card">
           <div className="loading-spinner" />
-          <h2>Revealing Role...</h2>
+
+          <h2>
+            Revealing Role...
+          </h2>
         </div>
       </div>
     );
   }
 
   const info = getRoleInfo(
-    currentPlayer.role
+    currentPlayer.role,
+    room.gameMode
   );
+
+  const isOldSchoolMafiaTeam =
+    room.gameMode ===
+      "oldSchoolMafia" &&
+    (
+      currentPlayer.role ===
+        "Mafia" ||
+      currentPlayer.role ===
+        "Godfather"
+    );
+
+  const mafiaTeammates =
+    isOldSchoolMafiaTeam
+      ? room.players.filter(
+          (player) =>
+            player.id !==
+              currentPlayer.id &&
+            (
+              player.role ===
+                "Mafia" ||
+              player.role ===
+                "Godfather"
+            )
+        )
+      : [];
 
   const timerClass =
     remaining <= 3
@@ -187,7 +248,9 @@ function RoleReveal() {
             ROLE REVEAL
           </span>
 
-          <span className={timerClass}>
+          <span
+            className={timerClass}
+          >
             {remaining}s
           </span>
         </div>
@@ -199,21 +262,26 @@ function RoleReveal() {
         <div
           className="role-display"
           style={{
-            borderColor: info.color,
+            borderColor:
+              info.color,
             boxShadow:
               `0 0 28px ${info.color}35`,
           }}
         >
           <div
             className="role-icon"
-            style={{ color: info.color }}
+            style={{
+              color: info.color,
+            }}
           >
             {info.icon}
           </div>
 
           <p
             className="team-label"
-            style={{ color: info.color }}
+            style={{
+              color: info.color,
+            }}
           >
             {info.team}
           </p>
@@ -222,6 +290,56 @@ function RoleReveal() {
             {currentPlayer.role}
           </h1>
         </div>
+
+        {isOldSchoolMafiaTeam && (
+          <div className="old-school-team-card">
+            <p className="info-heading">
+              Mafia Team
+            </p>
+
+            {mafiaTeammates.length ===
+            0 ? (
+              <p className="info-text">
+                You have no Mafia
+                teammates.
+              </p>
+            ) : (
+              <div className="old-school-team-list">
+                {mafiaTeammates.map(
+                  (teammate) => (
+                    <div
+                      key={
+                        teammate.id
+                      }
+                      className="old-school-team-row"
+                    >
+                      <span className="target-avatar">
+                        {teammate.name
+                          .trim()
+                          .charAt(0)
+                          .toUpperCase()}
+                      </span>
+
+                      <div>
+                        <strong>
+                          {
+                            teammate.name
+                          }
+                        </strong>
+
+                        <p>
+                          {
+                            teammate.role
+                          }
+                        </p>
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="info-card">
           <p className="info-heading">
@@ -240,11 +358,13 @@ function RoleReveal() {
             </p>
 
             <div className="rule-list">
-              {info.rules.map((rule) => (
-                <p key={rule}>
-                  • {rule}
-                </p>
-              ))}
+              {info.rules.map(
+                (rule) => (
+                  <p key={rule}>
+                    • {rule}
+                  </p>
+                )
+              )}
             </div>
           </div>
         )}

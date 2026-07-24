@@ -3,10 +3,14 @@ import { getRoleInfo } from "../../data/roleInfo";
 
 function RoleModal({
   role,
+  gameMode = "classic",
   open,
   onClose,
 }) {
-  const info = getRoleInfo(role);
+  const info = getRoleInfo(
+    role,
+    gameMode
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -18,6 +22,7 @@ function RoleModal({
     }
 
     document.body.style.overflow = "hidden";
+
     document.addEventListener(
       "keydown",
       handleKeyDown
@@ -25,6 +30,7 @@ function RoleModal({
 
     return () => {
       document.body.style.overflow = "";
+
       document.removeEventListener(
         "keydown",
         handleKeyDown
@@ -64,14 +70,18 @@ function RoleModal({
         >
           <div
             className="role-icon"
-            style={{ color: info.color }}
+            style={{
+              color: info.color,
+            }}
           >
             {info.icon}
           </div>
 
           <p
             className="team-label"
-            style={{ color: info.color }}
+            style={{
+              color: info.color,
+            }}
           >
             {info.team}
           </p>
@@ -99,7 +109,9 @@ function RoleModal({
 
             <div className="rule-list">
               {info.rules.map((rule) => (
-                <p key={rule}>• {rule}</p>
+                <p key={rule}>
+                  • {rule}
+                </p>
               ))}
             </div>
           </div>

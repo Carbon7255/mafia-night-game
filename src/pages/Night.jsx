@@ -8,10 +8,11 @@ import {
   doc,
   onSnapshot,
 } from "firebase/firestore";
-
+import { updateLiveSelection } from "../services/liveSelectionService";
 import { db } from "../firebase";
 import { getPlayerId } from "../services/playerService";
 import { nightActions } from "../data/nightActions";
+import { oldSchoolNightActions } from "../data/oldSchoolNightActions";
 import { roleRules } from "../data/roleRules";
 import { getAvailableTargets } from "../services/game/nightService";
 import { submitNightAction } from "../services/nightActionService";
@@ -67,12 +68,20 @@ function Night() {
     (item) => item.id === getPlayerId()
   );
 
+  const actionTable =
+    room?.gameMode === "oldSchoolMafia"
+      ? oldSchoolNightActions
+      : nightActions;
+
   const action = player
-    ? nightActions[player.role]
+    ? actionTable[player.role]
     : null;
 
   const roleInfo = player
-    ? getRoleInfo(player.role)
+    ? getRoleInfo(
+        player.role,
+        room?.gameMode
+      )
     : null;
 
   const nightDuration =
@@ -92,7 +101,7 @@ function Night() {
           player,
           room.players,
           roleRules,
-          nightActions,
+          actionTable,
           {
             lastProtectedPlayer:
               player.lastProtected,
@@ -369,6 +378,7 @@ function Night() {
 
       <RoleModal
         role={player.role}
+        gameMode={room.gameMode}
         open={showRole}
         onClose={() =>
           setShowRole(false)
@@ -501,9 +511,23 @@ function Night() {
                         ? "target-button selected-target"
                         : "target-button"
                     }
-                    onClick={() =>
-                      setSelectedTarget(target)
-                    }
+                      onClick={() => {
+                        setSelectedTarget(target);
+
+                        if (
+                          room.gameMode === "oldSchoolMafia" &&
+                          (
+                            player.role === "Mafia" ||
+                            player.role === "Godfather"
+                          )
+                        ) {
+                          updateLiveSelection(
+                            code,
+                            player.id,
+                            target.id
+                          );
+                        }
+                      }}
                   >
                     <span className="target-avatar">
                       {target.name
@@ -559,6 +583,50 @@ function Night() {
             </div>
           )}
         </div>
+        {room.gameMode === "oldSchoolMafia" &&
+          (player.role === "Mafia" ||
+            player.role === "Godfather") && (
+            <div className="info-card">
+              <p className="info-heading">
+                Mafia Choices
+              </p>
+
+              {(room.liveSelections
+                ? Object.entries(room.liveSelections)
+                : []).map(([id, targetId]) => {
+
+                const mafia =
+                  room.players.find(
+                    p => p.id === id
+                  );
+
+                const target =
+                  room.players.find(
+                    p => p.id === targetId
+                  );
+
+                if (
+                  !mafia ||
+                  (
+                    mafia.role !== "Mafia" &&
+                    mafia.role !== "Godfather"
+                  )
+                ) {
+                  return null;
+                }
+
+                return (
+                  <p key={id}>
+                    <strong>{mafia.name}</strong>
+                    {" → "}
+                    {target
+                      ? target.name
+                      : "No selection"}
+                  </p>
+                );
+              })}
+            </div>
+          )}
 
         <button
           className="primary-btn night-confirm-button"

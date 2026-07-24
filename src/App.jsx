@@ -14,6 +14,7 @@ import Morning from "./pages/Morning";
 import Voting from "./pages/Voting";
 import VoteResults from "./pages/VoteResults";
 import GameOver from "./pages/GameOver";
+import GameInfo from "./pages/GameInfo";
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
         <Route path="/vote-results/:code" element={<VoteResults />} />
         <Route path="/gameover/:code" element={<GameOver />} />
         <Route path="/credits" element={<Credits />} />
+        <Route path="/info" element={<GameInfo />} />
       </Routes>
     </BrowserRouter>
   );

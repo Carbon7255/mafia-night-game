@@ -1,31 +1,50 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import {
+  useEffect,
+  useRef,
+} from "react";
 
 import { createRoom } from "../services/roomService";
 import { getPlayerId } from "../services/playerService";
 
+const DEFAULT_TIMERS = {
+  roleReveal: 10,
+  night: 60,
+  discussion: 180,
+  voting: 60,
+  voteResults: 10,
+};
+
 function CreateRoom() {
   const location = useLocation();
   const navigate = useNavigate();
-  const creationStartedRef = useRef(false);
+
+  const creationStartedRef =
+    useRef(false);
 
   const {
-    mode,
+    gameModeKey,
     maxPlayers,
     hostName,
     finalRoles,
     extraRoles,
+    roleCounts,
     timers,
   } = location.state || {};
 
   useEffect(() => {
-    if (creationStartedRef.current) return;
+    if (
+      creationStartedRef.current
+    ) {
+      return;
+    }
 
     creationStartedRef.current = true;
 
     async function create() {
       try {
         if (
+          !gameModeKey ||
           !hostName ||
           !maxPlayers ||
           !Array.isArray(finalRoles)
@@ -39,40 +58,54 @@ function CreateRoom() {
           .substring(2, 8)
           .toUpperCase();
 
-        const playerId = getPlayerId();
+        const playerId =
+          getPlayerId();
 
         await createRoom(code, {
           hostName,
           maxPlayers,
-          gameMode: mode?.id || mode?.key || mode?.name || "classic",
+
+          gameMode:
+            gameModeKey,
+
           roles: {
             finalRoles,
           },
-          selectedSpecialRoles: extraRoles || [],
-          timers: timers || {
-          roleReveal: 10,
-          night: 60,
-          discussion: 180,
-          voting: 60,
-          voteResults: 10,
-        },
+
+          roleCounts:
+            roleCounts || null,
+
+          selectedSpecialRoles:
+            extraRoles || [],
+
+          timers:
+            timers ||
+            DEFAULT_TIMERS,
+
           hostId: playerId,
         });
 
-        navigate(`/room/${code}`);
+        navigate(
+          `/room/${code}`
+        );
       } catch (error) {
-        console.error("Room creation failed:", error);
+        console.error(
+          "Room creation failed:",
+          error
+        );
+
         navigate("/create");
       }
     }
 
     create();
   }, [
-    mode,
+    gameModeKey,
     maxPlayers,
     hostName,
     finalRoles,
     extraRoles,
+    roleCounts,
     timers,
     navigate,
   ]);
@@ -93,17 +126,23 @@ function CreateRoom() {
         <div className="create-room-status">
           <div className="status-line">
             <span className="status-dot active-dot" />
-            <span>Generating room code</span>
+            <span>
+              Generating room code
+            </span>
           </div>
 
           <div className="status-line">
             <span className="status-dot active-dot" />
-            <span>Preparing players</span>
+            <span>
+              Preparing players
+            </span>
           </div>
 
           <div className="status-line">
             <span className="status-dot active-dot" />
-            <span>Saving game settings</span>
+            <span>
+              Saving game settings
+            </span>
           </div>
         </div>
 

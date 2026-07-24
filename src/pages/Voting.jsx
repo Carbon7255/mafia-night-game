@@ -290,6 +290,7 @@ function Voting() {
       <RoleModal
         role={player.role}
         open={showRole}
+        gameMode={room.gameMode}
         onClose={() =>
           setShowRole(false)
         }

@@ -27,6 +27,10 @@ export async function createRoom(roomCode, data) {
 
     maxPlayers: data.maxPlayers,
     gameMode: data.gameMode || "classic",
+    roleCounts:
+    data.gameMode === "oldSchoolMafia"
+      ? data.roleCounts || null
+      : null,
     timers: data.timers || {
       roleReveal: 10,
       night: 60,

@@ -1,5 +1,6 @@
 export const gameModes = {
   classic: {
+    key: "classic",
     name: "Classic Mafia",
 
     fixedRoles: [
@@ -38,11 +39,40 @@ export const gameModes = {
       ],
     },
 
-      playerScaling: {
-        9: ["Mafia"],
-        10: ["Mafia", "Town"],
-        11: ["Mafia", "Town", "Town"],
-        12: ["Mafia", "Town", "Town", "Mafia"],
-      }
+    playerScaling: {
+      9: ["Mafia"],
+      10: ["Mafia", "Town"],
+      11: ["Mafia", "Town", "Town"],
+      12: ["Mafia", "Town", "Town", "Mafia"],
+    },
+  },
+
+  oldSchoolMafia: {
+    key: "oldSchoolMafia",
+    name: "Old School Mafia",
+
+    availableRoles: [
+      "Godfather",
+      "Mafia",
+      "Doctor",
+      "Detective",
+      "Town",
+    ],
+
+    defaultRoleCounts: {
+      Godfather: 1,
+      Mafia: 1,
+      Doctor: 1,
+      Detective: 1,
+      Town: 4,
+    },
+
+    optionalRoles: {
+      town: [],
+      mafia: [],
+    },
+
+    fixedRoles: [],
+    playerScaling: {},
   },
 };

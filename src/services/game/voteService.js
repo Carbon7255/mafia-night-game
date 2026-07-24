@@ -218,6 +218,34 @@ export async function resolveVoting(
             player.alive !== false
         ).length;
 
+        const revealedVotes =
+          room.gameMode === "oldSchoolMafia"
+            ? Object.entries(votes)
+                .map(([voterId, targetId]) => {
+                  const voter = players.find(
+                    (player) => player.id === voterId
+                  );
+
+                  const target = targetId
+                    ? players.find(
+                        (player) => player.id === targetId
+                      )
+                    : null;
+
+                  if (!voter || voter.alive === false) {
+                    return null;
+                  }
+
+                  return {
+                    voterId,
+                    voterName: voter.name,
+                    targetId: targetId || null,
+                    targetName: target?.name || "Abstain",
+                  };
+                })
+                .filter(Boolean)
+            : [];
+
       transaction.update(roomRef, {
         players: updatedPlayers,
 

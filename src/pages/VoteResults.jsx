@@ -199,6 +199,10 @@ function VoteResults() {
 
   const result = room.voteResult || {};
   const counts = result.counts || [];
+  const revealedVotes =
+  room.gameMode === "oldSchoolMafia"
+    ? result.revealedVotes || []
+    : [];
 
   const executedPlayer = room.players.find(
     (player) =>
@@ -288,6 +292,37 @@ function VoteResults() {
             })
           )}
         </div>
+
+        {room.gameMode === "oldSchoolMafia" && (
+          <div className="revealed-votes-section">
+            <p className="info-heading">
+              Who Voted for Whom
+            </p>
+
+            {revealedVotes.length === 0 ? (
+              <div className="empty-vote-result">
+                No votes were submitted.
+              </div>
+            ) : (
+              <div className="revealed-vote-list">
+                {revealedVotes.map((vote) => (
+                  <div
+                    key={vote.voterId}
+                    className="revealed-vote-row"
+                  >
+                    <strong>{vote.voterName}</strong>
+
+                    <span>→</span>
+
+                    <strong className="revealed-vote-target">
+                      {vote.targetName}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div
           className={
