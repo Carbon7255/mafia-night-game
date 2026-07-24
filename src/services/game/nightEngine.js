@@ -1,11 +1,11 @@
 import {
   doc,
-  getDoc,
+  runTransaction,
+  serverTimestamp,
   updateDoc,
 } from "firebase/firestore";
 
 import { db } from "../../firebase";
-
 import { resolveNight } from "./nightResolver";
 import { resolveOldSchoolNight } from "./oldSchoolNightResolver";
 import { checkWinCondition } from "./winService";
@@ -13,122 +13,186 @@ import { checkWinCondition } from "./winService";
 export async function runNightResolution(
   roomCode
 ) {
-  console.log(
-    "ENGINE STARTED",
-    roomCode
-  );
-
   const roomRef = doc(
     db,
     "rooms",
     roomCode.toUpperCase()
   );
 
-  const snapshot =
-    await getDoc(roomRef);
+  let claimedRoom = null;
 
-  if (!snapshot.exists()) {
-    throw new Error(
-      "Room not found"
-    );
-  }
+  const claimed = await runTransaction(
+    db,
+    async (transaction) => {
+      const snapshot =
+        await transaction.get(
+          roomRef
+        );
 
-  const room = snapshot.data();
-  const actions =
-    room.nightActions || {};
+      if (!snapshot.exists()) {
+        throw new Error(
+          "Room not found"
+        );
+      }
 
-  // Classic still uses the original resolver.
-  // Only Old School Mafia uses the new resolver.
-  const result =
-    room.gameMode ===
-    "oldSchoolMafia"
-      ? resolveOldSchoolNight(room)
-      : resolveNight(room);
+      const room =
+        snapshot.data();
 
-  const doctorActions =
-    Object.values(actions).filter(
-      (action) =>
-        action.role === "Doctor"
-    );
+      if (
+        room.phase !== "night" ||
+        room.nightResolving === true
+      ) {
+        return false;
+      }
 
-  const updatedPlayers = (
-    room.players || []
-  ).map((player) => {
-    const updated = {
-      ...player,
-    };
+      claimedRoom = room;
 
-    if (
-      result.deaths.includes(
-        player.id
-      )
-    ) {
-      updated.alive = false;
-    }
-
-    if (
-      result.vestConsumed ===
-      player.id
-    ) {
-      updated.vest = false;
-    }
-
-    if (
-      result.newGodfather ===
-      player.id
-    ) {
-      updated.role =
-        "Godfather";
-    }
-
-    const doctorAction =
-      doctorActions.find(
-        (action) =>
-          action.playerId === player.id
+      transaction.update(
+        roomRef,
+        {
+          nightResolving: true,
+          updatedAt:
+            serverTimestamp(),
+        }
       );
 
-    if (doctorAction) {
-      updated.lastProtected =
-        doctorAction.targetId || null;
+      return true;
     }
+  );
 
-    if (
-      result.vigilanteLostPower?.includes(
-        player.id
-      )
-    ) {
-      updated.lostKillPower =
-        true;
-    }
+  if (!claimed || !claimedRoom) {
+    return null;
+  }
 
-    return updated;
-  });
+  try {
+    const room = claimedRoom;
+    const actions =
+      room.nightActions || {};
 
-  const winner =
-    checkWinCondition(
-      updatedPlayers
+    const result =
+      room.gameMode ===
+      "oldSchoolMafia"
+        ? resolveOldSchoolNight(
+            room
+          )
+        : resolveNight(room);
+
+    const doctorActions =
+      Object.values(
+        actions
+      ).filter(
+        (action) =>
+          action.role ===
+          "Doctor"
+      );
+
+    const updatedPlayers =
+      (
+        room.players || []
+      ).map((player) => {
+        const updated = {
+          ...player,
+        };
+
+        if (
+          result.deaths.includes(
+            player.id
+          )
+        ) {
+          updated.alive =
+            false;
+        }
+
+        if (
+          result.vestConsumed ===
+          player.id
+        ) {
+          updated.vest =
+            false;
+        }
+
+        if (
+          result.newGodfather ===
+          player.id
+        ) {
+          updated.role =
+            "Godfather";
+        }
+
+        const doctorAction =
+          doctorActions.find(
+            (action) =>
+              action.playerId ===
+              player.id
+          );
+
+        if (doctorAction) {
+          updated.lastProtected =
+            doctorAction.targetId ||
+            null;
+        }
+
+        if (
+          result.vigilanteLostPower?.includes(
+            player.id
+          )
+        ) {
+          updated.lostKillPower =
+            true;
+        }
+
+        return updated;
+      });
+
+    const winner =
+      checkWinCondition(
+        updatedPlayers
+      );
+
+    await updateDoc(
+      roomRef,
+      {
+        players:
+          updatedPlayers,
+
+        nightResult:
+          result,
+
+        phase: winner
+          ? "gameOver"
+          : "morning",
+
+        winner:
+          winner || null,
+
+        nightActions: {},
+        liveSelections: {},
+        detectiveLiveSelections:
+          {},
+
+        morningStartedAt:
+          winner
+            ? null
+            : serverTimestamp(),
+
+        nightResolving:
+          false,
+
+        updatedAt:
+          serverTimestamp(),
+      }
     );
 
-  await updateDoc(roomRef, {
-    players: updatedPlayers,
+    return result;
+  } catch (error) {
+    await updateDoc(
+      roomRef,
+      {
+        nightResolving:
+          false,
+      }
+    );
 
-    nightResult: result,
-
-    phase: winner
-      ? "gameOver"
-      : "morning",
-
-    winner:
-      winner || null,
-
-    nightActions: {},
-    liveSelections: {},
-    detectiveLiveSelections: {},
-
-    morningStartedAt: winner
-      ? null
-      : Date.now(),
-  });
-
-  return result;
+    throw error;
+  }
 }

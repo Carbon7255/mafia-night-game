@@ -1,18 +1,18 @@
 import { useParams } from "react-router-dom";
 import {
-  useCallback,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import {
   doc,
   onSnapshot,
+  serverTimestamp,
 } from "firebase/firestore";
 
 import { db } from "../firebase";
 import { getPlayerId } from "../services/playerService";
 import { usePhaseSync } from "../hooks/usePhaseSync";
+import { useSynchronizedTimer } from "../hooks/useSynchronizedTimer";
 import { transitionRoomPhase } from "../services/game/phaseService";
 import RoleModal from "../components/game/RoleModal";
 
@@ -21,15 +21,16 @@ const DEFAULT_DISCUSSION_DURATION = 180;
 function Morning() {
   const { code } = useParams();
 
-  const [room, setRoom] = useState(null);
-  const [continuing, setContinuing] =
-    useState(false);
-  const [remaining, setRemaining] =
-    useState(DEFAULT_DISCUSSION_DURATION);
+  const [room, setRoom] =
+    useState(null);
+
+  const [
+    continuing,
+    setContinuing,
+  ] = useState(false);
+
   const [showRole, setShowRole] =
     useState(false);
-
-  const transitionedRef = useRef(false);
 
   useEffect(() => {
     const roomRef = doc(
@@ -50,9 +51,11 @@ function Morning() {
     return () => unsubscribe();
   }, [code]);
 
-  const player = room?.players?.find(
-    (item) => item.id === getPlayerId()
-  );
+  const player =
+    room?.players?.find(
+      (item) =>
+        item.id === getPlayerId()
+    );
 
   const isHost =
     room?.hostId === player?.id ||
@@ -62,110 +65,50 @@ function Morning() {
     room?.timers?.discussion ||
     DEFAULT_DISCUSSION_DURATION;
 
-  const morningStartedAt =
-    room?.morningStartedAt;
-
-  useEffect(() => {
-    if (!morningStartedAt) return;
-
-    function updateRemaining() {
-      const elapsed = Math.floor(
-        (Date.now() - morningStartedAt) /
-          1000
-      );
-
-      setRemaining(
-        Math.max(
-          0,
-          discussionDuration - elapsed
-        )
-      );
-    }
-
-    updateRemaining();
-
-    const interval = setInterval(
-      updateRemaining,
-      250
-    );
-
-    return () => clearInterval(interval);
-  }, [
-    morningStartedAt,
-    discussionDuration,
-  ]);
-
-  const continueToVoting = useCallback(
-    async () => {
-      if (
-        !isHost ||
-        continuing ||
-        transitionedRef.current
-      ) {
-        return;
-      }
-
-      transitionedRef.current = true;
-      setContinuing(true);
-
-      try {
-        const changed =
-          await transitionRoomPhase(
-            code,
-            "morning",
-            "voting",
-            {
-              votes: {},
-              votingStartedAt: Date.now(),
-            }
-          );
-
-        if (!changed) {
-          transitionedRef.current = false;
-        }
-      } catch (error) {
-        transitionedRef.current = false;
-        console.error(
-          "Could not start voting:",
-          error
-        );
-      } finally {
-        setContinuing(false);
-      }
-    },
-    [code, isHost, continuing]
-  );
-
-  useEffect(() => {
+  async function continueToVoting() {
     if (
       !isHost ||
-      !morningStartedAt ||
-      transitionedRef.current
+      continuing
     ) {
       return;
     }
 
-    const elapsed =
-      Date.now() - morningStartedAt;
+    setContinuing(true);
 
-    const timeLeft = Math.max(
-      0,
-      discussionDuration * 1000 -
-        elapsed
-    );
+    try {
+      await transitionRoomPhase(
+        code,
+        "morning",
+        "voting",
+        {
+          votes: {},
+          votingStartedAt:
+            serverTimestamp(),
+          votingResolving: false,
+        }
+      );
+    } catch (error) {
+      console.error(
+        "Could not start voting:",
+        error
+      );
+    } finally {
+      setContinuing(false);
+    }
+  }
 
-    const timer = setTimeout(
-      continueToVoting,
-      timeLeft
-    );
-
-    return () => clearTimeout(timer);
-  }, [
-    isHost,
-    morningStartedAt,
-    discussionDuration,
-    continueToVoting,
-  ]);
+  const remaining =
+    useSynchronizedTimer({
+      startedAt:
+        room?.morningStartedAt,
+      durationSeconds:
+        discussionDuration,
+      enabled:
+        room?.phase === "morning",
+      shouldFinish: isHost,
+      onFinish:
+        continueToVoting,
+    });
 
   usePhaseSync(
     room?.phase,
@@ -191,8 +134,9 @@ function Morning() {
     result.deaths || [];
 
   const deadPlayers =
-    room.players.filter((item) =>
-      deaths.includes(item.id)
+    room.players.filter(
+      (item) =>
+        deaths.includes(item.id)
     );
 
   const myInvestigation =
@@ -205,13 +149,16 @@ function Morning() {
   const mySpyReport =
     result.spyReports?.find(
       (report) =>
-        report.playerId === player.id
+        report.playerId ===
+        player.id
     );
 
-  const spyTarget = room.players.find(
-    (item) =>
-      item.id === mySpyReport?.visited
-  );
+  const spyTarget =
+    room.players.find(
+      (item) =>
+        item.id ===
+        mySpyReport?.visited
+    );
 
   const timerClass =
     remaining <= 10
@@ -258,11 +205,12 @@ function Morning() {
             ☀
           </div>
 
-          <h1>Morning Has Arrived</h1>
+          <h1>
+            Morning Has Arrived
+          </h1>
 
           <p>
-            The town gathers to discover what
-            happened during the night.
+            The town gathers to discover what happened during the night.
           </p>
         </div>
 
@@ -273,14 +221,18 @@ function Morning() {
               : "morning-result-card danger-morning"
           }
         >
-          {deadPlayers.length === 0 ? (
+          {deadPlayers.length ===
+          0 ? (
             <>
               <div className="morning-result-icon">
                 ✓
               </div>
 
               <h2>No One Died</h2>
-              <p>Everyone survived the night.</p>
+
+              <p>
+                Everyone survived the night.
+              </p>
             </>
           ) : (
             <>
@@ -289,7 +241,8 @@ function Morning() {
               </div>
 
               <h2>
-                {deadPlayers.length === 1
+                {deadPlayers.length ===
+                1
                   ? "One Player Died"
                   : `${deadPlayers.length} Players Died`}
               </h2>
@@ -298,7 +251,9 @@ function Morning() {
                 {deadPlayers.map(
                   (deadPlayer) => (
                     <div
-                      key={deadPlayer.id}
+                      key={
+                        deadPlayer.id
+                      }
                       className="dead-player-card"
                     >
                       <span className="dead-avatar">
@@ -359,18 +314,21 @@ function Morning() {
             Discussion
           </p>
 
-          <h2>Talk With the Town</h2>
+          <h2>
+            Talk With the Town
+          </h2>
 
           <p>
-            Discuss what happened and decide who
-            may be suspicious.
+            Discuss what happened and decide who may be suspicious.
           </p>
         </div>
 
         {isHost ? (
           <button
             className="primary-btn"
-            onClick={continueToVoting}
+            onClick={
+              continueToVoting
+            }
             disabled={continuing}
           >
             {continuing

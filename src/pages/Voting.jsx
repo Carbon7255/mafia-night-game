@@ -17,6 +17,7 @@ import {
   resolveVoting,
 } from "../services/game/voteService";
 import { usePhaseSync } from "../hooks/usePhaseSync";
+import { useSynchronizedTimer } from "../hooks/useSynchronizedTimer";
 import RoleModal from "../components/game/RoleModal";
 
 const DEFAULT_VOTING_DURATION = 60;
@@ -24,22 +25,30 @@ const DEFAULT_VOTING_DURATION = 60;
 function Voting() {
   const { code } = useParams();
 
-  const [room, setRoom] = useState(null);
+  const [room, setRoom] =
+    useState(null);
+
   const [selected, setSelected] =
     useState(null);
+
   const [voted, setVoted] =
     useState(false);
-  const [submitting, setSubmitting] =
-    useState(false);
-  const [tallying, setTallying] =
-    useState(false);
-  const [remaining, setRemaining] =
-    useState(DEFAULT_VOTING_DURATION);
+
+  const [
+    submitting,
+    setSubmitting,
+  ] = useState(false);
+
+  const [
+    tallying,
+    setTallying,
+  ] = useState(false);
+
   const [showRole, setShowRole] =
     useState(false);
 
-  const autoVoteRef = useRef(false);
-  const votingResolvedRef = useRef(false);
+  const autoVoteRef =
+    useRef(false);
 
   useEffect(() => {
     const roomRef = doc(
@@ -60,16 +69,20 @@ function Voting() {
     return () => unsubscribe();
   }, [code]);
 
-  const player = room?.players?.find(
-    (item) => item.id === getPlayerId()
-  );
+  const player =
+    room?.players?.find(
+      (item) =>
+        item.id === getPlayerId()
+    );
 
   const alivePlayers =
     room?.players?.filter(
-      (item) => item.alive !== false
+      (item) =>
+        item.alive !== false
     ) || [];
 
-  const votes = room?.votes || {};
+  const votes =
+    room?.votes || {};
 
   const hasSubmittedVote =
     player &&
@@ -89,9 +102,6 @@ function Voting() {
     room?.timers?.voting ||
     DEFAULT_VOTING_DURATION;
 
-  const votingStartedAt =
-    room?.votingStartedAt;
-
   useEffect(() => {
     if (hasSubmittedVote) {
       setVoted(true);
@@ -99,71 +109,106 @@ function Voting() {
   }, [hasSubmittedVote]);
 
   useEffect(() => {
-    if (!votingStartedAt) return;
+    autoVoteRef.current =
+      false;
 
-    function updateRemaining() {
-      const elapsed = Math.floor(
-        (Date.now() - votingStartedAt) /
-          1000
-      );
+    setSelected(null);
+    setVoted(false);
+  }, [room?.votingStartedAt]);
 
-      setRemaining(
-        Math.max(
-          0,
-          votingDuration - elapsed
-        )
-      );
-    }
+  const castVote =
+    useCallback(
+      async (targetId) => {
+        if (
+          !player ||
+          submitting ||
+          room?.phase !==
+            "voting"
+        ) {
+          return;
+        }
 
-    updateRemaining();
+        setSubmitting(true);
 
-    const interval = setInterval(
-      updateRemaining,
-      250
+        try {
+          await submitVote(
+            code,
+            player.id,
+            targetId
+          );
+
+          setVoted(true);
+        } catch (error) {
+          console.error(
+            "Vote submission failed:",
+            error
+          );
+        } finally {
+          setSubmitting(false);
+        }
+      },
+      [
+        player,
+        submitting,
+        room?.phase,
+        code,
+      ]
     );
 
-    return () => clearInterval(interval);
-  }, [
-    votingStartedAt,
-    votingDuration,
-  ]);
+  const tallyVotes =
+    useCallback(
+      async () => {
+        if (
+          !isHost ||
+          tallying ||
+          room?.phase !==
+            "voting"
+        ) {
+          return;
+        }
 
-  const castVote = useCallback(
-    async (targetId) => {
-      if (
-        !player ||
-        submitting ||
-        room?.phase !== "voting"
-      ) {
-        return;
-      }
+        setTallying(true);
 
-      setSubmitting(true);
+        try {
+          await resolveVoting(code);
+        } catch (error) {
+          console.error(
+            "Voting resolution failed:",
+            error
+          );
+        } finally {
+          setTallying(false);
+        }
+      },
+      [
+        isHost,
+        tallying,
+        room?.phase,
+        code,
+      ]
+    );
 
-      try {
-        await submitVote(
-          code,
-          player.id,
-          targetId
+  const remaining =
+    useSynchronizedTimer({
+      startedAt:
+        room?.votingStartedAt,
+      durationSeconds:
+        votingDuration,
+      enabled:
+        room?.phase === "voting",
+      shouldFinish: isHost,
+      onFinish: async () => {
+        await new Promise(
+          (resolve) =>
+            setTimeout(
+              resolve,
+              800
+            )
         );
 
-        setVoted(true);
-      } catch (error) {
-        console.error(
-          "Vote submission failed:",
-          error
-        );
-      } finally {
-        setSubmitting(false);
-      }
-    },
-    [
-      player,
-      submitting,
-      room?.phase,
-      code,
-    ]
-  );
+        await tallyVotes();
+      },
+    });
 
   useEffect(() => {
     if (
@@ -177,13 +222,15 @@ function Voting() {
       return;
     }
 
-    autoVoteRef.current = true;
+    autoVoteRef.current =
+      true;
 
-    castVote(selected?.id || null).catch(
-      () => {
-        autoVoteRef.current = false;
-      }
-    );
+    castVote(
+      selected?.id || null
+    ).catch(() => {
+      autoVoteRef.current =
+        false;
+    });
   }, [
     remaining,
     room,
@@ -191,66 +238,6 @@ function Voting() {
     selected,
     hasSubmittedVote,
     castVote,
-  ]);
-
-  const tallyVotes = useCallback(
-    async () => {
-      if (
-        !isHost ||
-        tallying ||
-        votingResolvedRef.current
-      ) {
-        return;
-      }
-
-      votingResolvedRef.current = true;
-      setTallying(true);
-
-      try {
-        await resolveVoting(code);
-      } catch (error) {
-        votingResolvedRef.current = false;
-
-        console.error(
-          "Voting resolution failed:",
-          error
-        );
-      } finally {
-        setTallying(false);
-      }
-    },
-    [isHost, tallying, code]
-  );
-
-  useEffect(() => {
-    if (
-      !isHost ||
-      !votingStartedAt ||
-      votingResolvedRef.current
-    ) {
-      return;
-    }
-
-    const elapsed =
-      Date.now() - votingStartedAt;
-
-    const timeLeft = Math.max(
-      0,
-      votingDuration * 1000 -
-        elapsed
-    );
-
-    const timer = setTimeout(
-      tallyVotes,
-      timeLeft + 800
-    );
-
-    return () => clearTimeout(timer);
-  }, [
-    isHost,
-    votingStartedAt,
-    votingDuration,
-    tallyVotes,
   ]);
 
   usePhaseSync(
@@ -282,7 +269,9 @@ function Voting() {
       <button
         type="button"
         className="role-open-btn"
-        onClick={() => setShowRole(true)}
+        onClick={() =>
+          setShowRole(true)
+        }
       >
         Role
       </button>
@@ -311,7 +300,9 @@ function Voting() {
     </div>
   );
 
-  if (player.alive === false) {
+  if (
+    player.alive === false
+  ) {
     return (
       <div className="page">
         <div className="game-card voting-card">
@@ -331,7 +322,8 @@ function Voting() {
 
             <div className="vote-progress">
               {votedCount}/
-              {alivePlayers.length} votes cast
+              {alivePlayers.length}{" "}
+              votes cast
             </div>
           </div>
         </div>
@@ -351,7 +343,9 @@ function Voting() {
               ✓
             </div>
 
-            <h1>Vote Submitted</h1>
+            <h1>
+              Vote Submitted
+            </h1>
 
             <p>
               Waiting for the other players.
@@ -359,7 +353,8 @@ function Voting() {
 
             <div className="vote-progress">
               {votedCount}/
-              {alivePlayers.length} votes cast
+              {alivePlayers.length}{" "}
+              votes cast
             </div>
           </div>
 
@@ -402,8 +397,13 @@ function Voting() {
             ✓
           </div>
 
-          <h1>Cast Your Vote</h1>
-          <p>Who should be executed today?</p>
+          <h1>
+            Cast Your Vote
+          </h1>
+
+          <p>
+            Who should be executed today?
+          </p>
         </div>
 
         <div className="vote-progress-card">
@@ -419,7 +419,8 @@ function Voting() {
           {alivePlayers
             .filter(
               (candidate) =>
-                candidate.id !== player.id
+                candidate.id !==
+                player.id
             )
             .map((candidate) => {
               const isSelected =
@@ -428,7 +429,9 @@ function Voting() {
 
               return (
                 <button
-                  key={candidate.id}
+                  key={
+                    candidate.id
+                  }
                   type="button"
                   className={
                     isSelected
@@ -436,7 +439,9 @@ function Voting() {
                       : "vote-target"
                   }
                   onClick={() =>
-                    setSelected(candidate)
+                    setSelected(
+                      candidate
+                    )
                   }
                 >
                   <span className="target-avatar">
@@ -482,7 +487,9 @@ function Voting() {
             submitting ||
             remaining <= 0
           }
-          onClick={() => castVote(null)}
+          onClick={() =>
+            castVote(null)
+          }
         >
           Abstain
         </button>

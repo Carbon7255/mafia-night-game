@@ -8,6 +8,7 @@ import {
   doc,
   onSnapshot,
 } from "firebase/firestore";
+
 import {
   updateMafiaLiveSelection,
   updateDetectiveLiveSelection,
@@ -19,8 +20,9 @@ import { oldSchoolNightActions } from "../data/oldSchoolNightActions";
 import { roleRules } from "../data/roleRules";
 import { getAvailableTargets } from "../services/game/nightService";
 import { submitNightAction } from "../services/nightActionService";
-import { startNightTimer } from "../services/game/nightTimerService";
+import { runNightResolution } from "../services/game/nightEngine";
 import { usePhaseSync } from "../hooks/usePhaseSync";
+import { useSynchronizedTimer } from "../hooks/useSynchronizedTimer";
 import RoleModal from "../components/game/RoleModal";
 import { getRoleInfo } from "../data/roleInfo";
 
@@ -29,24 +31,37 @@ const DEFAULT_NIGHT_DURATION = 60;
 function Night() {
   const { code } = useParams();
 
-  const [room, setRoom] = useState(null);
-  const [selectedTarget, setSelectedTarget] =
+  const [room, setRoom] =
     useState(null);
-  const [selectedChoice, setSelectedChoice] =
-    useState(null);
-  const [done, setDone] = useState(false);
-  const [remaining, setRemaining] = useState(
-    DEFAULT_NIGHT_DURATION
-  );
-  const [submitting, setSubmitting] =
+
+  const [
+    selectedTarget,
+    setSelectedTarget,
+  ] = useState(null);
+
+  const [
+    selectedChoice,
+    setSelectedChoice,
+  ] = useState(null);
+
+  const [done, setDone] =
     useState(false);
+
+  const [
+    submitting,
+    setSubmitting,
+  ] = useState(false);
+
   const [showRole, setShowRole] =
     useState(false);
-  const [autoMessage, setAutoMessage] =
-    useState("");
 
-  const timerStartedRef = useRef(false);
-  const autoSubmittedRef = useRef(false);
+  const [
+    autoMessage,
+    setAutoMessage,
+  ] = useState("");
+
+  const autoSubmittedRef =
+    useRef(false);
 
   useEffect(() => {
     const roomRef = doc(
@@ -67,12 +82,15 @@ function Night() {
     return () => unsubscribe();
   }, [code]);
 
-  const player = room?.players?.find(
-    (item) => item.id === getPlayerId()
-  );
+  const player =
+    room?.players?.find(
+      (item) =>
+        item.id === getPlayerId()
+    );
 
   const actionTable =
-    room?.gameMode === "oldSchoolMafia"
+    room?.gameMode ===
+    "oldSchoolMafia"
       ? oldSchoolNightActions
       : nightActions;
 
@@ -86,33 +104,38 @@ function Night() {
         room?.gameMode
       )
     : null;
-    const isOldSchool =
-    room?.gameMode === "oldSchoolMafia";
 
-    const isOldSchoolMafiaTeam =
-      isOldSchool &&
-      (
-        player?.role === "Mafia" ||
-        player?.role === "Godfather"
-      );
+  const isOldSchool =
+    room?.gameMode ===
+    "oldSchoolMafia";
 
-    const isOldSchoolDetective =
-      isOldSchool &&
-      player?.role === "Detective";
+  const isOldSchoolMafiaTeam =
+    isOldSchool &&
+    (
+      player?.role === "Mafia" ||
+      player?.role === "Godfather"
+    );
+
+  const isOldSchoolDetective =
+    isOldSchool &&
+    player?.role === "Detective";
+
+  const isHost =
+    room?.hostId === player?.id ||
+    player?.isHost === true;
 
   const nightDuration =
     room?.timers?.night ||
     DEFAULT_NIGHT_DURATION;
 
-  const nightStartedAt =
-    room?.nightStartedAt;
-
   const targets =
     room &&
     player &&
     action &&
-    (action.type === "target" ||
-      action.type === "killer")
+    (
+      action.type === "target" ||
+      action.type === "killer"
+    )
       ? getAvailableTargets(
           player,
           room.players,
@@ -125,82 +148,37 @@ function Night() {
         )
       : [];
 
-  useEffect(() => {
+  async function finishNight() {
     if (
-      !room ||
-      !player ||
-      room.phase !== "night" ||
-      timerStartedRef.current
+      room?.phase !== "night"
     ) {
       return;
     }
 
-    const isHost =
-      room.hostId === player.id ||
-      player.isHost === true;
+    await runNightResolution(code);
+  }
 
-    timerStartedRef.current = true;
-
-    if (!isHost) return;
-
-    const elapsed = nightStartedAt
-      ? Date.now() - nightStartedAt
-      : 0;
-
-    const secondsLeft = Math.max(
-      0,
-      nightDuration -
-        Math.floor(elapsed / 1000)
-    );
-
-    const timer = startNightTimer(
-      code,
-      secondsLeft,
-      true
-    );
-
-    return () => {
-      if (timer) {
-        clearTimeout(timer);
-      }
-    };
-  }, [
-    room,
-    player,
-    code,
-    nightDuration,
-    nightStartedAt,
-  ]);
+  const remaining =
+    useSynchronizedTimer({
+      startedAt:
+        room?.nightStartedAt,
+      durationSeconds:
+        nightDuration,
+      enabled:
+        room?.phase === "night",
+      shouldFinish: isHost,
+      onFinish: finishNight,
+    });
 
   useEffect(() => {
-    if (!nightStartedAt) return;
+    autoSubmittedRef.current =
+      false;
 
-    function updateRemaining() {
-      const elapsed = Math.floor(
-        (Date.now() - nightStartedAt) /
-          1000
-      );
-
-      setRemaining(
-        Math.max(
-          0,
-          nightDuration - elapsed
-        )
-      );
-    }
-
-    updateRemaining();
-
-    const interval = setInterval(
-      updateRemaining,
-      250
-    );
-
-    return () => clearInterval(interval);
-  }, [
-    nightStartedAt,
-    nightDuration,
-  ]);
+    setDone(false);
+    setSelectedTarget(null);
+    setSelectedChoice(null);
+    setAutoMessage("");
+  }, [room?.nightStartedAt]);
 
   useEffect(() => {
     if (
@@ -216,37 +194,62 @@ function Night() {
     }
 
     const existingAction =
-      room.nightActions?.[player.id];
+      room.nightActions?.[
+        player.id
+      ];
 
-    if (existingAction?.confirmed) {
-      autoSubmittedRef.current = true;
+    if (
+      existingAction?.confirmed
+    ) {
+      autoSubmittedRef.current =
+        true;
       setDone(true);
       return;
     }
 
-    autoSubmittedRef.current = true;
+    autoSubmittedRef.current =
+      true;
 
     async function autoSubmit() {
       try {
-        let target = selectedTarget;
-        let choice = selectedChoice;
-        let randomlySelected = false;
+        let target =
+          selectedTarget;
+
+        let choice =
+          selectedChoice;
+
+        let randomlySelected =
+          false;
 
         if (
-          (action.type === "target" ||
-            action.type === "killer") &&
+          (
+            action.type ===
+              "target" ||
+            action.type ===
+              "killer"
+          ) &&
           !target &&
           targets.length > 0
         ) {
-          const randomIndex = Math.floor(
-            Math.random() * targets.length
+          const randomIndex =
+            Math.floor(
+              Math.random() *
+                targets.length
+            );
+
+          target =
+            targets[randomIndex];
+
+          randomlySelected =
+            true;
+
+          setSelectedTarget(
+            target
           );
 
-          target = targets[randomIndex];
-          randomlySelected = true;
-          setSelectedTarget(target);
-
-          if (isOldSchoolMafiaTeam) {
+          if (
+            isOldSchoolMafiaTeam
+          ) {
             await updateMafiaLiveSelection(
               code,
               player.id,
@@ -254,7 +257,9 @@ function Night() {
             );
           }
 
-          if (isOldSchoolDetective) {
+          if (
+            isOldSchoolDetective
+          ) {
             await updateDetectiveLiveSelection(
               code,
               player.id,
@@ -274,13 +279,17 @@ function Night() {
         const payload = {
           role: player.role,
           type: action.type,
-          targetId: target?.id || null,
+          targetId:
+            target?.id || null,
           autoSubmitted: true,
           randomlySelected,
         };
 
-        if (action.type === "judge") {
-          payload.choice = choice;
+        if (
+          action.type === "judge"
+        ) {
+          payload.choice =
+            choice;
         }
 
         await submitNightAction(
@@ -289,7 +298,10 @@ function Night() {
           payload
         );
 
-        if (randomlySelected && target) {
+        if (
+          randomlySelected &&
+          target
+        ) {
           setAutoMessage(
             `Time expired. ${target.name} was selected randomly.`
           );
@@ -301,7 +313,9 @@ function Night() {
 
         setDone(true);
       } catch (error) {
-        autoSubmittedRef.current = false;
+        autoSubmittedRef.current =
+          false;
+
         console.error(
           "Automatic night submission failed:",
           error
@@ -329,32 +343,38 @@ function Night() {
     "night"
   );
 
-  async function selectTarget(target) {
-      setSelectedTarget(target);
+  async function selectTarget(
+    target
+  ) {
+    setSelectedTarget(target);
 
-      try {
-        if (isOldSchoolMafiaTeam) {
-          await updateMafiaLiveSelection(
-            code,
-            player.id,
-            target.id
-          );
-        }
-
-        if (isOldSchoolDetective) {
-          await updateDetectiveLiveSelection(
-            code,
-            player.id,
-            target.id
-          );
-        }
-      } catch (error) {
-        console.error(
-          "Could not update live selection:",
-          error
+    try {
+      if (
+        isOldSchoolMafiaTeam
+      ) {
+        await updateMafiaLiveSelection(
+          code,
+          player.id,
+          target.id
         );
       }
+
+      if (
+        isOldSchoolDetective
+      ) {
+        await updateDetectiveLiveSelection(
+          code,
+          player.id,
+          target.id
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Could not update live selection:",
+        error
+      );
     }
+  }
 
   async function confirmAction() {
     if (
@@ -373,11 +393,15 @@ function Night() {
         role: player.role,
         type: action.type,
         targetId:
-          selectedTarget?.id || null,
+          selectedTarget?.id ||
+          null,
       };
 
-      if (action.type === "judge") {
-        payload.choice = selectedChoice;
+      if (
+        action.type === "judge"
+      ) {
+        payload.choice =
+          selectedChoice;
       }
 
       await submitNightAction(
@@ -418,7 +442,8 @@ function Night() {
   const phaseHeader = (
     <div className="phase-row">
       <span className="phase-label">
-        NIGHT {room.nightNumber || 1}
+        NIGHT{" "}
+        {room.nightNumber || 1}
       </span>
 
       <span className={timerClass}>
@@ -432,7 +457,9 @@ function Night() {
       <button
         type="button"
         className="role-open-btn"
-        onClick={() => setShowRole(true)}
+        onClick={() =>
+          setShowRole(true)
+        }
       >
         Role
       </button>
@@ -448,7 +475,9 @@ function Night() {
     </>
   );
 
-  if (player.alive === false) {
+  if (
+    player.alive === false
+  ) {
     return (
       <div className="page">
         <div className="game-card night-card">
@@ -461,14 +490,20 @@ function Night() {
             </div>
 
             <h1>You Are Dead</h1>
-            <p>Watch the game in silence.</p>
+
+            <p>
+              Watch the game in silence.
+            </p>
           </div>
         </div>
       </div>
     );
   }
 
-  if (!action || action.type === "none") {
+  if (
+    !action ||
+    action.type === "none"
+  ) {
     return (
       <div className="page">
         <div className="game-card night-card">
@@ -477,7 +512,11 @@ function Night() {
 
           <div className="night-status-card">
             <div className="waiting-pulse" />
-            <h2>No Action Tonight</h2>
+
+            <h2>
+              No Action Tonight
+            </h2>
+
             <p>
               Waiting for the night to end...
             </p>
@@ -499,7 +538,9 @@ function Night() {
               ✓
             </div>
 
-            <h1>Action Submitted</h1>
+            <h1>
+              Action Submitted
+            </h1>
 
             <p>
               {autoMessage ||
@@ -532,7 +573,8 @@ function Night() {
         <div
           className="night-role-card"
           style={{
-            borderColor: roleInfo.color,
+            borderColor:
+              roleInfo.color,
             boxShadow:
               `0 0 24px ${roleInfo.color}25`,
           }}
@@ -540,7 +582,8 @@ function Night() {
           <p
             className="night-team-label"
             style={{
-              color: roleInfo.color,
+              color:
+                roleInfo.color,
             }}
           >
             {roleInfo.team}
@@ -555,74 +598,72 @@ function Night() {
         <div className="night-action-section">
           <h2>{action.title}</h2>
 
-          {(action.type === "target" ||
-            action.type === "killer") && (
+          {(
+            action.type ===
+              "target" ||
+            action.type ===
+              "killer"
+          ) && (
             <div className="target-grid">
-              {targets.map((target) => {
-                const selected =
-                  selectedTarget?.id ===
-                  target.id;
+              {targets.map(
+                (target) => {
+                  const selected =
+                    selectedTarget?.id ===
+                    target.id;
 
-                return (
-                  <button
-                    key={target.id}
-                    type="button"
-                    className={
-                      selected
-                        ? "target-button selected-target"
-                        : "target-button"
-                    }
-                      onClick={() => {
-                        selectTarget(target)
-
-                        if (
-                          room.gameMode === "oldSchoolMafia" &&
-                          (
-                            player.role === "Mafia" ||
-                            player.role === "Godfather"
-                          )
-                        ) {
-                          updateLiveSelection(
-                            code,
-                            player.id,
-                            target.id
-                          );
-                        }
-                      }}
-                  >
-                    <span className="target-avatar">
-                      {target.name
-                        .trim()
-                        .charAt(0)
-                        .toUpperCase()}
-                    </span>
-
-                    <span>
-                      {target.name}
-                    </span>
-
-                    {selected && (
-                      <span className="target-check">
-                        ✓
+                  return (
+                    <button
+                      key={target.id}
+                      type="button"
+                      className={
+                        selected
+                          ? "target-button selected-target"
+                          : "target-button"
+                      }
+                      onClick={() =>
+                        selectTarget(
+                          target
+                        )
+                      }
+                    >
+                      <span className="target-avatar">
+                        {target.name
+                          .trim()
+                          .charAt(0)
+                          .toUpperCase()}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
+
+                      <span>
+                        {target.name}
+                      </span>
+
+                      {selected && (
+                        <span className="target-check">
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  );
+                }
+              )}
             </div>
           )}
 
-          {action.type === "judge" && (
+          {action.type ===
+            "judge" && (
             <div className="judge-grid">
               <button
                 type="button"
                 className={
-                  selectedChoice === "yes"
+                  selectedChoice ===
+                  "yes"
                     ? "choice-button danger-choice selected-choice"
                     : "choice-button danger-choice"
                 }
                 onClick={() =>
-                  setSelectedChoice("yes")
+                  setSelectedChoice(
+                    "yes"
+                  )
                 }
               >
                 Cancel Execution
@@ -631,12 +672,15 @@ function Night() {
               <button
                 type="button"
                 className={
-                  selectedChoice === "no"
+                  selectedChoice ===
+                  "no"
                     ? "choice-button safe-choice selected-choice"
                     : "choice-button safe-choice"
                 }
                 onClick={() =>
-                  setSelectedChoice("no")
+                  setSelectedChoice(
+                    "no"
+                  )
                 }
               >
                 Allow Execution
@@ -644,33 +688,37 @@ function Night() {
             </div>
           )}
         </div>
-        {room.gameMode === "oldSchoolMafia" &&
-          (player.role === "Mafia" ||
-            player.role === "Godfather") && (
-            <div className="info-card">
-              <p className="info-heading">
-                Mafia Choices
-              </p>
 
-              {(room.liveSelections
-                ? Object.entries(room.liveSelections)
-                : []).map(([id, targetId]) => {
+        {isOldSchoolMafiaTeam && (
+          <div className="info-card">
+            <p className="info-heading">
+              Mafia Choices
+            </p>
 
+            {Object.entries(
+              room.liveSelections || {}
+            ).map(
+              ([id, targetId]) => {
                 const mafia =
                   room.players.find(
-                    p => p.id === id
+                    (item) =>
+                      item.id === id
                   );
 
                 const target =
                   room.players.find(
-                    p => p.id === targetId
+                    (item) =>
+                      item.id ===
+                      targetId
                   );
 
                 if (
                   !mafia ||
                   (
-                    mafia.role !== "Mafia" &&
-                    mafia.role !== "Godfather"
+                    mafia.role !==
+                      "Mafia" &&
+                    mafia.role !==
+                      "Godfather"
                   )
                 ) {
                   return null;
@@ -678,108 +726,133 @@ function Night() {
 
                 return (
                   <p key={id}>
-                    <strong>{mafia.name}</strong>
+                    <strong>
+                      {mafia.name}
+                    </strong>
                     {" → "}
                     {target
                       ? target.name
                       : "No selection"}
                   </p>
                 );
-              })}
-            </div>
-          )}
+              }
+            )}
+          </div>
+        )}
 
-          {isOldSchoolDetective && (
-            <div className="detective-live-card">
-              <p className="info-heading">
-                Other Detective Choices
+        {isOldSchoolDetective && (
+          <div className="detective-live-card">
+            <p className="info-heading">
+              Other Detective Choices
+            </p>
+
+            {Object.entries(
+              room.detectiveLiveSelections ||
+                {}
+            ).filter(
+              ([detectiveId]) =>
+                detectiveId !==
+                player.id
+            ).length === 0 ? (
+              <p className="detective-live-empty">
+                No other Detective has selected anyone yet.
               </p>
+            ) : (
+              <div className="detective-live-list">
+                {Object.entries(
+                  room.detectiveLiveSelections ||
+                    {}
+                )
+                  .filter(
+                    ([detectiveId]) => {
+                      if (
+                        detectiveId ===
+                        player.id
+                      ) {
+                        return false;
+                      }
 
-              {Object.entries(
-                room.detectiveLiveSelections || {}
-              ).filter(
-                ([detectiveId]) =>
-                  detectiveId !== player.id
-              ).length === 0 ? (
-                <p className="detective-live-empty">
-                  No other Detective has selected anyone yet.
-                </p>
-              ) : (
-                <div className="detective-live-list">
-                  {Object.entries(
-                    room.detectiveLiveSelections || {}
+                      const detective =
+                        room.players.find(
+                          (item) =>
+                            item.id ===
+                            detectiveId
+                        );
+
+                      return (
+                        detective &&
+                        detective.alive !==
+                          false &&
+                        detective.role ===
+                          "Detective"
+                      );
+                    }
                   )
-                    .filter(
-                      ([detectiveId]) => {
-                        if (
-                          detectiveId === player.id
-                        ) {
-                          return false;
-                        }
-
-                        const detective =
-                          room.players.find(
-                            (item) =>
-                              item.id === detectiveId
-                          );
-
-                        return (
-                          detective &&
-                          detective.alive !== false &&
-                          detective.role ===
-                            "Detective"
+                  .map(
+                    (
+                      [
+                        detectiveId,
+                        targetId,
+                      ],
+                      index
+                    ) => {
+                      const target =
+                        room.players.find(
+                          (item) =>
+                            item.id ===
+                            targetId
                         );
-                      }
-                    )
-                    .map(
-                      (
-                        [detectiveId, targetId],
-                        index
-                      ) => {
-                        const target =
-                          room.players.find(
-                            (item) =>
-                              item.id === targetId
-                          );
 
-                        return (
-                          <div
-                            key={detectiveId}
-                            className="detective-live-row"
-                          >
-                            <strong>
-                              Detective {index + 1}
-                            </strong>
+                      return (
+                        <div
+                          key={
+                            detectiveId
+                          }
+                          className="detective-live-row"
+                        >
+                          <strong>
+                            Detective{" "}
+                            {index + 1}
+                          </strong>
 
-                            <span>→</span>
+                          <span>→</span>
 
-                            <strong>
-                              {target?.name ||
-                                "No selection"}
-                            </strong>
-                          </div>
-                        );
-                      }
-                    )}
-                </div>
-              )}
+                          <strong>
+                            {target?.name ||
+                              "No selection"}
+                          </strong>
+                        </div>
+                      );
+                    }
+                  )}
+              </div>
+            )}
 
-              <p className="detective-live-note">
-                Detective identities remain anonymous.
-              </p>
-            </div>
-          )}
+            <p className="detective-live-note">
+              Detective identities remain anonymous.
+            </p>
+          </div>
+        )}
 
         <button
           className="primary-btn night-confirm-button"
           disabled={
             submitting ||
             remaining <= 0 ||
-            ((action.type === "target" ||
-              action.type === "killer") &&
-              !selectedTarget) ||
-            (action.type === "judge" &&
-              !selectedChoice)
+            (
+              (
+                action.type ===
+                  "target" ||
+                action.type ===
+                  "killer"
+              ) &&
+              !selectedTarget
+            ) ||
+            (
+              action.type ===
+                "judge" &&
+              !selectedChoice
+            )
           }
           onClick={confirmAction}
         >
