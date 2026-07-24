@@ -6,6 +6,7 @@ import {
 
 import { db } from "../../firebase";
 
+
 export async function transitionRoomPhase(
   roomCode,
   expectedPhase,
@@ -22,7 +23,9 @@ export async function transitionRoomPhase(
     db,
     async (transaction) => {
       const snapshot =
-        await transaction.get(roomRef);
+        await transaction.get(
+          roomRef
+        );
 
       if (!snapshot.exists()) {
         throw new Error(
@@ -43,8 +46,12 @@ export async function transitionRoomPhase(
         roomRef,
         {
           phase: nextPhase,
+
           updatedAt:
             serverTimestamp(),
+
+
+
           ...additionalUpdates,
         }
       );

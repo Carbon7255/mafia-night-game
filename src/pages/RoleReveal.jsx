@@ -5,29 +5,71 @@ import {
 } from "react";
 import {
   doc,
+  getDoc,
   onSnapshot,
+  updateDoc,
+} from "firebase/firestore";
+import {
   serverTimestamp,
 } from "firebase/firestore";
+
+import { useSynchronizedTimer } from "../hooks/useSynchronizedTimer";
+import { transitionRoomPhase } from "../services/game/phaseService";
 
 import { db } from "../firebase";
 import { getPlayerId } from "../services/playerService";
 import { getRoleInfo } from "../data/roleInfo";
 import { usePhaseSync } from "../hooks/usePhaseSync";
-import { useSynchronizedTimer } from "../hooks/useSynchronizedTimer";
-import { transitionRoomPhase } from "../services/game/phaseService";
 
 const DEFAULT_REVEAL_TIME = 10;
 
 function RoleReveal() {
   const { code } = useParams();
+  const isHost =
+  room?.hostId ===
+    currentPlayer?.id ||
+  currentPlayer?.isHost === true;
 
-  const [room, setRoom] =
-    useState(null);
+async function beginNight() {
+  await transitionRoomPhase(
+    code,
+    "roleReveal",
+    "night",
+    {
+      nightStartedAt:
+        serverTimestamp(),
+
+      nightActions: {},
+      liveSelections: {},
+      detectiveLiveSelections: {},
+    }
+  );
+}
+
+const remaining =
+  useSynchronizedTimer({
+    startedAt:
+      room?.roleRevealStartedAt,
+
+    durationSeconds:
+      revealDuration,
+
+    enabled:
+      room?.phase ===
+      "roleReveal",
+
+    shouldFinish: isHost,
+
+    onFinish: beginNight,
+  });
+
+  const [room, setRoom] = useState(null);
 
   const [
     currentPlayer,
     setCurrentPlayer,
   ] = useState(null);
+
 
   useEffect(() => {
     const roomRef = doc(
@@ -72,39 +114,128 @@ function RoleReveal() {
     room?.timers?.roleReveal ||
     DEFAULT_REVEAL_TIME;
 
-  const isHost =
-    room?.hostId ===
-      currentPlayer?.id ||
-    currentPlayer?.isHost === true;
+  const roleRevealStartedAt =
+    room?.roleRevealStartedAt;
 
-  async function beginNight() {
-    await transitionRoomPhase(
-      code,
-      "roleReveal",
-      "night",
-      {
-        nightStartedAt:
-          serverTimestamp(),
-        nightActions: {},
-        liveSelections: {},
-        detectiveLiveSelections: {},
-        nightResolving: false,
-      }
+  useEffect(() => {
+    if (!roleRevealStartedAt) {
+      return;
+    }
+
+    function updateRemaining() {
+      const elapsed = Math.floor(
+        (
+          Date.now() -
+          roleRevealStartedAt
+        ) / 1000
+      );
+
+      setRemaining(
+        Math.max(
+          0,
+          revealDuration - elapsed
+        )
+      );
+    }
+
+    updateRemaining();
+
+    const interval = setInterval(
+      updateRemaining,
+      250
     );
-  }
 
-  const remaining =
-    useSynchronizedTimer({
-      startedAt:
-        room?.roleRevealStartedAt,
-      durationSeconds:
-        revealDuration,
-      enabled:
-        room?.phase ===
-        "roleReveal",
-      shouldFinish: isHost,
-      onFinish: beginNight,
-    });
+    return () =>
+      clearInterval(interval);
+  }, [
+    roleRevealStartedAt,
+    revealDuration,
+  ]);
+
+  useEffect(() => {
+    if (
+      !room ||
+      !currentPlayer ||
+      !roleRevealStartedAt ||
+      room.phase !== "roleReveal"
+    ) {
+      return;
+    }
+
+    const isHost =
+      room.hostId ===
+        currentPlayer.id ||
+      currentPlayer.isHost === true;
+
+    if (!isHost) {
+      return;
+    }
+
+    const elapsed =
+      Date.now() -
+      roleRevealStartedAt;
+
+    const timeLeft = Math.max(
+      0,
+      revealDuration * 1000 -
+        elapsed
+    );
+
+    const timer = setTimeout(
+      async () => {
+        try {
+          const roomRef = doc(
+            db,
+            "rooms",
+            code.toUpperCase()
+          );
+
+          const snapshot =
+            await getDoc(roomRef);
+
+          if (!snapshot.exists()) {
+            return;
+          }
+
+          const latestRoom =
+            snapshot.data();
+
+          if (
+            latestRoom.phase !==
+            "roleReveal"
+          ) {
+            return;
+          }
+
+          await updateDoc(roomRef, {
+            phase: "night",
+            nightStartedAt:
+              Date.now(),
+            nightActions: {},
+            liveSelections: {},
+            detectiveLiveSelections: {},
+          });
+        } catch (error) {
+          console.error(
+            "Could not start night:",
+            error
+          );
+        }
+      },
+      timeLeft
+    );
+
+    return () =>
+      clearTimeout(timer);
+  }, [
+    room?.phase,
+    room?.hostId,
+    currentPlayer?.id,
+    currentPlayer?.isHost,
+    code,
+    roleRevealStartedAt,
+    revealDuration,
+  ]);
 
   if (!room || !currentPlayer) {
     return (
@@ -165,7 +296,9 @@ function RoleReveal() {
             ROLE REVEAL
           </span>
 
-          <span className={timerClass}>
+          <span
+            className={timerClass}
+          >
             {remaining}s
           </span>
         </div>
