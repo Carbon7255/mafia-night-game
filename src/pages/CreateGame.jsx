@@ -54,6 +54,10 @@ function CreateGame() {
   const isOldSchool =
     gameMode === "oldSchoolMafia";
 
+  const playerCounts = isOldSchool
+    ? [8, 9, 10, 11, 12, 13, 14, 15, 16]
+    : [8, 9, 10, 11, 12];
+
   const oldSchoolTotal =
     Object.values(
       oldSchoolRoleCounts
@@ -152,6 +156,10 @@ function CreateGame() {
     setGameMode(key);
     setExtraRoles([]);
     setError("");
+
+    if (key === "classic") {
+      setMaxPlayers((current) => Math.min(current, 12));
+    }
 
     if (
       key === "oldSchoolMafia"
@@ -367,7 +375,7 @@ function CreateGame() {
           <h2>Players</h2>
 
           <div className="player-grid">
-            {[8, 9, 10, 11, 12].map(
+            {playerCounts.map(
               (count) => (
                 <button
                   key={count}
