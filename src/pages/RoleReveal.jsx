@@ -1,75 +1,26 @@
+
 import { useParams } from "react-router-dom";
-import {
-  useEffect,
-  useState,
-} from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   doc,
-  getDoc,
   onSnapshot,
-  updateDoc,
-} from "firebase/firestore";
-import {
   serverTimestamp,
 } from "firebase/firestore";
-
-import { useSynchronizedTimer } from "../hooks/useSynchronizedTimer";
-import { transitionRoomPhase } from "../services/game/phaseService";
 
 import { db } from "../firebase";
 import { getPlayerId } from "../services/playerService";
 import { getRoleInfo } from "../data/roleInfo";
 import { usePhaseSync } from "../hooks/usePhaseSync";
+import { useSynchronizedTimer } from "../hooks/useSynchronizedTimer";
+import { transitionRoomPhase } from "../services/game/phaseService";
 
 const DEFAULT_REVEAL_TIME = 10;
 
 function RoleReveal() {
   const { code } = useParams();
-  const isHost =
-  room?.hostId ===
-    currentPlayer?.id ||
-  currentPlayer?.isHost === true;
-
-async function beginNight() {
-  await transitionRoomPhase(
-    code,
-    "roleReveal",
-    "night",
-    {
-      nightStartedAt:
-        serverTimestamp(),
-
-      nightActions: {},
-      liveSelections: {},
-      detectiveLiveSelections: {},
-    }
-  );
-}
-
-const remaining =
-  useSynchronizedTimer({
-    startedAt:
-      room?.roleRevealStartedAt,
-
-    durationSeconds:
-      revealDuration,
-
-    enabled:
-      room?.phase ===
-      "roleReveal",
-
-    shouldFinish: isHost,
-
-    onFinish: beginNight,
-  });
 
   const [room, setRoom] = useState(null);
-
-  const [
-    currentPlayer,
-    setCurrentPlayer,
-  ] = useState(null);
-
+  const [currentPlayer, setCurrentPlayer] = useState(null);
 
   useEffect(() => {
     const roomRef = doc(
@@ -83,20 +34,19 @@ const remaining =
       (snapshot) => {
         if (!snapshot.exists()) return;
 
-        const roomData =
-          snapshot.data();
-
+        const roomData = snapshot.data();
         setRoom(roomData);
 
-        const player =
-          roomData.players?.find(
-            (item) =>
-              item.id ===
-              getPlayerId()
-          );
+        const player = roomData.players?.find(
+          (item) => item.id === getPlayerId()
+        );
 
-        setCurrentPlayer(
-          player || null
+        setCurrentPlayer(player || null);
+      },
+      (error) => {
+        console.error(
+          "Role reveal subscription error:",
+          error
         );
       }
     );
@@ -104,148 +54,52 @@ const remaining =
     return () => unsubscribe();
   }, [code]);
 
-  usePhaseSync(
-    room?.phase,
-    code,
-    "roleReveal"
-  );
+  usePhaseSync(room?.phase, code, "roleReveal");
 
   const revealDuration =
-    room?.timers?.roleReveal ||
-    DEFAULT_REVEAL_TIME;
+    room?.timers?.roleReveal ?? DEFAULT_REVEAL_TIME;
 
-  const roleRevealStartedAt =
-    room?.roleRevealStartedAt;
+  const isHost =
+    room?.hostId === currentPlayer?.id ||
+    currentPlayer?.isHost === true;
 
-  useEffect(() => {
-    if (!roleRevealStartedAt) {
-      return;
-    }
-
-    function updateRemaining() {
-      const elapsed = Math.floor(
-        (
-          Date.now() -
-          roleRevealStartedAt
-        ) / 1000
-      );
-
-      setRemaining(
-        Math.max(
-          0,
-          revealDuration - elapsed
-        )
-      );
-    }
-
-    updateRemaining();
-
-    const interval = setInterval(
-      updateRemaining,
-      250
-    );
-
-    return () =>
-      clearInterval(interval);
-  }, [
-    roleRevealStartedAt,
-    revealDuration,
-  ]);
-
-  useEffect(() => {
-    if (
-      !room ||
-      !currentPlayer ||
-      !roleRevealStartedAt ||
-      room.phase !== "roleReveal"
-    ) {
-      return;
-    }
-
-    const isHost =
-      room.hostId ===
-        currentPlayer.id ||
-      currentPlayer.isHost === true;
-
-    if (!isHost) {
-      return;
-    }
-
-    const elapsed =
-      Date.now() -
-      roleRevealStartedAt;
-
-    const timeLeft = Math.max(
-      0,
-      revealDuration * 1000 -
-        elapsed
-    );
-
-    const timer = setTimeout(
-      async () => {
-        try {
-          const roomRef = doc(
-            db,
-            "rooms",
-            code.toUpperCase()
-          );
-
-          const snapshot =
-            await getDoc(roomRef);
-
-          if (!snapshot.exists()) {
-            return;
-          }
-
-          const latestRoom =
-            snapshot.data();
-
-          if (
-            latestRoom.phase !==
-            "roleReveal"
-          ) {
-            return;
-          }
-
-          await updateDoc(roomRef, {
-            phase: "night",
-            nightStartedAt:
-              Date.now(),
-            nightActions: {},
-            liveSelections: {},
-            detectiveLiveSelections: {},
-          });
-        } catch (error) {
-          console.error(
-            "Could not start night:",
-            error
-          );
+  const beginNight = useCallback(async () => {
+    try {
+      await transitionRoomPhase(
+        code,
+        "roleReveal",
+        "night",
+        {
+          nightStartedAt: serverTimestamp(),
+          nightActions: {},
+          liveSelections: {},
+          detectiveLiveSelections: {},
         }
-      },
-      timeLeft
-    );
+      );
+    } catch (error) {
+      console.error(
+        "Could not start night:",
+        error
+      );
+    }
+  }, [code]);
 
-    return () =>
-      clearTimeout(timer);
-  }, [
-    room?.phase,
-    room?.hostId,
-    currentPlayer?.id,
-    currentPlayer?.isHost,
-    code,
-    roleRevealStartedAt,
-    revealDuration,
-  ]);
+  const remaining = useSynchronizedTimer({
+    startedAt: room?.roleRevealStartedAt,
+    durationSeconds: revealDuration,
+    enabled:
+      room?.phase === "roleReveal" &&
+      Boolean(currentPlayer),
+    shouldFinish: isHost,
+    onFinish: beginNight,
+  });
 
   if (!room || !currentPlayer) {
     return (
       <div className="page">
         <div className="game-card loading-card">
           <div className="loading-spinner" />
-
-          <h2>
-            Revealing Role...
-          </h2>
+          <h2>Revealing Role...</h2>
         </div>
       </div>
     );
@@ -257,29 +111,22 @@ const remaining =
   );
 
   const isOldSchoolMafiaTeam =
-    room.gameMode ===
-      "oldSchoolMafia" &&
+    room.gameMode === "oldSchoolMafia" &&
     (
-      currentPlayer.role ===
-        "Mafia" ||
-      currentPlayer.role ===
-        "Godfather"
+      currentPlayer.role === "Mafia" ||
+      currentPlayer.role === "Godfather"
     );
 
-  const mafiaTeammates =
-    isOldSchoolMafiaTeam
-      ? room.players.filter(
-          (player) =>
-            player.id !==
-              currentPlayer.id &&
-            (
-              player.role ===
-                "Mafia" ||
-              player.role ===
-                "Godfather"
-            )
-        )
-      : [];
+  const mafiaTeammates = isOldSchoolMafiaTeam
+    ? (room.players || []).filter(
+        (player) =>
+          player.id !== currentPlayer.id &&
+          (
+            player.role === "Mafia" ||
+            player.role === "Godfather"
+          )
+      )
+    : [];
 
   const timerClass =
     remaining <= 3
@@ -296,9 +143,7 @@ const remaining =
             ROLE REVEAL
           </span>
 
-          <span
-            className={timerClass}
-          >
+          <span className={timerClass}>
             {remaining}s
           </span>
         </div>
@@ -310,26 +155,20 @@ const remaining =
         <div
           className="role-display"
           style={{
-            borderColor:
-              info.color,
-            boxShadow:
-              `0 0 28px ${info.color}35`,
+            borderColor: info.color,
+            boxShadow: `0 0 28px ${info.color}35`,
           }}
         >
           <div
             className="role-icon"
-            style={{
-              color: info.color,
-            }}
+            style={{ color: info.color }}
           >
             {info.icon}
           </div>
 
           <p
             className="team-label"
-            style={{
-              color: info.color,
-            }}
+            style={{ color: info.color }}
           >
             {info.team}
           </p>
@@ -345,38 +184,30 @@ const remaining =
               Mafia Team
             </p>
 
-            {mafiaTeammates.length ===
-            0 ? (
+            {mafiaTeammates.length === 0 ? (
               <p className="info-text">
                 You have no Mafia teammates.
               </p>
             ) : (
               <div className="old-school-team-list">
-                {mafiaTeammates.map(
-                  (teammate) => (
-                    <div
-                      key={teammate.id}
-                      className="old-school-team-row"
-                    >
-                      <span className="target-avatar">
-                        {teammate.name
-                          .trim()
-                          .charAt(0)
-                          .toUpperCase()}
-                      </span>
+                {mafiaTeammates.map((teammate) => (
+                  <div
+                    key={teammate.id}
+                    className="old-school-team-row"
+                  >
+                    <span className="target-avatar">
+                      {teammate.name
+                        .trim()
+                        .charAt(0)
+                        .toUpperCase()}
+                    </span>
 
-                      <div>
-                        <strong>
-                          {teammate.name}
-                        </strong>
-
-                        <p>
-                          {teammate.role}
-                        </p>
-                      </div>
+                    <div>
+                      <strong>{teammate.name}</strong>
+                      <p>{teammate.role}</p>
                     </div>
-                  )
-                )}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -399,13 +230,9 @@ const remaining =
             </p>
 
             <div className="rule-list">
-              {info.rules.map(
-                (rule) => (
-                  <p key={rule}>
-                    • {rule}
-                  </p>
-                )
-              )}
+              {info.rules.map((rule) => (
+                <p key={rule}>• {rule}</p>
+              ))}
             </div>
           </div>
         )}
