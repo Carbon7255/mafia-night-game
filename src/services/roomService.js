@@ -1,3 +1,4 @@
+
 import {
   doc,
   setDoc,
@@ -117,6 +118,13 @@ export async function startGame(
 
   const players =
     room.players || [];
+
+  // Restore the original minimum player requirement.
+  if (players.length < 8) {
+    throw new Error(
+      "At least 8 players are required to start the game."
+    );
+  }
 
   const roles = [
     ...(
