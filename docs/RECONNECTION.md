@@ -21,6 +21,14 @@ Anonymous Firebase Auth persists in IndexedDB. Tabs share one UID. `usersV2/{uid
 
 ## Private credential
 
+Before a match starts, a guest can choose **Leave this lobby** to release their
+seat and invalidate its recovery credential. The owner can choose **Close lobby
+& start over** to close the unstarted room for everyone and open fresh game setup.
+Closing clears active-room indexes only when they still point at that room;
+it cannot clear a newer room. Online media is revoked before committing closure
+or departure. These controls are unavailable once the match starts. Leaving the
+game screen during a match continues to preserve the seat.
+
 A membership receives a 192-bit random base64url credential. Only its SHA-256 hash is stored by the backend. High-entropy credentials are not human passwords; SHA-256 here verifies a uniformly random secret. The client displays the credential once and keeps it in session storage for that tab session; players should save it privately. The recovery panel can rotate it at any time.
 
 A new authenticated browser supplies the room code and credential to a transaction. A constant-time hash comparison finds the original immutable seat. Transfer changes its owning UID, rotates the credential, updates indexes/projections, removes the prior account's membership/private projection, and cancels emergency resolution involving that seat. Previous controllers lose permission immediately. A fresh credential is displayed to the new controller. A name alone never proves ownership.

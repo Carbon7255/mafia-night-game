@@ -43,6 +43,14 @@ export function CreateSetup({
 }: Props) {
   return (
     <>
+      <div
+        className="setup-progress"
+        aria-label={`Setup step ${step + 1} of 3`}
+      >
+        {[0, 1, 2].map((i) => (
+          <span className={i <= step ? "done" : ""} key={i} />
+        ))}
+      </div>
       <div className="eyebrow">HOST A PRIVATE GAME · STEP {step + 1} OF 3</div>
       <h1>{["Set the scene.", "Choose the cast.", "Set the pace."][step]}</h1>
       <section className="card">

@@ -16,7 +16,13 @@ import {
 } from "../shared/model.js";
 import * as engine from "../shared/engine.js";
 import { ownerUid, requireOwner } from "./owner.js";
-import { callOpen, closeMedia, grantMedia, issueMediaToken } from "./media.js";
+import {
+  callOpen,
+  closeMedia,
+  grantMedia,
+  issueMediaToken,
+  revokeMediaSeat,
+} from "./media.js";
 const random = (n: number) => randomInt(n);
 const token = () => randomBytes(24).toString("base64url");
 const hash = (value: string) =>
@@ -54,7 +60,11 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
   const owner = await ownerUid(db);
   if (data?.op === "session")
     return { isOwner: !!owner && uid === owner, serverNow: Date.now() };
-  if (["create", "start", "approveRecovery", "emergency"].includes(data?.op))
+  if (
+    ["create", "start", "approveRecovery", "emergency", "closeLobby"].includes(
+      data?.op,
+    )
+  )
     requireOwner(uid, owner);
   if (data?.op === "create") return executeLocked(db, uid, data, owner);
   const code = parseCode(data?.code);
@@ -115,6 +125,14 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
   try {
     const g = (await ref.get()).data() as ServerGame;
     const op = data.op;
+    if (op === "leaveLobby") {
+      const leaving = g.players.find((p) => p.uid === uid);
+      assert(
+        leaving && g.phase === "lobby" && leaving.id !== g.host,
+        "Only guests can leave an unstarted lobby. The owner can close it.",
+      );
+      await revokeMediaSeat(g, leaving);
+    }
     if (op === "shoot") {
       const copy = structuredClone(g);
       const actor = copy.players.find((p) => p.uid === uid);
@@ -128,7 +146,9 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
     const closing =
       callOpen(g) &&
       (due ||
-        ["start", "shoot", "recover", "approveRecovery"].includes(op) ||
+        ["start", "shoot", "recover", "approveRecovery", "closeLobby"].includes(
+          op,
+        ) ||
         (op === "skip" &&
           data.yes === true &&
           g.players
@@ -254,6 +274,10 @@ async function executeLocked(
         assert(g, "Room not found.");
         let p = g.players.find((p) => p.uid === uid);
         if (g.receipts?.[receipt]) return result;
+        assert(
+          !g.closedLobby || op === "heartbeat",
+          "This lobby has closed. Join a new room.",
+        );
         // Authentication is checked before advancing or mutating existing state.
         if (op === "join") {
           if (!p) {
@@ -345,6 +369,36 @@ async function executeLocked(
               "The phase changed. Try again from the current screen.",
             );
           switch (op) {
+            case "closeLobby":
+              requireOwner(uid, owner);
+              assert(
+                g.phase === "lobby" && g.host === p.id,
+                "Only an unstarted lobby can be closed.",
+              );
+              g.closedLobby = true;
+              g.phase = "over";
+              g.version++;
+              g.started = now;
+              g.deadline = null;
+              g.finalDeadline = null;
+              g.winner = null;
+              g.result = "The owner closed this lobby.";
+              g.history.push(g.result);
+              g.credentials = {};
+              g.requests = {};
+              break;
+            case "leaveLobby": {
+              assert(
+                g.phase === "lobby" && p.id !== g.host,
+                "Only guests can leave an unstarted lobby. The owner can close it.",
+              );
+              revoked = p.uid;
+              const departingSeat = p.id;
+              g.players = g.players.filter((x) => x.id !== departingSeat);
+              delete g.credentials[departingSeat];
+              g.history.push(`${p.name} left the lobby.`);
+              break;
+            }
             case "heartbeat":
               if (now - p.seen >= 10000) engine.heartbeat(g, p, now);
               break;
@@ -439,6 +493,12 @@ async function executeLocked(
       const revokedUser = revoked
         ? await tx.get(db.doc(`usersV2/${revoked}`))
         : null;
+      const lobbyUsers =
+        op === "closeLobby"
+          ? await Promise.all(
+              g.players.map((p) => tx.get(db.doc(`usersV2/${p.uid}`))),
+            )
+          : [];
       g.requests = Object.fromEntries(
         Object.entries(g.requests).filter(([, r]) => now - r.created < 300000),
       );
@@ -449,6 +509,10 @@ async function executeLocked(
       const changed = (a: unknown, b: unknown) =>
         JSON.stringify(a) !== JSON.stringify(b);
       if (changed(before, g)) tx.set(ref, g);
+      for (const previous of lobbyUsers) {
+        if (previous.data()?.active === c)
+          tx.set(previous.ref, { active: null }, { merge: true });
+      }
       if (!before || changed(engine.publicView(before), engine.publicView(g)))
         tx.set(db.doc(`roomsV2/${c}`), engine.publicView(g));
       for (const p of g.players) {

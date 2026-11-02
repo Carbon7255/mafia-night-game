@@ -24,6 +24,7 @@ import {
   mayPublish,
   mediaIdentity,
   mediaRoom,
+  revokeMediaSeat,
 } from "../server/media";
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -40,6 +41,19 @@ function configure() {
   vi.stubEnv("LIVEKIT_FREE_PLAN", "build");
 }
 describe("server media policy", () => {
+  it("leaving a lobby revokes only the departing controller without deleting the other players' call", async () => {
+    configure();
+    const g = fixture();
+    const p = g.players[0];
+    await revokeMediaSeat(g, p);
+    expect(mocks.removeParticipant).toHaveBeenCalledTimes(1);
+    expect(mocks.removeParticipant).toHaveBeenCalledWith(
+      mediaRoom(g),
+      mediaIdentity(p),
+      { revokeTokenTs: expect.any(BigInt) },
+    );
+    expect(mocks.deleteRoom).not.toHaveBeenCalled();
+  });
   it("Silencer removes microphone publishing for the entire discussion while preserving optional camera", async () => {
     configure();
     const g = fixture();

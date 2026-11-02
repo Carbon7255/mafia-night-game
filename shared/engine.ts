@@ -625,6 +625,7 @@ export function rename(g: Game, p: Player, name: string) {
 }
 export function publicView(g: Game) {
   return {
+    closedLobby: g.closedLobby ?? false,
     rulesVersion: g.rulesVersion ?? 1,
     code: g.code,
     host: g.host,
@@ -639,7 +640,7 @@ export function publicView(g: Game) {
       id: p.id,
       name: p.name,
       alive: p.alive,
-      ...(g.phase === "over" ? { role: p.role } : {}),
+      ...(g.phase === "over" && !g.closedLobby ? { role: p.role } : {}),
     })),
     history: g.history,
     winner: g.winner,

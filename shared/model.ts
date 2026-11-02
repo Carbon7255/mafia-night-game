@@ -284,6 +284,7 @@ export interface Emergency {
   created: number;
 }
 export interface Game {
+  closedLobby?: boolean;
   // Missing on persisted games using the previous Plus rules. Never relabel
   // an assigned legacy role or reinterpret an in-flight action during recovery.
   rulesVersion?: 2;

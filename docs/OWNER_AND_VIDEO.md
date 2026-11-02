@@ -39,6 +39,13 @@ Changing the designated owner is an intentional Console operation; finish active
 games first. Use Firebase's account/password recovery or the Console if you lose
 owner account access. There is no fallback based on a room code or name.
 
+Before starting, the owner can choose **Close lobby & start over** to end an
+unstarted lobby and return directly to fresh game setup. Guests can choose
+**Leave this lobby** to release their own seat. Both actions revoke applicable
+online media before changing state. Closing never reveals unassigned roles.
+These controls are unavailable after the match starts; leaving the game screen
+then preserves the existing seat for reconnection.
+
 ## Playing style
 
 Choose **In Person** or **Online** in the first Create Game step. Both support

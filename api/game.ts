@@ -50,7 +50,13 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
     const op = (body as { op?: string }).op;
     if (
       anonymous &&
-      ["create", "start", "approveRecovery", "emergency"].includes(op || "")
+      [
+        "create",
+        "start",
+        "approveRecovery",
+        "emergency",
+        "closeLobby",
+      ].includes(op || "")
     )
       throw new GameError(
         "permission-denied",

@@ -101,6 +101,16 @@ export async function closeMedia(g: Game) {
     if (!missing(error)) throw error;
   }
 }
+export async function revokeMediaSeat(g: Game, p: Player) {
+  if (!callOpen(g) || !mediaConfigured()) return;
+  try {
+    await service().removeParticipant(mediaRoom(g), mediaIdentity(p), {
+      revokeTokenTs: BigInt(Math.floor(Date.now() / 1000) + 1),
+    });
+  } catch (error) {
+    if (!missing(error)) throw error;
+  }
+}
 
 export async function issueMediaToken(g: Game, p: Player) {
   if (!callOpen(g))

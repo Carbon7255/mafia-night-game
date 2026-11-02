@@ -30,7 +30,9 @@ export function PlayerList({
           <button
             type="button"
             key={p.id}
-            className={`player ${!p.alive ? "dead" : ""} ${target === p.id ? "selected" : ""}`}
+            className={`player ${!p.alive ? "dead" : ""} ${selectable && !eligible ? "ineligible" : ""} ${target === p.id ? "selected" : ""}`}
+            title={p.name}
+            aria-pressed={selectable ? target === p.id : undefined}
             disabled={!selectable || !eligible || busy}
             onClick={() => {
               setTarget(p.id);
@@ -48,7 +50,8 @@ export function PlayerList({
               {p.alive ? p.name.slice(0, 2).toUpperCase() : <Skull size={18} />}
             </span>
             <span className="player-name">
-              {p.name} {p.id === me?.id && <small>YOU</small>}
+              {p.name}{" "}
+              {p.id === me?.id && <small className="you-tag">YOU</small>}
               <small>
                 {!p.alive
                   ? "Eliminated"

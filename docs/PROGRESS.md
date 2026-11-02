@@ -89,3 +89,8 @@ The restrictive Firestore rules are deployed: authoritative state is inaccessibl
 This is for personal party games within free-plan limits, not unlimited public traffic. No paid upgrades or overages are authorized. Heartbeats avoid rewriting unchanged projections and idle lobby/game-over state. With every browser closed, the next authorized request catches up elapsed phases using original deadlines and stops at mandatory voting; there is no always-on paid scheduler. Room retention is manual.
 
 The Vercel CLI is installed and authenticated. The official Codex plugin was installed in user scope. The separate MCP connection was skipped at the user's request. Existing Vercel/GitHub/Firebase project identities are preserved.
+
+## November 2 — illustrated mobile revamp
+
+Added warm editorial styling, original hero art, illustrated role library, visual phase guide, detailed rule chapters and mobile bottom sheets/navigation. Added server-authorized pregame lobby closure and guest departure. See docs/UI_DESIGN.md for asset provenance and verification scope. Unit/policy suite (113) and production build passed before the user requested no further testing; new lobby emulator cases remain unrun.
+

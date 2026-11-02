@@ -74,6 +74,106 @@ beforeAll(() => {
   db = getFirestore(admin);
 });
 afterAll(async () => deleteApp(admin));
+it.each(["in-person", "online"] as const)(
+  "%s: lobby exit releases seats, owner closure permits a fresh room, and old retries preserve newer indexes",
+  async (playingStyle) => {
+    const owner = await ownerClient(),
+      guest = await client();
+    const created = await call(owner, "create", {
+      name: "Owner",
+      settings: { ...defaults, playingStyle },
+    });
+    const code = created.code;
+    const joined = await call(guest, "join", { code, name: "Guest" });
+    await expect(
+      call(guest, "closeLobby", { code, version: 0 }),
+    ).rejects.toThrow("owner");
+    await expect(
+      call(owner, "leaveLobby", { code, version: 0 }),
+    ).rejects.toThrow("owner");
+    await call(guest, "leaveLobby", { code, version: 0 });
+    expect((await state(code)).players).toHaveLength(1);
+    expect(
+      (await db.doc(`usersV2/${guest.uid}`).get()).data().active,
+    ).toBeNull();
+    expect(
+      (await db.doc(`roomsV2/${code}/members/${guest.uid}`).get()).exists,
+    ).toBe(false);
+    expect(
+      (await db.doc(`roomsV2/${code}/private/${guest.uid}`).get()).exists,
+    ).toBe(false);
+    await expect(
+      call(guest, "recover", { code, credential: joined.recovery }),
+    ).rejects.toThrow("Invalid recovery");
+    const again = await call(guest, "join", { code, name: "Guest" });
+    expect(again.seat).not.toBe(joined.seat);
+    const closeId = crypto.randomUUID();
+    await call(owner, "closeLobby", { code, version: 0 }, closeId);
+    const closed = await state(code);
+    expect(closed.phase).toBe("over");
+    expect(closed.closedLobby).toBe(true);
+    expect(closed.winner).toBeNull();
+    for (const c of [owner, guest])
+      expect((await db.doc(`usersV2/${c.uid}`).get()).data().active).toBeNull();
+    const view = (await db.doc(`roomsV2/${code}`).get()).data();
+    expect(view.players.every((p: any) => !("role" in p))).toBe(true);
+    await expect(call(guest, "join", { code, name: "Guest" })).rejects.toThrow(
+      "closed",
+    );
+    const next = await call(owner, "create", {
+      name: "Owner",
+      settings: { ...defaults, playingStyle },
+    });
+    await call(guest, "join", { code: next.code, name: "Guest" });
+    await call(owner, "closeLobby", { code, version: 0 }, closeId);
+    await call(owner, "heartbeat", { code });
+    for (const c of [owner, guest])
+      expect((await db.doc(`usersV2/${c.uid}`).get()).data().active).toBe(
+        next.code,
+      );
+  },
+);
+it.each(["in-person", "online"] as const)(
+  "%s: lobby exit controls cannot close or remove a seat after a match begins",
+  async (playingStyle) => {
+    const owner = await ownerClient(),
+      guest = await client();
+    const created = await call(owner, "create", {
+      name: "Owner",
+      settings: { ...defaults, playingStyle },
+    });
+    const code = created.code;
+    await call(guest, "join", { code, name: "Guest" });
+    await db
+      .doc(`gamesV2/${code}`)
+      .update({ phase: "reveal", version: 1, deadline: Date.now() + 90000 });
+    await expect(
+      call(owner, "closeLobby", { code, version: 1 }),
+    ).rejects.toThrow("unstarted");
+    await expect(
+      call(guest, "leaveLobby", { code, version: 1 }),
+    ).rejects.toThrow("unstarted");
+    expect((await state(code)).players).toHaveLength(2);
+    expect((await state(code)).phase).toBe("reveal");
+  },
+);
+it("online lobby closure revokes the call before the lobby state is committed", async () => {
+  const owner = await ownerClient();
+  const created = await call(owner, "create", {
+    name: "Owner",
+    settings: { ...defaults, playingStyle: "online" },
+  });
+  media.close.mockImplementationOnce(async () => {
+    expect((await state(created.code)).phase).toBe("lobby");
+  });
+  await executeCommand(db, owner.uid, {
+    op: "closeLobby",
+    code: created.code,
+    version: 0,
+    requestId: crypto.randomUUID(),
+  });
+  expect((await state(created.code)).closedLobby).toBe(true);
+});
 it("only the configured permanent owner can administer; display names, flags and codes never authorize", async () => {
   const owner = await ownerClient(),
     guest = await client();

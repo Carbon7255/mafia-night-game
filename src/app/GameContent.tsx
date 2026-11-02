@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { Room, Private, Panel } from "./types";
 import type { Role } from "../../shared/model";
+import { Dialog } from "./Dialog";
 const label = (r: Role, mode: string) =>
   r === "Town"
     ? mode === "classic"
@@ -46,6 +47,7 @@ interface Props {
   playerList: (selectable?: boolean, ids?: string[]) => ReactNode;
   roleContent: () => ReactNode;
   names: (ids: string[]) => string;
+  restartLobby: () => Promise<boolean>;
 }
 export function GameContent({
   setError,
@@ -68,8 +70,10 @@ export function GameContent({
   playerList,
   roleContent,
   names,
+  restartLobby,
 }: Props) {
   const [abilityTarget, setAbilityTarget] = useState("");
+  const [exitOpen, setExitOpen] = useState(false);
   useEffect(() => setAbilityTarget(""), [room?.version]);
   function shotControl() {
     if (!room || !priv?.canShoot) return null;
@@ -175,8 +179,7 @@ export function GameContent({
               · {room.settings.size} players
             </p>
             <p className="muted">
-              {room.settings.night}s night · {room.settings.minDiscussion / 60}–
-              {room.settings.maxDiscussion / 60}m discussion
+              Night {room.settings.night}s · Discussion {room.settings.minDiscussion}–{room.settings.maxDiscussion}s
             </p>
             {host ? (
               btn(
@@ -191,27 +194,63 @@ export function GameContent({
             <button className="text-button" onClick={() => setPanel("info")}>
               View lineup & settings <ArrowRight size={15} />
             </button>
+            <button
+              className="text-button lobby-exit"
+              onClick={() => setExitOpen(true)}
+            >
+              {host ? "Close lobby & start over" : "Leave this lobby"}
+            </button>
           </section>
         </div>
+        {exitOpen && (
+          <Dialog
+            label={host ? "Close this lobby?" : "Leave this lobby?"}
+            onClose={() => setExitOpen(false)}
+          >
+            <span className="eyebrow">BEFORE THE NIGHT BEGINS</span>
+            <h2>{host ? "A fresh table?" : "Leave this table?"}</h2>
+            <p>
+              {host
+                ? "This closes the lobby for everyone and returns you to game setup. Your guests can join your next room with a new invitation."
+                : "Your seat will be released. You can rejoin while the lobby is open, using its room code."}
+            </p>
+            <div className="actions">
+              {btn("Stay in lobby", () => setExitOpen(false), true)}
+              {btn(host ? "Close & create a new game" : "Leave lobby", () => {
+                setExitOpen(false);
+                if (host) void restartLobby();
+                else void run("leaveLobby");
+              })}
+            </div>
+          </Dialog>
+        )}
       </>
     );
   if (room.phase === "over")
     return (
       <section className="card centered">
         <Crown size={48} />
-        <div className="eyebrow">GAME OVER</div>
-        <h2>{room.winner} wins.</h2>
-        <p>{room.result}</p>
-        <div className="players">
-          {room.players.map((p) => (
-            <div className="player" key={p.id}>
-              <span>{p.name}</span>
-              <strong>
-                {"role" in p ? label(p.role as Role, room.settings.mode) : ""}
-              </strong>
-            </div>
-          ))}
+        <div className="eyebrow">
+          {room.closedLobby ? "LOBBY CLOSED" : "GAME OVER"}
         </div>
+        <h2>
+          {room.closedLobby
+            ? "See you at the next table."
+            : `${room.winner} wins.`}
+        </h2>
+        <p>{room.result}</p>
+        {!room.closedLobby && (
+          <div className="players">
+            {room.players.map((p) => (
+              <div className="player" key={p.id}>
+                <span>{p.name}</span>
+                <strong>
+                  {"role" in p ? label(p.role as Role, room.settings.mode) : ""}
+                </strong>
+              </div>
+            ))}
+          </div>
+        )}
         {btn("Return home", () => setScreen("home"))}
       </section>
     );
