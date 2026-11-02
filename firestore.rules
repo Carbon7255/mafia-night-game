@@ -1,8 +1,21 @@
 rules_version = '2';
+// Server-authored data model (no client creates/updates/deletes are allowed):
+// config/owner: { uid: string }, one permanent Firebase account, Console-only.
+// gamesV2/{code}: complete Game + credentials/receipts/recovery requests; private.
+// roomsV2/{code}: allowlisted phase/settings/player/history projection (engine.ts).
+// roomsV2/{code}/members/{uid}: { seat: string }, immutable server seat binding.
+// roomsV2/{code}/private/{uid}: own role/actions/reports and owner recovery queue.
+// usersV2/{uid}: { active: string|null, seat: string, lastCreate?: map }, own index.
+// mediaLocks/{code}: { lease: string, expires: number }, server-only concurrency.
+// Browser queries are single-document gets/listeners; collection lists are denied.
 service cloud.firestore {
  match /databases/{database}/documents {
   function signedIn() { return request.auth != null; }
   function member(code) { return signedIn() && exists(/databases/$(database)/documents/roomsV2/$(code)/members/$(request.auth.uid)); }
+  function owner() { return signedIn() && request.auth.uid == get(/databases/$(database)/documents/config/owner).data.uid; }
+  // Browser administration writes are denied even for the owner: all game
+  // mutations must pass the authenticated, owner-authorized API.
+  match /config/owner { allow get: if owner(); allow list, write: if false; }
   match /roomsV2/{code} {
    allow get: if member(code);
    allow list, write: if false;

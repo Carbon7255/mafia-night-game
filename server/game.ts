@@ -15,6 +15,8 @@ import {
   type Action,
 } from "../shared/model.js";
 import * as engine from "../shared/engine.js";
+import { ownerUid, requireOwner } from "./owner.js";
+import { callOpen, closeMedia, grantMedia, issueMediaToken } from "./media.js";
 const random = (n: number) => randomInt(n);
 const token = () => randomBytes(24).toString("base64url");
 const hash = (value: string) =>
@@ -42,12 +44,149 @@ function parseCode(v: unknown) {
 
 function settings(input: any): Settings {
   const s = { ...defaults, ...input };
-  if (!s.custom) s.vests = s.size >= 12 ? 2 : 1;
+  if (!s.custom) s.vests = 1;
   assert(Array.isArray(s.lineup) && s.lineup.length <= 16, "Invalid lineup.");
   assert(typeof s.custom === "boolean", "Invalid lineup mode.");
   return s;
 }
 export async function executeCommand(db: Firestore, uid: string, data: any) {
+  assert(uid, "Sign in first.");
+  const owner = await ownerUid(db);
+  if (data?.op === "session")
+    return { isOwner: !!owner && uid === owner, serverNow: Date.now() };
+  if (["create", "start", "approveRecovery", "emergency"].includes(data?.op))
+    requireOwner(uid, owner);
+  if (data?.op === "create") return executeLocked(db, uid, data, owner);
+  const code = parseCode(data?.code);
+  const ref = db.doc(`gamesV2/${code}`);
+  const initial = (await ref.get()).data() as ServerGame | undefined;
+  assert(initial, "Room not found.");
+  // In-person commands never initialize LiveKit or acquire media leases.
+  if (initial.settings.playingStyle !== "online") {
+    assert(
+      !["mediaToken", "mediaReady"].includes(data?.op),
+      "This is an In-Person game.",
+    );
+    return executeLocked(db, uid, data, owner);
+  }
+  const member = initial.players.some((p) => p.uid === uid);
+  assert(
+    member || ["join", "recover", "recoveryRequest"].includes(data?.op),
+    "You no longer control a seat in this room.",
+  );
+  // Presence-only heartbeats cannot grant media or change a controller. Avoid
+  // two lease writes per player pulse; the transaction still refuses to cross
+  // a discussion deadline without acknowledged revocation.
+  if (data.op === "heartbeat") {
+    try {
+      return await executeLocked(db, uid, data, owner);
+    } catch (error) {
+      if (!(error instanceof GameError) || error.code !== "media-boundary")
+        throw error;
+    }
+  }
+  if (data.op === "recover") {
+    assert(
+      typeof data.credential === "string" &&
+        data.credential.length >= 24 &&
+        data.credential.length <= 100,
+      "Invalid recovery credential.",
+    );
+    const candidate = hash(data.credential);
+    const seat = Object.entries(initial.credentials).find(([, value]) =>
+      timingSafeEqual(Buffer.from(value, "hex"), Buffer.from(candidate, "hex")),
+    )?.[0];
+    assert(seat, "Invalid recovery credential.");
+    assert(
+      seat !== initial.host || uid === owner,
+      "Sign in as the owner to recover the owner seat.",
+    );
+  }
+  const lockRef = db.doc(`mediaLocks/${code}`);
+  const lease = randomBytes(16).toString("hex");
+  await db.runTransaction(async (tx) => {
+    const lock = (await tx.get(lockRef)).data();
+    assert(
+      !lock || lock.expires <= Date.now(),
+      "Another update is in progress. Please try again.",
+    );
+    tx.set(lockRef, { lease, expires: Date.now() + 60000 });
+  });
+  try {
+    const g = (await ref.get()).data() as ServerGame;
+    const op = data.op;
+    if (op === "shoot") {
+      const copy = structuredClone(g);
+      const actor = copy.players.find((p) => p.uid === uid);
+      assert(actor, "You no longer control a seat in this room.");
+      engine.shoot(copy, actor, String(data.target), Date.now());
+    }
+    // Protect media before any command that may leave an open call phase,
+    // eliminate a speaker or change its controller. No external effects inside
+    // a retryable Firestore game transaction.
+    const due = g.deadline !== null && Date.now() >= g.deadline;
+    const closing =
+      callOpen(g) &&
+      (due ||
+        ["start", "shoot", "recover", "approveRecovery"].includes(op) ||
+        (op === "skip" &&
+          data.yes === true &&
+          g.players
+            .filter((p) => p.alive)
+            .every((p) => p.uid === uid || g.skip.includes(p.id))));
+    if (closing) await closeMedia(g);
+    const mediaOp = ["mediaToken", "mediaReady"].includes(op);
+    const command = mediaOp ? { ...data, op: "heartbeat" } : data;
+    let result: any;
+    try {
+      result = await executeLocked(db, uid, command, owner, {
+        lease,
+        code,
+        closed: closing,
+      });
+    } catch (error) {
+      // A discussion deadline may pass between the preflight read and the
+      // transaction. Roll back, acknowledge revocation, then retry under the
+      // same lease instead of committing a private phase ahead of the barrier.
+      if (!(error instanceof GameError) || error.code !== "media-boundary")
+        throw error;
+      await closeMedia((await ref.get()).data() as ServerGame);
+      result = await executeLocked(db, uid, command, owner, {
+        lease,
+        code,
+        closed: true,
+      });
+    }
+    if (mediaOp) {
+      const current = (await ref.get()).data() as ServerGame;
+      const player = current.players.find((p) => p.uid === uid);
+      assert(player, "You no longer control a seat in this room.");
+      assert(
+        data.version === current.version,
+        "The phase changed. Reconnect the call.",
+      );
+      return {
+        ...result,
+        ...(op === "mediaToken"
+          ? await issueMediaToken(current, player)
+          : await grantMedia(current, player)),
+      };
+    }
+    return result;
+  } finally {
+    await db.runTransaction(async (tx) => {
+      if ((await tx.get(lockRef)).data()?.lease === lease) tx.delete(lockRef);
+    });
+  }
+}
+
+async function executeLocked(
+  db: Firestore,
+  uid: string,
+  data: any,
+  owner: string | null,
+  lock?: { lease: string; code: string; closed?: boolean },
+) {
   const master = (c: string) => db.doc(`gamesV2/${c}`);
 
   assert(uid, "Sign in first.");
@@ -72,6 +211,13 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
         tx.get(ref),
         tx.get(userRef),
       ]);
+      if (lock) {
+        const held = (await tx.get(db.doc(`mediaLocks/${lock.code}`))).data();
+        assert(
+          held?.lease === lock.lease && held.expires > Date.now(),
+          "Room update expired. Try again.",
+        );
+      }
       const user = userSnap.data();
       let g = snap.data() as ServerGame | undefined;
       const before = g ? structuredClone(g) : undefined;
@@ -80,6 +226,7 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
       let indexUid = uid;
       const receipt = `${uid}:${d.requestId}`;
       if (op === "create") {
+        requireOwner(uid, owner);
         if (user?.lastCreate?.requestId === d.requestId)
           return { code: user!.lastCreate.code, serverNow: now };
         if (user?.active) {
@@ -152,6 +299,10 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
             "This account already owns another seat in this room.",
           );
           p = g.players.find((x) => x.id === entry[0])!;
+          assert(
+            p.id !== g.host || uid === owner,
+            "Sign in as the owner to recover the owner seat.",
+          );
           revoked = p.uid;
           p.uid = uid;
           g.credentials[p.id] = hash(credential);
@@ -172,6 +323,16 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
           result = { ...result, recoveryRequest: id };
         } else {
           assert(p, "You no longer control a seat in this room.");
+          if (
+            callOpen(g) &&
+            g.deadline !== null &&
+            now >= g.deadline &&
+            !lock?.closed
+          )
+            throw new GameError(
+              "media-boundary",
+              "Call revocation is required before this phase transition.",
+            );
           engine.catchUp(g, now, random);
           if (
             op !== "heartbeat" &&
@@ -195,6 +356,7 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
               result.recovery = credential;
               break;
             case "start":
+              requireOwner(uid, owner);
               engine.start(g, p.id, now, random);
               break;
             case "ready":
@@ -218,13 +380,21 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
             case "shoot":
               engine.shoot(g, p, String(d.target), now);
               break;
+            case "cancelVote":
+              engine.cancelVote(g, p, String(d.target));
+              break;
+            case "inspectElimination":
+              engine.inspectElimination(g, p, String(d.target));
+              break;
             case "emergency":
+              requireOwner(uid, owner);
               engine.requestEmergency(g, p, now);
               break;
             case "approveEmergency":
               engine.approveEmergency(g, p, now, random);
               break;
             case "approveRecovery": {
+              requireOwner(uid, owner);
               assert(g.host === p.id, "Host only.");
               const r = g.requests[d.recoveryRequest];
               assert(
@@ -233,6 +403,10 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
               );
               const t = g.players.find((x) => x.id === d.seat);
               assert(t, "Seat not found.");
+              assert(
+                t.id !== g.host || r.uid === owner,
+                "Owner administration cannot transfer to a guest.",
+              );
               const recipient = await tx.get(db.doc(`usersV2/${r.uid}`));
               const previous = recipient.data()?.active;
               if (previous && previous !== c) {

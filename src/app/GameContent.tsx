@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Radio,
   Users,
@@ -12,8 +12,14 @@ import {
 } from "lucide-react";
 import type { Room, Private, Panel } from "./types";
 import type { Role } from "../../shared/model";
-const label = (r: Role, _mode: string) =>
-  r === "Town" ? "Civilian" : r === "Mafia" ? "Regular Mafia" : r;
+const label = (r: Role, mode: string) =>
+  r === "Town"
+    ? mode === "classic"
+      ? "Civilian"
+      : "Ordinary Town"
+    : r === "Mafia"
+      ? "Regular Mafia"
+      : r;
 interface Props {
   setError: (v: string) => void;
   setScreen: (v: "home") => void;
@@ -63,6 +69,43 @@ export function GameContent({
   roleContent,
   names,
 }: Props) {
+  const [abilityTarget, setAbilityTarget] = useState("");
+  useEffect(() => setAbilityTarget(""), [room?.version]);
+  function shotControl() {
+    if (!room || !priv?.canShoot) return null;
+    const eligible =
+      priv.shotTargets ??
+      room.players.filter((p) => p.alive && p.id !== me?.id).map((p) => p.id);
+    return (
+      <div className="danger-box">
+        <h3>Daytime bullet</h3>
+        <p>
+          {room.rulesVersion === 2
+            ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
+            : "Shooting publicly reveals Godfather."}
+        </p>
+        <select
+          value={abilityTarget}
+          onChange={(e) => setAbilityTarget(e.target.value)}
+        >
+          <option value="">Choose a living target</option>
+          {room.players
+            .filter((p) => eligible.includes(p.id))
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+        </select>
+        {btn(
+          "Fire my one bullet",
+          () => void run("shoot", { target: abilityTarget }),
+          false,
+          !eligible.includes(abilityTarget),
+        )}
+      </div>
+    );
+  }
   if (!room || !priv)
     return (
       <section className="card">
@@ -108,6 +151,22 @@ export function GameContent({
               {room.code}
               <Copy size={20} />
             </button>
+            {btn(
+              "Copy invitation link",
+              () => {
+                const url = new URL(location.origin);
+                url.searchParams.set("room", room.code);
+                void navigator.clipboard
+                  .writeText(url.toString())
+                  .catch(() => setError("Share the room code shown above."));
+              },
+              true,
+            )}
+            <p className="muted">
+              {room.settings.playingStyle === "online"
+                ? "Online · audio & video"
+                : "In Person · devices only"}
+            </p>
             <div className="divider" />
             <p>
               <strong>
@@ -193,11 +252,21 @@ export function GameContent({
         <h2>
           {priv.kind === "none" ? "Keep your secrets." : "Make your move."}
         </h2>
+        {!!priv.hiddenPair?.length && (
+          <div className="private notice">
+            Hidden attacker pair: {names(priv.hiddenPair)}. The names are
+            unlabeled.
+            {room.day === 1 &&
+              " Tonight you attack directly. Neither of these players can be your target."}
+          </div>
+        )}
         <p>
           {priv.kind === "none"
             ? "You have no available night action. Watch the countdown while the town sleeps."
             : priv.kind === "select"
-              ? "Choose an anonymous killer. Their identity and target are hidden."
+              ? room.rulesVersion === 2
+                ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
+                : "Choose an anonymous killer. Their identity and target are hidden."
               : priv.kind === "toggle"
                 ? "Activate your ability for the following day, or save it."
                 : "Select your target. Your choice is private."}
@@ -216,7 +285,12 @@ export function GameContent({
                   });
                 }}
               >
-                Anonymous killer {i + 1}
+                {priv.attackerChoices?.find((choice) => choice.id === id)
+                  ? names([
+                      priv.attackerChoices.find((choice) => choice.id === id)!
+                        .seat,
+                    ])
+                  : `Anonymous killer ${i + 1}`}
               </button>
             ))}
           </div>
@@ -300,9 +374,19 @@ export function GameContent({
           <Sun size={16} /> DAY {room.day}
         </div>
         <h2>Who’s telling the truth?</h2>
+        {priv.silenced && (
+          <p className="notice">
+            You are silenced for this entire discussion. You can still vote.{" "}
+            {room.settings.playingStyle === "online"
+              ? "Your microphone is disabled on the media server; camera remains optional."
+              : "Do not speak until voting begins."}
+          </p>
+        )}
         <p>
-          Talk with your friends in person or on your own voice call. Compare
-          stories, ask questions, and watch what goes unsaid.
+          {room.settings.playingStyle === "online"
+            ? "Talk using the call above. "
+            : "Talk with your friends in person. "}
+          Compare stories, ask questions, and watch what goes unsaid.
         </p>
         {playerList()}
         <div className="notice">
@@ -316,28 +400,26 @@ export function GameContent({
           false,
           now < room.started + room.settings.minDiscussion * 1000,
         )}
-        {priv.canShoot && (
-          <div className="danger-box">
-            <h3>Daytime bullet</h3>
-            <p>
-              The server verifies the regular Mafia death condition. Shooting
-              publicly reveals you.
-            </p>
-            <select value={target} onChange={(e) => setTarget(e.target.value)}>
-              <option value="">Choose a living target</option>
-              {room.players
-                .filter((p) => p.alive && p.id !== me.id)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+        {shotControl()}
+        {!!priv.analystTargets?.length && (
+          <div className="private notice">
+            <h3>Optional Analyst inspection · one use</h3>
+            <select
+              value={abilityTarget}
+              onChange={(e) => setAbilityTarget(e.target.value)}
+            >
+              <option value="">Choose a prior vote elimination</option>
+              {priv.analystTargets.map((id) => (
+                <option key={id} value={id}>
+                  {names([id])}
+                </option>
+              ))}
             </select>
             {btn(
-              "Fire my one bullet",
-              () => void run("shoot", { target }),
-              false,
-              !target,
+              "Inspect actual team",
+              () => void run("inspectElimination", { target: abilityTarget }),
+              true,
+              !priv.analystTargets.includes(abilityTarget),
             )}
           </div>
         )}
@@ -368,6 +450,37 @@ export function GameContent({
             ? "Only tied candidates are eligible. A second tie means no elimination."
             : "Choose another living player."}
         </p>
+        {!!priv.fixerTargets?.length && (
+          <div className="private notice">
+            <h3>Secret vote cancellation · one use</h3>
+            <p>
+              Choose before this round closes. This cancels only this round's
+              vote, including Mayor's full weight. The player is not notified.
+            </p>
+            <select
+              value={abilityTarget}
+              onChange={(e) => setAbilityTarget(e.target.value)}
+            >
+              <option value="">Choose a voter</option>
+              {priv.fixerTargets.map((id) => (
+                <option key={id} value={id}>
+                  {names([id])}
+                </option>
+              ))}
+            </select>
+            {btn(
+              "Spend my cancellation",
+              () => void run("cancelVote", { target: abilityTarget }),
+              true,
+              !priv.fixerTargets.includes(abilityTarget),
+            )}
+          </div>
+        )}
+        {priv.fixerTarget && (
+          <p className="private">
+            Your cancellation is committed for this round.
+          </p>
+        )}
         {playerList(true, candidates)}
         {btn(
           priv.vote?.confirmed
@@ -416,6 +529,25 @@ export function GameContent({
         {room.phase === "morning" ? `MORNING ${room.day}` : "PUBLIC VERDICT"}
       </div>
       <h2>{room.result}</h2>
+      {room.rulesVersion === 2 &&
+        room.phase === "morning" &&
+        room.day === 1 &&
+        priv.role === "Godfather" && (
+          <div className="private notice">
+            <h3>Your private Morning 1 teammate reveal</h3>
+            {priv.teammateRoles?.length ? (
+              priv.teammateRoles.map((t) => (
+                <p key={t.id}>
+                  {names([t.id])} · {t.role}
+                </p>
+              ))
+            ) : (
+              <p>No surviving non-Killer Mafia teammates to reveal.</p>
+            )}
+            <p>The original attacker pair remains unlabeled.</p>
+          </div>
+        )}
+      {room.phase === "morning" && shotControl()}
       <p>The next phase begins automatically.</p>
       {playerList()}
     </section>

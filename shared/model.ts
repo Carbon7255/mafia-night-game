@@ -1,4 +1,4 @@
-export const ROLES = [
+export const LEGACY_ROLES = [
   "Godfather",
   "Mafia",
   "Accountant",
@@ -11,6 +11,13 @@ export const ROLES = [
   "Judge",
   "Bodyguard",
   "Town",
+] as const;
+export const ROLES = [
+  ...LEGACY_ROLES,
+  "Killer",
+  "Silencer",
+  "Fixer",
+  "Analyst",
 ] as const;
 export type Role = (typeof ROLES)[number];
 export type Team = "Mafia" | "Town";
@@ -26,6 +33,7 @@ export type Phase =
 export type Mode = "plus" | "classic";
 export interface Settings {
   mode: Mode;
+  playingStyle: "in-person" | "online";
   size: number;
   custom: boolean;
   lineup: Role[];
@@ -39,6 +47,7 @@ export interface Settings {
 }
 export const defaults: Settings = {
   mode: "plus",
+  playingStyle: "in-person",
   size: 8,
   custom: false,
   lineup: [],
@@ -50,35 +59,74 @@ export const defaults: Settings = {
   results: 20,
   vests: 1,
 };
+export const legacyDescriptions: Record<(typeof LEGACY_ROLES)[number], string> =
+  {
+    Godfather:
+      "Mafia. Appears Town to Detective. Select an anonymous killer without seeing targets. After all regular Mafia die, attack directly on the next night. One daytime shot unlocks on Morning 3 after a regular Mafia death; firing reveals you.",
+    Mafia:
+      "Mafia. Know Godfather and regular Mafia. Submit a target independently. If Godfather dies, collectively choose one target; tied targets are randomly resolved.",
+    Accountant:
+      "Mafia. Know Godfather and regular Mafia. Conceal one of their visits from Spy each night. You cannot conceal yourself or Hitman.",
+    Hitman:
+      "Town. Appears Mafia to Detective. Submit a target for one bullet, consumed only if Godfather selects you. Lose attack power when Godfather dies or takes over.",
+    Detective:
+      "Town. Investigate a living player each night. Godfather appears Town; Hitman, Mafia and Accountant appear Mafia. Results are private.",
+    Doctor:
+      "Town. Protect a living player, including yourself, from the night attack. In Mafia Plus, you cannot repeat the previous night’s target. Does not block daytime shots.",
+    Spy: "Town. Observe a player’s submitted visit, even if their attack is not selected. Accountant can hide a teammate’s visit. Judge and Journalist visit nobody.",
+    Mayor:
+      "Town. Your anonymous daytime vote counts twice in both voting rounds. Your identity remains hidden.",
+    Journalist:
+      "Town. Once per game, activate at night with at least five alive. If you survive, receive three other survivors: one Mafia and two Town, shuffled. No report if composition is impossible.",
+    Judge:
+      "Town. Once per game, activate at night to cancel the following day’s final vote elimination. Consumed even if voting has no elimination. Does not block daytime shots.",
+    Bodyguard:
+      "Town. Protect one other player and yourself through the following discussion. Each blocked attack consumes one vest. May repeat targets; never sacrifices their life.",
+    Town: "Town. No night ability. Discuss, vote, and help eliminate every Mafia-aligned player.",
+  };
 export const descriptions: Record<Role, string> = {
+  ...legacyDescriptions,
   Godfather:
-    "Mafia. Appears Town to Detective. Select an anonymous killer without seeing targets. After all regular Mafia die, attack directly on the next night. One daytime shot unlocks on Morning 3 after a regular Mafia death; firing reveals you.",
-  Mafia:
-    "Mafia. Know Godfather and regular Mafia. Submit a target independently. If Godfather dies, collectively choose one target; tied targets are randomly resolved.",
+    "Mafia, appearing Town to Detective. Night 1: attack directly, excluding the unlabeled Killer/Hitman pair. Morning 1 reveals surviving non-Killer teammates. From Night 2 choose an unlabeled attacker; take over if Killer dies. Killer's death unlocks one secret daytime shot. You cannot directly attack Hitman. Victory is checked at normal night/vote resolution, not immediately on a shot.",
+  Killer:
+    "Mafia. Know Mafia teammates and roles. Submit a night target; from Night 2 attack only if selected, or attack when Godfather is dead. Can kill Hitman. Privately receive completed voting-round choices without vote weights.",
   Accountant:
-    "Mafia. Know Godfather and regular Mafia. Conceal one of their visits from Spy each night. You cannot conceal yourself or Hitman.",
+    "Mafia. Know Mafia teammates and roles. Hide a living Godfather or Killer's visit from Spy. Spy can still see your own concealment visit.",
+  Silencer:
+    "Mafia. Once per game, target a living Town player at night to silence them for the entire following discussion. They can still vote. Know Mafia teammates and roles.",
+  Fixer:
+    "Mafia. Once per game during voting, secretly cancel one living player's vote, including both Mayor units. Current round only; the ability stays spent in a runoff. Know Mafia teammates and roles.",
   Hitman:
-    "Town. Appears Mafia to Detective. Submit a target for one bullet, consumed only if Godfather selects you. Lose attack power when Godfather dies or takes over.",
-  Detective:
-    "Town. Investigate a living player each night. Godfather appears Town; Hitman, Mafia and Accountant appear Mafia. Results are private.",
-  Doctor:
-    "Town. Protect a living player, including yourself, from the night attack. In Mafia Plus, you cannot repeat the previous night’s target. Does not block daytime shots.",
-  Spy: "Town. Observe a player’s submitted visit, even if their attack is not selected. Accountant can hide a teammate’s visit. Judge and Journalist visit nobody.",
-  Mayor:
-    "Town. Your anonymous daytime vote counts twice in both voting rounds. Your identity remains hidden.",
+    "Town, appearing Mafia to Detective and Town to Analyst. One bullet, fired only when Godfather selects you from Night 2. Only Killer's night attack or daytime voting can kill you. Lose attacker eligibility if Godfather or Killer dies.",
   Journalist:
-    "Town. Once per game, activate at night with at least five alive. If you survive, receive three other survivors: one Mafia and two Town, shuffled. No report if composition is impossible.",
-  Judge:
-    "Town. Once per game, activate at night to cancel the following day’s final vote elimination. Consumed even if voting has no elimination. Does not block daytime shots.",
+    "Town. Automatically receive one private Morning 1 report if you survive: three shuffled names containing Godfather and two other living Town players. No manual activation or later reports.",
+  Analyst:
+    "Town. Once per game during a later discussion, optionally inspect any player eliminated by daytime voting. Learn actual Mafia/Town alignment, never their exact role. Night and shot deaths are ineligible.",
   Bodyguard:
-    "Town. Protect one other player and yourself through the following discussion. Each blocked attack consumes one vest. May repeat targets; never sacrifices their life.",
-  Town: "Town. No night ability. Discuss, vote, and help eliminate every Mafia-aligned player.",
+    "Town. One personal vest absorbs an attack against you on Night 1, then is permanently lost. With an intact vest, from Night 2 protect one other player against the following daytime bullet. You do not protect others from night attacks.",
+  Doctor:
+    "Town. Protect one living player, including yourself, from the night attack. Never repeat consecutive targets. Cannot stop the daytime bullet or restore a vest.",
 };
+export function modeRoles(mode: Mode, version = 2): readonly Role[] {
+  return mode === "classic"
+    ? ["Godfather", "Mafia", "Detective", "Doctor", "Town"]
+    : version === 1
+      ? LEGACY_ROLES
+      : ROLES.filter((r) => r !== "Mafia");
+}
 export const team = (r: Role): Team =>
-  ["Godfather", "Mafia", "Accountant"].includes(r) ? "Mafia" : "Town";
+  ["Godfather", "Mafia", "Killer", "Accountant", "Silencer", "Fixer"].includes(
+    r,
+  )
+    ? "Mafia"
+    : "Town";
 export const investigation = (r: Role): Team =>
-  ["Mafia", "Accountant", "Hitman"].includes(r) ? "Mafia" : "Town";
-export function recommended(n: number, mode: Mode = "plus"): Role[] {
+  r === "Hitman" ? "Mafia" : r === "Godfather" ? "Town" : team(r);
+export function recommended(
+  n: number,
+  mode: Mode = "plus",
+  version = 2,
+): Role[] {
   if (n < 8 || n > 16 || !Number.isInteger(n))
     throw Error("Choose 8–16 players.");
   if (mode === "classic") {
@@ -89,6 +137,28 @@ export function recommended(n: number, mode: Mode = "plus"): Role[] {
       "Detective",
       "Doctor",
       ...Array(n - mafia - 2).fill("Town"),
+    ];
+  }
+  if (version === 2) {
+    const bad: Role[] = ["Godfather", "Killer"];
+    if (n >= 10) bad.push("Accountant");
+    if (n >= 12) bad.push("Silencer");
+    if (n >= 15) bad.push("Fixer");
+    const good: Role[] = [
+      "Hitman",
+      "Detective",
+      "Doctor",
+      "Spy",
+      "Mayor",
+      "Journalist",
+    ];
+    if (n >= 9) good.push("Judge");
+    if (n >= 12) good.push("Bodyguard");
+    if (n === 11 || n >= 13) good.push("Analyst");
+    return [
+      ...bad,
+      ...good,
+      ...Array(n - bad.length - good.length).fill("Town"),
     ];
   }
   const specials: Role[] = [
@@ -112,9 +182,11 @@ export function recommended(n: number, mode: Mode = "plus"): Role[] {
     ...Array(n - bad.length - specials.length).fill("Town"),
   ];
 }
-export function validateSettings(s: Settings): string[] {
+export function validateSettings(s: Settings, version = 2): string[] {
   const e: string[] = [];
   if (!["plus", "classic"].includes(s.mode)) e.push("Invalid mode.");
+  if (!["in-person", "online"].includes(s.playingStyle))
+    e.push("Choose In Person or Online.");
   if (!Number.isInteger(s.size) || s.size < 8 || s.size > 16)
     e.push("Choose 8–16 players.");
   for (const k of [
@@ -131,14 +203,32 @@ export function validateSettings(s: Settings): string[] {
     e.push("Maximum discussion must be at least the minimum.");
   if (!Number.isInteger(s.vests) || s.vests < 1 || s.vests > 10)
     e.push("Choose 1–10 vests.");
+  if (s.mode === "plus" && version === 2 && s.vests !== 1)
+    e.push("Mafia Plus Bodyguard has exactly one personal vest.");
   const roles = s.custom
     ? s.lineup
     : recommended(
         Number.isInteger(s.size) && s.size >= 8 && s.size <= 16 ? s.size : 8,
         s.mode,
+        version,
       );
   if (roles.length !== s.size) e.push("Role counts must equal room size.");
   if (roles.some((r) => !ROLES.includes(r))) e.push("Unknown role.");
+  if (roles.some((r) => !modeRoles(s.mode, version).includes(r)))
+    e.push("A role is not available in this mode/rules version.");
+  if (
+    s.mode === "plus" &&
+    version === 2 &&
+    roles.filter((r) => r === "Killer").length !== 1
+  )
+    e.push("Mafia Plus requires exactly one Killer.");
+  if (
+    s.mode === "plus" &&
+    version === 2 &&
+    roles.includes("Journalist") &&
+    !roles.includes("Godfather")
+  )
+    e.push("Journalist's Morning 1 report requires Godfather.");
   for (const r of ROLES.filter((r) => !["Mafia", "Town"].includes(r)))
     if (roles.filter((x) => x === r).length > 1)
       e.push(`Only one ${r} is supported.`);
@@ -157,9 +247,12 @@ export function validateSettings(s: Settings): string[] {
   if (
     s.mode === "plus" &&
     roles.includes("Hitman") &&
-    (!roles.includes("Godfather") || !roles.includes("Mafia"))
+    (!roles.includes("Godfather") ||
+      !roles.includes(version === 2 ? "Killer" : "Mafia"))
   )
-    e.push("Hitman needs Godfather and regular Mafia.");
+    e.push(
+      `Hitman needs Godfather and ${version === 2 ? "Killer" : "regular Mafia"}.`,
+    );
   return e;
 }
 export interface Player {
@@ -191,6 +284,15 @@ export interface Emergency {
   created: number;
 }
 export interface Game {
+  // Missing on persisted games using the previous Plus rules. Never relabel
+  // an assigned legacy role or reinterpret an in-flight action during recovery.
+  rulesVersion?: 2;
+  attackerPair?: string[];
+  godfatherKnown?: string[];
+  silenced?: string | null;
+  fixerTarget?: string | null;
+  deaths?: { id: string; day: number; cause: "night" | "shot" | "vote" }[];
+  voteIntel?: Record<string, VoteRound[]>;
   code: string;
   host: string;
   settings: Settings;
@@ -215,6 +317,11 @@ export interface Game {
   emergency: Emergency | null;
   result: string;
   created: number;
+}
+export interface VoteRound {
+  day: number;
+  round: number;
+  votes: { voter: string; target: string }[];
 }
 export type Random = (n: number) => number;
 export function shuffle<T>(xs: T[], rand: Random): T[] {
@@ -255,6 +362,13 @@ export function newGame(
   const errors = validateSettings(settings);
   if (errors.length) throw Error(errors.join(" "));
   return {
+    rulesVersion: 2,
+    attackerPair: [],
+    godfatherKnown: [],
+    silenced: null,
+    fixerTarget: null,
+    deaths: [],
+    voteIntel: {},
     code,
     host: host.id,
     settings,

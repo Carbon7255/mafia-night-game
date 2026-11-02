@@ -1,6 +1,76 @@
 # Rule decisions
 
-These are implementation assumptions, not user-approved balance changes. The full original specification is retained in REQUIREMENTS.md. The later Classic request overrides the original fallback Classic description.
+## Approved Plus v2 — current for new games
+
+The approved source is [PLUS_RULES_V2.md](PLUS_RULES_V2.md). This section overrides
+conflicting older Plus assumptions below; Classic stays independent.
+
+- Only new Plus games use `Killer`, `Silencer`, `Fixer`, `Analyst` and the new
+  lineups. Exactly one Killer is required; Classic retains repeatable `Mafia`.
+  `rulesVersion: 2` pins the new behavior. Assigned legacy seats/actions are never
+  relabeled on reconnect. Legacy lineups/descriptions/resolution stay available
+  through the frozen legacy engine, sharing existing phase and recovery systems.
+- Night 1 is Godfather's direct attack, with the unlabeled pair excluded. Killer
+  and Hitman have no attack choice then. Other eligible roles act simultaneously.
+  Custom Plus without Godfather uses Killer fallback; Hitman requires both core
+  Mafia roles, and Journalist requires Godfather for the guaranteed report.
+- Godfather receives surviving non-Killer Mafia roles on Morning 1; that earned
+  knowledge persists. Never add explicit Killer/Hitman identity notifications.
+  The owner confirmed that the existing all-role game-over reveal remains.
+- Killer death unlocks the one secret daytime bullet; subsequent morning or
+  discussion allows firing. Self/Hitman are excluded. No immediate bullet victory
+  check is added: normal night/final-vote checks remain. Public logs omit shooter.
+- **Confirmed by owner:** Analyst may optionally inspect any prior actual vote
+  elimination in any later discussion while alive. One use; only actual team is
+  reported. Night/shot deaths and Judge-canceled vote-outs are excluded.
+- **Confirmed by owner:** Fixer cancellation applies only to the selected voting
+  round. A runoff clears the effect without refund. It is an irrevocable explicit
+  command before the round closes, and never removes the target's voting duty.
+- Silencer is a once-only night target on Town, effective for the next full
+  discussion. Like other simultaneous night effects, it can apply if Silencer
+  dies that night. Silence resets for subsequent discussions and never affects
+  voting. Online source grants deny microphone while permitting camera. In
+  Person shows an instruction; the app cannot physically mute people.
+- Bodyguard has one personal vest, automatically blocking an attack on self only
+  on Night 1. If intact, Night 2 onward may protect another from the following
+  daytime shot. It does not block others' night attacks or personal later-night
+  attacks. Any vest block destroys the vest, ahead of Doctor overlap. A dead
+  Bodyguard cannot supply protection.
+- Journalist has no action; Morning 1 reports Godfather plus two other surviving
+  true Town once, if Journalist survives. There is no substitute Mafia candidate.
+- Killer gets completed-round voter/target records earned while alive, including
+  the round eliminating Killer. Dead Killer retains earned records but gains no
+  future ability information. Canceled votes stay recorded as submitted, with no
+  weights/cancellation flags. New Plus omits public aggregate totals to avoid
+  exposing a hidden cancellation; Classic/legacy retain existing totals.
+- No bonus investigation, automatic random target/vote, forced extra round, paid
+  service, or change to owner/room/recovery authentication has been introduced.
+
+## Owner and playing-style requirements (supersede earlier host-transfer and calling notes)
+
+- One permanent Firebase account, designated in protected `config/owner`, alone
+  creates/starts/administers games. Anonymous guests cannot administer. Recovery
+  of a player seat does not grant owner rights; owner-seat transfers to guests
+  are prohibited. The owner can participate normally.
+- The owner selects immutable `playingStyle` at creation: `in-person` or `online`.
+  Existing rooms without the field behave as In Person. Game rules are shared.
+- Online uses optional LiveKit Cloud Build ($0, no card, hard caps) calls only in
+  the lobby/discussion, with listener-first server tokens and server-side grants.
+  No paid scheduler or service is introduced. In Person never initializes media.
+- Calls also pause during morning/results/game over; these display phases do not
+  grant publishing. Dead players are receive-only during discussion.
+- A media control-service outage that prevents acknowledged revocation temporarily
+  fails a phase transition closed; ordinary client/device errors do not prevent
+  gameplay. See OWNER_AND_VIDEO.md for the explicit privacy/availability tradeoff.
+- Owner and video infrastructure require configuration and deployed verification;
+  no billing or live infrastructure changes are part of the local implementation.
+
+## Historical v1 decisions (Plus conflicts superseded above)
+
+The original specification remains in REQUIREMENTS.md. The following records
+explain persisted v1 behavior and the independent Classic rules; they are not
+current Plus v2 rules. Owner/account rules above also supersede host-seat transfer
+privileges described in this historical record.
 
 - Classic has exactly Godfather, regular Mafia, Detective, Doctor and Civilian. Internally Civilian is the `Town` role key. Recommended Classic Mafia count is floor(players/4), including one Godfather; one Detective, one Doctor, and remaining Civilians. Host can configure the five-role lineup independently.
 - Classic highest night vote wins. Godfather breaks a tied highest total only when alive and personally voting for a tied target. If their target is not tied or they did not vote, randomize among tied highest targets, as when Godfather is dead. No missing-action fallback.

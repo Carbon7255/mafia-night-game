@@ -28,6 +28,7 @@ beforeAll(async () => {
     });
     await setDoc(doc(db, "gamesV2", "ABC234"), { secret: true });
     await setDoc(doc(db, "usersV2", "alice"), { active: "ABC234" });
+    await setDoc(doc(db, "config", "owner"), { uid: "alice" });
   });
 });
 afterAll(async () => {
@@ -58,8 +59,19 @@ it("clients cannot write room, roles, membership, profile indexes or legacy stat
     "roomsV2/ABC234/members/alice",
     "usersV2/alice",
     "rooms/ABC234",
+    "config/owner",
+    "mediaLocks/ABC234",
   ])
     await assertFails(setDoc(doc(db, path), { role: "Town" }));
+});
+it("owner configuration is private and even the owner cannot change it from a browser", async () => {
+  const owner = env.authenticatedContext("alice").firestore();
+  const guest = env.authenticatedContext("bob").firestore();
+  await assertSucceeds(getDoc(doc(owner, "config", "owner")));
+  await assertFails(getDoc(doc(guest, "config", "owner")));
+  await assertFails(setDoc(doc(owner, "config", "owner"), { uid: "bob" }));
+  await assertFails(setDoc(doc(guest, "config", "owner"), { uid: "bob" }));
+  await assertFails(getDoc(doc(owner, "mediaLocks", "ABC234")));
 });
 it("unauthenticated users cannot read rooms or indexes", async () => {
   const db = env.unauthenticatedContext().firestore();

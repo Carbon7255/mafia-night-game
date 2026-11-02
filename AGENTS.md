@@ -1,6 +1,23 @@
 # Development conventions
 
-- This is a fresh implementation. Never restore legacy browser-authoritative game services.
+- Exactly one permanent Firebase account is designated by `config/owner` for
+  room administration. Guests never gain administration through recovery.
+- Both playing styles use the same game engine. In Person must never initialize
+  LiveKit or request devices. Online uses only LiveKit Cloud's free, hard-capped
+  Build plan without a payment method. Never activate billing/paid overages.
+- Media tokens start receive-only. Serialize online grants with gameplay and
+  acknowledge revocation before committing private-phase/life/controller changes.
+
+- Update the existing app incrementally. Do not rebuild its architecture or restore
+  browser-authoritative services. New Plus games use rulesVersion 2; preserve
+  unversioned assigned matches through shared/legacy-engine.ts, without relabeling
+  seats or resetting actions/timers. Classic keeps its independent Mafia role.
+- Current Plus rules are in docs/PLUS_RULES_V2.md and docs/GAME_RULES.md. Analyst:
+  one optional inspection in any later discussion of any prior vote elimination.
+  Fixer: current round only, no refund on runoff. Game-over role reveal is retained.
+- Plus vote intelligence is private to Killer and contains no weights/cancellation
+  flags. Never publish voter breakdowns or explicit Killer identity to Godfather
+  during play. Enforce Silencer microphone denial on the media server.
 - `src/app`: React client. `shared`: typed game rules. `server`: trusted transactional service and private Firebase initialization. `api/game.ts`: Vercel HTTP endpoint. No Firebase Cloud Functions or paid scheduler.
 - Deployment constraint: Vercel Hobby + Firebase Spark only. Never enable billing, paid features or overages. The user explicitly declined plan upgrades.
 - `gamesV2` is server-only; publish only allowlisted room/private projections. Never spread a Player/Game into publicly readable documents. Browser imports never authorize writes.

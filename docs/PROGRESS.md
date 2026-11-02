@@ -1,5 +1,67 @@
 # Deployment and verification status
 
+## Approved Mafia Plus v2 — implemented locally, November 2, 2026
+
+| Phase | Files/systems | Result |
+| --- | --- | --- |
+| 1. Audit | model/engine, Classic, API, private/public projections, media, UI and docs | Reused existing Vercel/Firestore architecture; no Cloud Functions or rebuild |
+| 2. Configuration | shared/model.ts, CreateSetup.tsx, Home.tsx | Exact 8–16 lineups, one Killer, 15 Plus roles, one Bodyguard vest; 10 configuration checks initially passed |
+| 3. Core | shared/engine.ts, shared/legacy-engine.ts | Direct Night 1, unlabeled named attackers from Night 2, private surviving teammate reveal, automatic Journalist report; first 67 engine checks passed |
+| 4. Supporting abilities | engine, server/game.ts, server/media.ts | Approved Analyst/Fixer/Silencer, secret bullet, new Bodyguard, private intelligence; complete unit/policy suite passes |
+| 5. UI/privacy | App, GameContent, OnlineCall, role/setup screens | Private role-specific controls and history, morning reveal, camera-only silenced participants; production build passes |
+| 6. Verification | tests/plus.test.ts, engine, media, integration tests | 112 unit/policy + 22 demo emulator tests pass; 134 total, including real 16-player scenarios in both styles |
+| 7. Documentation | GAME_RULES, PLUS_RULES_V2, ROLES, GAME_STATE, DECISIONS, ARCHITECTURE, RECONNECTION, README, AGENTS | Approved changes, migration behavior, confirmations and limits recorded |
+
+Owner confirmations: Analyst can inspect any prior actual vote elimination in
+any later discussion while alive; Fixer affects the current round only and stays
+spent after runoff; existing all-role game-over reveal remains. No outstanding
+rule-approval questions. Normal night/final-vote victory checks remain, without
+a new immediate daytime-shot check or forced extra rounds.
+
+New matches persist rulesVersion 2. Unversioned assigned Plus matches retain
+their original engine behavior, roles, actions and deadlines. Classic keeps its
+Regular Mafia role and independent collective kill/tie mechanics. There are no
+changes to room codes, identity, recovery, owner authorization or paid services.
+
+Verification used a clean dependency copy outside OneDrive, containing the same
+source. The TypeScript/Vite production build passes with existing bundle-size
+advisories. Tests use only demo-mafia-night emulators and mocked LiveKit controls;
+no production accounts, secrets, billing settings or deployments were changed.
+Live-device audio/video still needs the previously documented service setup and
+deployed validation. The sections below record earlier implementation/deployment.
+
+## Owner and playing styles — implemented locally, November 2, 2026
+
+- One designated permanent Firebase owner account controls creation/start and
+  administration. Anonymous players join by private codes/invitation links.
+  Recovery of guest seats cannot transfer owner privileges.
+- Immutable In-Person/Online selection works for both game modes. In Person
+  does not load or initialize calling. Online has optional microphone/camera,
+  audio-only listening, mobile tiles, and receive-only eliminated players.
+- Server-generated receive-only LiveKit tokens, authenticated publishing grants,
+  explicit cached-token revocation, generation/controller isolation, and a
+  Firestore lease coordinate calls with phase/death/recovery transitions.
+  A transaction-time deadline guard closes the preflight/commit timing race.
+- Client device/call/bundle errors stay local to the call UI. A media-control
+  outage that cannot acknowledge revocation temporarily fails a private-phase
+  transition closed; this explicit privacy safeguard is documented.
+- Fresh isolated verification outside the OneDrive-backed dependency folder:
+  68 unit/policy tests pass; 20 demo Auth/Firestore emulator tests pass; production
+  TypeScript/Vite build passes; production dependency audit reports zero known
+  vulnerabilities. The build retains large-chunk size advisories. Tests cover
+  guest admin denial, permanent owner auth, immutable style, guest recovery,
+  owner-seat takeover denial, real rule checks, signed media grants, stale-phase
+  token denial, revocation-before-commit, failure rollback, and grant/phase races.
+- Setup is documented in OWNER_AND_VIDEO.md. Owner designation, Email/Password
+  sign-in, the server's Firebase Auth Viewer role, LiveKit free Build keys, and
+  coordinated rules/app deployment still require production configuration.
+  Real-device video/audio and deployed owner access have not been live verified.
+- No live services, accounts, billing settings, or deployments were changed.
+  Only Vercel Hobby + Firebase Spark + no-card LiveKit Build ($0, hard caps) are
+  supported. No paid plans, overages, billing activation, or trial upgrades.
+
+The sections below record the **earlier deployment**, before these local changes.
+
 ## Live
 
 Play at https://mafia-night-game.vercel.app.

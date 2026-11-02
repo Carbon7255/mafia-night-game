@@ -2,14 +2,20 @@ import type { ReactNode } from "react";
 import {
   defaults,
   recommended,
-  ROLES,
   team,
   validateSettings,
+  modeRoles,
   type Settings,
   type Role,
 } from "../../shared/model";
-const label = (r: Role, _mode: string) =>
-  r === "Town" ? "Civilian" : r === "Mafia" ? "Regular Mafia" : r;
+const label = (r: Role, mode: string) =>
+  r === "Town"
+    ? mode === "classic"
+      ? "Civilian"
+      : "Ordinary Town"
+    : r === "Mafia"
+      ? "Regular Mafia"
+      : r;
 interface Props {
   step: number;
   name: string;
@@ -72,6 +78,27 @@ export function CreateSetup({
               </select>
             </label>
             <label>
+              Playing style
+              <select
+                value={settings.playingStyle}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    playingStyle: e.target.value as Settings["playingStyle"],
+                  })
+                }
+              >
+                <option value="in-person">In Person</option>
+                <option value="online">Online · audio & video</option>
+              </select>
+            </label>
+            <p className="muted">
+              {settings.playingStyle === "online"
+                ? "Talk in the lobby and daytime discussion. Audio-only is welcome. The call pauses for private phases."
+                : "Play together using your own devices. No camera or microphone access."}{" "}
+              This choice stays fixed for the game.
+            </p>
+            <label>
               Players
               <select
                 value={settings.size}
@@ -81,7 +108,7 @@ export function CreateSetup({
                     ...settings,
                     size,
                     lineup: recommended(size, settings.mode),
-                    vests: size >= 12 ? 2 : 1,
+                    vests: 1,
                   });
                 }}
               >
@@ -116,17 +143,7 @@ export function CreateSetup({
               )}
             </div>
             <div className="role-counts">
-              {ROLES.filter(
-                (r) =>
-                  settings.mode === "plus" ||
-                  [
-                    "Godfather",
-                    "Mafia",
-                    "Detective",
-                    "Doctor",
-                    "Town",
-                  ].includes(r),
-              ).map((r) => (
+              {modeRoles(settings.mode).map((r) => (
                 <label key={r}>
                   <span>
                     {label(r, settings.mode)}
@@ -212,19 +229,10 @@ export function CreateSetup({
                 </label>
               ))}
             </div>
-            {settings.mode === "plus" && settings.custom && (
-              <label>
-                Bodyguard vests
-                <input
-                  type="number"
-                  min="1"
-                  max="10"
-                  value={settings.vests}
-                  onChange={(e) =>
-                    setSettings({ ...settings, vests: Number(e.target.value) })
-                  }
-                />
-              </label>
+            {settings.mode === "plus" && (
+              <p className="muted">
+                Bodyguard has one personal vest. It cannot be replenished.
+              </p>
             )}
             <p className="muted">
               Night confirmation countdown: 5 seconds. Voting waits for every

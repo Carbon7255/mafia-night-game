@@ -8,8 +8,21 @@ Role reveal waits for everyone to acknowledge, or 20 seconds. Role assignment ha
 
 Night actions can be changed until the original deadline. Editing a confirmed action cancels its confirmation and the five-second countdown. Reconfirmation may start a new countdown, bounded by the original deadline. At expiry, submitted unconfirmed actions still execute; missing actions do nothing. No automatic targets.
 
-Morning and vote result screens expire at configured deadlines. Discussion ends at the maximum or unanimous living-player agreement after the minimum. A daytime shot can end the game immediately.
+Morning and vote result screens expire at configured deadlines. Discussion ends
+at the maximum or unanimous living-player agreement after the minimum. New Plus
+permits the unlocked secret bullet in morning/discussion and defers victory to
+normal night/final-vote resolution; it does not end the game inside the shot.
 
 Voting closes only when every living player confirms, or the protected emergency workflow marks disconnected votes unavailable. An expired voting target timer does not advance the phase. One highest-total tie enters a fresh voting phase with tied candidates only. A second tie produces no elimination. Self-votes are prohibited in both rounds.
 
-Victory is checked after every attack/elimination resolution. Game over publishes roles for all seats.
+Victory is checked at night/final-vote resolution. Game over publishes every
+role, as explicitly confirmed by the owner. Legacy Plus keeps its former immediate
+shot check. Classic mechanics remain independent.
+
+New Plus Night 1 has only the direct Godfather attack; Killer/Hitman have no attack
+selection. Morning 1 delivers the automatic Journalist report and surviving
+non-Killer Mafia reveal. From Night 2 attacker choices are shuffled name options.
+Silencer acts at night for the next entire discussion. Fixer acts only in Voting
+and its effect clears on runoff without refund. Analyst acts only in a later
+discussion on a prior vote elimination. These commands use the existing version,
+transaction, receipt, and living-player checks.

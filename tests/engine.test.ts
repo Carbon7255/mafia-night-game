@@ -36,6 +36,8 @@ function fixture(
     { ...defaults, size: 12, lineup: recommended(12) },
     1000,
   );
+  // Retain explicit regression coverage for persisted, unversioned Plus games.
+  delete g.rulesVersion;
   g.players = roles.map((r, i) => ({
     ...newPlayer(String(i), "u" + i, "P" + i, 1000),
     role: r,

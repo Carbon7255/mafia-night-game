@@ -1,4 +1,16 @@
-import { beforeAll, afterAll, it, expect } from "vitest";
+import { beforeAll, afterAll, it, expect, vi } from "vitest";
+const media = vi.hoisted(() => ({
+  close: vi.fn(async (_g: any) => {}),
+  token: vi.fn(async (_g: any, _p: any) => ({ token: "test-only" })),
+  grant: vi.fn(async (_g: any, _p: any): Promise<any> => ({})),
+}));
+vi.mock("../server/media", async (original) => ({
+  ...(await original<typeof import("../server/media")>()),
+  closeMedia: media.close,
+  issueMediaToken: media.token,
+  grantMedia: media.grant,
+}));
+import { executeCommand } from "../server/game";
 import { defaults, recommended, type Game } from "../shared/model";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -16,6 +28,23 @@ async function client(): Promise<Client> {
   );
   const j = await r.json();
   return { uid: j.localId, token: j.idToken };
+}
+async function ownerClient(): Promise<Client> {
+  const r = await fetch(
+    "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: `owner-${crypto.randomUUID()}@example.test`,
+        password: crypto.randomUUID(),
+        returnSecureToken: true,
+      }),
+    },
+  );
+  const user = await r.json();
+  await db.doc("config/owner").set({ uid: user.localId });
+  return { uid: user.localId, token: user.idToken };
 }
 async function call(
   c: Client,
@@ -45,8 +74,402 @@ beforeAll(() => {
   db = getFirestore(admin);
 });
 afterAll(async () => deleteApp(admin));
-it("eight real authenticated clients join, persist votes/actions, reject replay and recover the host seat", async () => {
-  const clients = await Promise.all(Array.from({ length: 8 }, () => client()));
+it("only the configured permanent owner can administer; display names, flags and codes never authorize", async () => {
+  const owner = await ownerClient(),
+    guest = await client();
+  expect((await call(owner, "session")).isOwner).toBe(true);
+  expect((await call(guest, "session")).isOwner).toBe(false);
+  await expect(
+    call(guest, "create", {
+      name: "Owner",
+      isOwner: true,
+      uid: owner.uid,
+      settings: defaults,
+    }),
+  ).rejects.toThrow("owner");
+  const created = await call(owner, "create", {
+    name: "Owner",
+    settings: defaults,
+  });
+  await call(guest, "join", { code: created.code, name: "Guest" });
+  for (const op of ["start", "approveRecovery", "emergency"])
+    await expect(
+      call(guest, op, {
+        code: created.code,
+        version: 0,
+        uid: owner.uid,
+        isOwner: true,
+      }),
+    ).rejects.toThrow("owner");
+  await expect(
+    call(guest, "settings", {
+      code: created.code,
+      version: 0,
+      settings: { playingStyle: "online" },
+    }),
+  ).rejects.toThrow("Unknown command");
+  expect((await state(created.code)).settings.playingStyle).toBe("in-person");
+  await expect(
+    call(guest, "mediaToken", { code: created.code, version: 0 }),
+  ).rejects.toThrow("In-Person");
+  const requester = await client();
+  const pending = await call(requester, "recoveryRequest", {
+    code: created.code,
+  });
+  await expect(
+    call(owner, "approveRecovery", {
+      code: created.code,
+      seat: created.seat,
+      recoveryRequest: pending.recoveryRequest,
+    }),
+  ).rejects.toThrow("cannot transfer");
+  await expect(
+    call(requester, "recover", {
+      code: created.code,
+      credential: created.recovery,
+    }),
+  ).rejects.toThrow("owner");
+});
+it.each(["plus", "classic"] as const)(
+  "%s online rooms work without video credentials and never allow private-phase token access",
+  async (mode) => {
+    const owner = await ownerClient(),
+      guest = await client();
+    const created = await call(owner, "create", {
+      name: "Owner",
+      settings: { ...defaults, mode, playingStyle: "online" },
+    });
+    await call(guest, "join", { code: created.code, name: "Guest" });
+    await expect(
+      call(guest, "mediaToken", { code: created.code, version: 0 }),
+    ).rejects.toThrow("not configured");
+    await call(guest, "rename", { code: created.code, name: "Still playing" });
+    const g = await state(created.code);
+    expect(g.settings.mode).toBe(mode);
+    expect(g.settings.playingStyle).toBe("online");
+    expect(g.players.find((p) => p.uid === guest.uid)?.name).toBe(
+      "Still playing",
+    );
+    await db
+      .doc(`gamesV2/${created.code}`)
+      .update({ phase: "night", version: 1, deadline: Date.now() + 90000 });
+    await expect(
+      call(guest, "mediaToken", { code: created.code, version: 1 }),
+    ).rejects.toThrow("paused");
+    await expect(
+      call(guest, "mediaReady", { code: created.code, version: 1 }),
+    ).rejects.toThrow("paused");
+  },
+);
+it.each(["in-person", "online"] as const)(
+  "%s: sixteen-player approved Plus actions, private projections, one-use recovery and Analyst inspection",
+  async (playingStyle) => {
+    const clients = [
+      await ownerClient(),
+      ...(await Promise.all(Array.from({ length: 15 }, () => client()))),
+    ];
+    const host = clients[0];
+    const made = await call(host, "create", {
+      name: "Owner",
+      settings: { ...defaults, size: 16, playingStyle, minDiscussion: 1 },
+    });
+    const code = made.code;
+    const credentials = new Map<string, string>([[host.uid, made.recovery]]);
+    for (let i = 1; i < clients.length; i++) {
+      const joined = await call(clients[i], "join", {
+        code,
+        name: `Guest${i}`,
+      });
+      credentials.set(clients[i].uid, joined.recovery);
+    }
+    let g = await state(code);
+    await call(host, "start", { code, version: g.version });
+    g = await state(code);
+    for (const user of clients)
+      await call(user, "ready", { code, version: g.version });
+    g = await state(code);
+    const person = (r: string) => g.players.find((p) => p.role === r)!;
+    const controller = (uid: string) => clients.find((c) => c.uid === uid)!;
+    const roleCall = (r: string, op: string, data: any = {}) =>
+      call(controller(person(r).uid), op, {
+        code,
+        version: g.version,
+        ...data,
+      });
+    async function expire() {
+      await db.doc(`gamesV2/${code}`).update({ deadline: Date.now() - 1 });
+      await call(host, "heartbeat", { code });
+      g = await state(code);
+    }
+    async function readPrivate(user: Client, uid = user.uid) {
+      return fetch(
+        `http://127.0.0.1:8085/v1/projects/${project}/databases/(default)/documents/roomsV2/${code}/private/${uid}`,
+        { headers: { Authorization: `Bearer ${user.token}` } },
+      );
+    }
+    const gf = person("Godfather"),
+      killer = person("Killer"),
+      hitman = person("Hitman"),
+      mayor = person("Mayor"),
+      doctor = person("Doctor");
+    await expect(
+      roleCall("Killer", "night", {
+        action: { target: mayor.id, active: false, confirmed: true },
+      }),
+    ).rejects.toThrow("No available");
+    await expect(
+      roleCall("Godfather", "night", {
+        action: { target: hitman.id, active: false, confirmed: true },
+      }),
+    ).rejects.toThrow("Invalid target");
+    for (const [role, target] of [
+      ["Godfather", doctor.id],
+      ["Accountant", gf.id],
+      ["Spy", person("Accountant").id],
+      ["Detective", hitman.id],
+      ["Silencer", mayor.id],
+    ])
+      await roleCall(role, "night", {
+        action: { target, active: false, confirmed: true },
+      });
+    await expire();
+    expect(g.phase).toBe("morning");
+    expect(person("Doctor").alive).toBe(false);
+    expect(g.reports[person("Journalist").id]).toHaveLength(1);
+    const gfDoc = await (await readPrivate(controller(gf.uid))).json();
+    expect(JSON.stringify(gfDoc)).not.toContain('"Killer"');
+    expect((await readPrivate(controller(gf.uid), killer.uid)).status).toBe(
+      403,
+    );
+    expect(
+      (await readPrivate(controller(hitman.uid), person("Accountant").uid))
+        .status,
+    ).toBe(403);
+    expect(
+      (await readPrivate(controller(mayor.uid), person("Journalist").uid))
+        .status,
+    ).toBe(403);
+    await expire();
+    expect(g.phase).toBe("discussion");
+    const mayorDoc = await (await readPrivate(controller(mayor.uid))).json();
+    expect(mayorDoc.fields.silenced.booleanValue).toBe(true);
+    await expect(
+      roleCall("Fixer", "cancelVote", { target: mayor.id }),
+    ).rejects.toThrow("unavailable");
+    await db.doc(`gamesV2/${code}`).update({ started: Date.now() - 2000 });
+    for (const p of g.players.filter((p) => p.alive))
+      await call(controller(p.uid), "skip", {
+        code,
+        version: g.version,
+        yes: true,
+      });
+    g = await state(code);
+    expect(g.phase).toBe("voting");
+    const cancelId = crypto.randomUUID();
+    await call(
+      controller(person("Fixer").uid),
+      "cancelVote",
+      { code, version: g.version, target: mayor.id },
+      cancelId,
+    );
+    await call(
+      controller(person("Fixer").uid),
+      "cancelVote",
+      { code, version: g.version, target: mayor.id },
+      cancelId,
+    );
+    await expect(
+      roleCall("Detective", "cancelVote", { target: mayor.id }),
+    ).rejects.toThrow("unavailable");
+    for (const p of g.players.filter((p) => p.alive))
+      await call(controller(p.uid), "vote", {
+        code,
+        version: g.version,
+        action: {
+          target: p.id === hitman.id ? gf.id : hitman.id,
+          active: false,
+          confirmed: true,
+        },
+      });
+    g = await state(code);
+    expect(g.phase).toBe("results");
+    expect(person("Hitman").alive).toBe(false);
+    expect(g.voteIntel?.[killer.id][0].votes).toHaveLength(15);
+    expect(g.voteIntel?.[killer.id][0].votes).toContainEqual({
+      voter: mayor.id,
+      target: hitman.id,
+    });
+    const killerDoc = await (await readPrivate(controller(killer.uid))).json();
+    expect(killerDoc.fields.voteIntel.arrayValue.values).toHaveLength(1);
+    expect((await readPrivate(controller(gf.uid), killer.uid)).status).toBe(
+      403,
+    );
+    const publicDoc = (await db.doc(`roomsV2/${code}`).get()).data();
+    expect(JSON.stringify(publicDoc)).not.toMatch(
+      /voteIntel|fixerTarget|attackerPair|godfatherKnown|"totals"/,
+    );
+    // Recover a non-owner role with accumulated private intelligence or a spent ability.
+    const seat = killer.uid !== host.uid ? killer : person("Fixer"),
+      previous = controller(seat.uid),
+      replacement = await client();
+    clients.push(replacement);
+    await call(replacement, "recover", {
+      code,
+      credential: credentials.get(seat.uid),
+    });
+    await expect(call(previous, "heartbeat", { code })).rejects.toThrow(
+      "no longer control",
+    );
+    expect((await readPrivate(previous)).status).toBe(403);
+    g = await state(code);
+    expect(g.players.find((p) => p.uid === replacement.uid)?.id).toBe(seat.id);
+    if (seat.role === "Killer") expect(g.voteIntel?.[seat.id]).toHaveLength(1);
+    else expect(g.players.find((p) => p.id === seat.id)?.used).toBe(true);
+    const before = g.deadline;
+    await call(replacement, "heartbeat", { code });
+    expect((await state(code)).deadline).toBe(before);
+    await expire();
+    expect(g.phase).toBe("night");
+    expect(g.day).toBe(2);
+    await expect(
+      roleCall("Hitman", "night", {
+        action: { target: gf.id, active: false, confirmed: true },
+      }),
+    ).rejects.toThrow("closed");
+    await expire();
+    expect(g.phase).toBe("morning");
+    await expire();
+    expect(g.phase).toBe("discussion");
+    expect(g.silenced).toBeNull();
+    await expect(
+      roleCall("Analyst", "inspectElimination", { target: doctor.id }),
+    ).rejects.toThrow("eliminated by voting");
+    const analyst = person("Analyst"),
+      inspectId = crypto.randomUUID();
+    await call(
+      controller(analyst.uid),
+      "inspectElimination",
+      { code, version: g.version, target: hitman.id },
+      inspectId,
+    );
+    await call(
+      controller(analyst.uid),
+      "inspectElimination",
+      { code, version: g.version, target: hitman.id },
+      inspectId,
+    );
+    g = await state(code);
+    expect(g.reports[analyst.id]).toHaveLength(1);
+    expect(g.reports[analyst.id][0].text).toBe(`${hitman.name}: Town.`);
+    await expect(
+      roleCall("Analyst", "inspectElimination", { target: hitman.id }),
+    ).rejects.toThrow("unavailable");
+    expect((await readPrivate(controller(mayor.uid), analyst.uid)).status).toBe(
+      403,
+    );
+  },
+  60000,
+);
+it("online transitions revoke media before commit, reject stale tokens, and fail closed on control failure", async () => {
+  const owner = await ownerClient(),
+    guest = await client();
+  const created = await call(owner, "create", {
+    name: "Owner",
+    settings: { ...defaults, playingStyle: "online", minDiscussion: 1 },
+  });
+  const joined = await call(guest, "join", {
+    code: created.code,
+    name: "Guest",
+  });
+  const ref = db.doc(`gamesV2/${created.code}`);
+  await ref.update({
+    phase: "discussion",
+    version: 1,
+    started: Date.now() - 2000,
+    deadline: Date.now() + 90000,
+    skip: [joined.seat],
+  });
+  const direct = (op: string, extra: any = {}) =>
+    executeCommand(db, owner.uid, {
+      op,
+      code: created.code,
+      version: 1,
+      requestId: crypto.randomUUID(),
+      ...extra,
+    });
+  media.close.mockRejectedValueOnce(Error("media control offline"));
+  await expect(direct("skip", { yes: true })).rejects.toThrow(
+    "media control offline",
+  );
+  expect((await state(created.code)).phase).toBe("discussion");
+  media.close.mockImplementationOnce(async () => {
+    expect((await state(created.code)).phase).toBe("discussion");
+  });
+  await direct("skip", { yes: true });
+  expect((await state(created.code)).phase).toBe("voting");
+  media.token.mockClear();
+  await expect(direct("mediaToken")).rejects.toThrow("phase changed");
+  expect(media.token).not.toHaveBeenCalled();
+});
+it("an in-flight media grant holds the room lease so a concurrent phase change cannot race it", async () => {
+  const owner = await ownerClient(),
+    guest = await client();
+  const created = await call(owner, "create", {
+    name: "Owner",
+    settings: { ...defaults, playingStyle: "online", minDiscussion: 1 },
+  });
+  const joined = await call(guest, "join", {
+    code: created.code,
+    name: "Guest",
+  });
+  await db.doc(`gamesV2/${created.code}`).update({
+    phase: "discussion",
+    version: 1,
+    started: Date.now() - 2000,
+    deadline: Date.now() + 90000,
+    skip: [joined.seat],
+  });
+  let release!: () => void, entered!: () => void;
+  const ready = new Promise<void>((r) => {
+    entered = r;
+  });
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  media.grant.mockImplementationOnce(async () => {
+    entered();
+    await held;
+    return { canPublish: true };
+  });
+  const grant = executeCommand(db, owner.uid, {
+    op: "mediaReady",
+    code: created.code,
+    version: 1,
+    requestId: crypto.randomUUID(),
+  });
+  await ready;
+  try {
+    await expect(
+      executeCommand(db, owner.uid, {
+        op: "skip",
+        yes: true,
+        code: created.code,
+        version: 1,
+        requestId: crypto.randomUUID(),
+      }),
+    ).rejects.toThrow("in progress");
+    expect((await state(created.code)).phase).toBe("discussion");
+  } finally {
+    release();
+    await grant;
+  }
+  expect((await db.doc(`mediaLocks/${created.code}`).get()).exists).toBe(false);
+});
+it("owner and seven guests preserve phases, votes and recovery without transferring administration", async () => {
+  const clients = [
+    await ownerClient(),
+    ...(await Promise.all(Array.from({ length: 7 }, () => client()))),
+  ];
   const [host, ...guests] = clients;
   const requestId = crypto.randomUUID();
   const created = await call(
@@ -58,6 +481,8 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
   const code = created.code;
   const repeat = await call(host, "create", { name: "Host" }, requestId);
   expect(repeat.code).toBe(code);
+  // Add a guest whose credential can transfer only their player seat.
+  const guestJoin = await call(guests[0], "join", { code, name: "Guest0" });
   // Concurrent duplicate join calls must produce only one immutable seat.
   await Promise.all([
     call(guests[0], "join", { code, name: "Guest0" }),
@@ -69,7 +494,7 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
   expect(g.players).toHaveLength(8);
   await call(host, "start", { code, version: g.version });
   g = await state(code);
-  const original = g.players.find((p) => p.uid === host.uid)!;
+  const original = g.players.find((p) => p.uid === guests[0].uid)!;
   await expect(
     call(guests[0], "start", { code, version: g.version }),
   ).rejects.toThrow();
@@ -96,7 +521,7 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
     await call(host, "heartbeat", { code });
     const after = await state(code);
     expect(after.phase).toBe(phase);
-    expect(after.players.find((p) => p.uid === host.uid)?.role).toBe(
+    expect(after.players.find((p) => p.uid === guests[0].uid)?.role).toBe(
       original.role,
     );
     expect(after.deadline).toBe(before.deadline);
@@ -105,10 +530,10 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
     .doc(`gamesV2/${code}`)
     .update({ phase: "voting", deadline: Date.now() + 90000 });
   g = await state(code);
-  const target = g.players.find((p) => p.uid !== host.uid)!;
+  const target = g.players.find((p) => p.uid === host.uid)!;
   const voteId = crypto.randomUUID();
   await call(
-    host,
+    guests[0],
     "vote",
     {
       code,
@@ -118,7 +543,7 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
     voteId,
   );
   await call(
-    host,
+    guests[0],
     "vote",
     {
       code,
@@ -127,7 +552,7 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
     },
     voteId,
   );
-  await call(host, "rename", { code, name: "Renamed host" });
+  await call(guests[0], "rename", { code, name: "Renamed guest" });
   await call(host, "heartbeat", { code });
   g = await state(code);
   expect(g.votes[original.id].target).toBe(target.id);
@@ -135,18 +560,21 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
   await expect(
     call(newDevice, "recover", { code, credential: "wrong".repeat(8) }),
   ).rejects.toThrow("Invalid recovery");
-  await call(newDevice, "recover", { code, credential: created.recovery });
+  await expect(
+    call(newDevice, "recover", { code, credential: created.recovery }),
+  ).rejects.toThrow("owner");
+  await call(newDevice, "recover", { code, credential: guestJoin.recovery });
   g = await state(code);
   const recovered = g.players.find((p) => p.uid === newDevice.uid)!;
   expect(recovered.id).toBe(original.id);
   expect(recovered.role).toBe(original.role);
-  expect(g.host).toBe(original.id);
+  expect(g.host).toBe(target.id);
   expect(g.votes[original.id].target).toBe(target.id);
-  await expect(call(host, "heartbeat", { code })).rejects.toThrow(
+  await expect(call(guests[0], "heartbeat", { code })).rejects.toThrow(
     "no longer control",
   );
   await expect(
-    call(host, "recover", { code, credential: created.recovery }),
+    call(guests[0], "recover", { code, credential: guestJoin.recovery }),
   ).rejects.toThrow("Invalid recovery");
   await db.doc(`gamesV2/${code}`).update({
     players: g.players.map((p) =>
@@ -159,7 +587,7 @@ it("eight real authenticated clients join, persist votes/actions, reject replay 
   ).toBe(false);
 });
 it("host-assisted request needs explicit host approval, transfers seat and revokes old controller", async () => {
-  const host = await client(),
+  const host = await ownerClient(),
     guest = await client(),
     replacement = await client();
   const created = await call(host, "create", {
@@ -178,7 +606,7 @@ it("host-assisted request needs explicit host approval, transfers seat and revok
       seat: joined.seat,
       recoveryRequest: pending.recoveryRequest,
     }),
-  ).rejects.toThrow("Host only");
+  ).rejects.toThrow("owner");
   await call(host, "approveRecovery", {
     code,
     seat: joined.seat,
@@ -197,9 +625,10 @@ it("host-assisted request needs explicit host approval, transfers seat and revok
 it.each(["plus", "classic"] as const)(
   "%s plays two complete rounds from private roles to Town victory",
   async (mode) => {
-    const clients = await Promise.all(
-      Array.from({ length: 8 }, () => client()),
-    );
+    const clients = [
+      await ownerClient(),
+      ...(await Promise.all(Array.from({ length: 7 }, () => client()))),
+    ];
     const host = clients[0];
     const c = await call(host, "create", {
       name: `${mode}Host`,
@@ -248,7 +677,7 @@ it.each(["plus", "classic"] as const)(
       g = await state(code);
       expect(g.phase).toBe("voting");
       const bad = g.players.find(
-        (p) => p.alive && ["Mafia", "Godfather"].includes(p.role),
+        (p) => p.alive && ["Mafia", "Killer", "Godfather"].includes(p.role),
       )!;
       const other = g.players.find((p) => p.alive && p.id !== bad.id)!;
       for (const p of g.players.filter((p) => p.alive))
@@ -275,7 +704,7 @@ it.each(["plus", "classic"] as const)(
 );
 
 it("an old completed-room heartbeat cannot overwrite a newer active room", async () => {
-  const user = await client();
+  const user = await ownerClient();
   const a = await call(user, "create", {
     name: "Returning host",
     settings: { ...defaults, lineup: recommended(8) },
@@ -307,7 +736,7 @@ it("Vercel API rejects absent or forged authentication and ignores client UID cl
     body: "{}",
   });
   expect(forged.status).toBe(401);
-  const host = await client(),
+  const host = await ownerClient(),
     intruder = await client();
   const created = await call(host, "create", {
     name: "Protected",
@@ -315,10 +744,10 @@ it("Vercel API rejects absent or forged authentication and ignores client UID cl
   });
   await expect(
     call(intruder, "start", { code: created.code, uid: host.uid, version: 0 }),
-  ).rejects.toThrow("no longer control");
+  ).rejects.toThrow("owner");
 });
 it("heartbeats do not rewrite public/private projections and repeated tabs do not duplicate writes", async () => {
-  const user = await client();
+  const user = await ownerClient();
   const created = await call(user, "create", {
     name: "Quota test",
     settings: { ...defaults, lineup: recommended(8) },
@@ -346,7 +775,10 @@ it("heartbeats do not rewrite public/private projections and repeated tabs do no
   );
 });
 it("the API reconciles an offline room to the real voting phase without invented votes", async () => {
-  const clients = await Promise.all(Array.from({ length: 8 }, () => client()));
+  const clients = [
+    await ownerClient(),
+    ...(await Promise.all(Array.from({ length: 7 }, () => client()))),
+  ];
   const host = clients[0];
   const created = await call(host, "create", {
     name: "Offline host",

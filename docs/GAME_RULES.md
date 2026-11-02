@@ -2,35 +2,139 @@
 
 ## Shared play
 
-Create a private room for 8–16 players, choose a mode/lineup and timers, then share its six-character code. Every player uses their own browser identity and unique room display name. Names can change without changing seats. Save each private recovery credential.
+The designated owner creates a private room for 8–16 players, chooses its
+mode/lineup, timers and playing style, and shares its six-character code or
+invitation link. Guests join without registering. Only the owner can configure
+and start games. Every player uses their own browser identity and unique room
+display name. Names can change without changing seats. Save each private
+recovery credential.
 
-The host starts a full, valid room. Everyone privately views/hides their role. The synchronized cycle is role reveal → night → morning → discussion → voting → results → next night. Players talk together in person or on their own voice call; built-in voice/text chat is not provided.
+The owner starts a full, valid room. Everyone privately views/hides their role.
+The synchronized cycle is role reveal → night → morning → discussion → voting →
+results → next night. In-Person games request no devices. Online games offer
+optional audio/video during the lobby and discussion, with audio-only
+participation and server-enforced spectator permissions. Calls pause during all
+other phases. Playing style stays fixed and does not change any game mechanics.
 
 Night actions are simultaneous and editable until the server deadline. All confirmed actions start a five-second final countdown; an edit cancels it and requires reconfirmation. The original deadline always wins. Missing actions do nothing. Doctor cannot repeat their previous night's target.
 
 Discussion has minimum/maximum durations. Before the minimum, early voting is forbidden. Afterwards all living players must agree to advance early. The maximum automatically begins voting. Every living player votes for another eligible living player and confirms; individual choices stay secret. The target timer can expire but never invents votes or skips them. A highest-total tie starts one tie-breaker among tied candidates. A second tie eliminates nobody. Self-votes are prohibited in both rounds.
 
-Dead players can watch public game information and retain access to their own role/results but cannot act or vote. Victory is checked after every living-count change: Mafia wins at parity or majority, Town wins when no Mafia-aligned player remains.
+Dead players watch public information and retain authorized private history but
+cannot act or vote. Town wins when all Mafia are dead; Mafia wins at parity or
+majority. Normal checks run after night resolution and final daytime voting.
+New Plus's secret daytime bullet does not trigger a separate immediate check.
 
 ## Mafia Plus
 
-Use the exact 8–16 presets implemented in shared/model.ts and covered by tests. These are not statistical balance guarantees. Custom lineups must total the room size, include Mafia and an initial Town majority, and use technically compatible quantities. Bodyguard defaults to one vest below 12 players and two at 12–16.
+New games use the approved [Plus rules v2](PLUS_RULES_V2.md). Each recommended
+lineup has one Killer; Regular Mafia is retained only for Classic/legacy games.
 
-Godfather, regular Mafia and Accountant are Mafia-aligned. Hitman, Detective, Doctor, Spy, Mayor, Journalist, Judge, Bodyguard and Civilian are Town-aligned. Hitman's investigation appearance never changes Town alignment.
+| Players | Mafia | Town |
+| --- | --- | --- |
+| 8 | Godfather, Killer | Hitman, Detective, Doctor, Spy, Mayor, Journalist |
+| 9 | Godfather, Killer | The six above + Judge |
+| 10 | Godfather, Killer, Accountant | The seven above |
+| 11 | Godfather, Killer, Accountant | The seven above + Analyst |
+| 12 | Godfather, Killer, Accountant, Silencer | Hitman, Detective, Doctor, Spy, Mayor, Journalist, Judge, Bodyguard |
+| 13 | The four above | The eight above + Analyst |
+| 14 | The four above | The nine above + 1 Ordinary Town |
+| 15 | The four above + Fixer | The nine above + 1 Ordinary Town |
+| 16 | The five above | The nine above + 2 Ordinary Town |
 
-Godfather selects an anonymous shuffled living regular Mafia/eligible Hitman option without seeing its submitted target. Only that killer's submitted attack executes. Regular Mafia submit independently and cannot target known Godfather/regular Mafia teammates. Hitman can select any other living player with their single bullet. Its bullet is spent only when selected and an attack executes, even if blocked; only Godfather then learns Hitman's identity. Hitman is removed from future killer options. Godfather does not initially know which anonymous option belongs to whom.
+Custom lineups must total the room size, contain exactly one Killer and an initial
+Town majority, and keep specials unique. Hitman requires Godfather and Killer;
+Journalist requires Godfather for the guaranteed Morning 1 report. Bodyguard has
+one personal vest. These are technical constraints, not new win-rate guarantees.
 
-When all regular Mafia die, Godfather attacks directly starting the next night. Hitman loses its remaining attack ability. When Godfather dies first, regular Mafia collectively vote for a single target, see their teammates' target votes, and randomize among highest ties. Hitman permanently loses attack power. Accountant remains Mafia for parity even when other Mafia die.
+**Godfather and team knowledge.** Every other Mafia member knows all Mafia
+teammates and roles. Godfather initially sees only a shuffled, unlabeled
+Killer/Hitman name pair. Night 1 is a direct Godfather attack, excluding self and
+both pair members; unknown Mafia are valid victims. Killer/Hitman have no attack
+on Night 1. Morning 1 privately reveals surviving non-Killer Mafia to Godfather;
+previously learned knowledge is retained. Dead Night 1 Mafia are not revealed.
 
-After a regular Mafia death and Morning 3, Godfather may fire one daytime shot during discussion. The shot publicly reveals Godfather and is consumed even if blocked. Bodyguard blocks it; Doctor and Judge do not. Check victory immediately.
+From Night 2, with Killer alive, Godfather selects an unlabeled living eligible
+attacker name without its role or target. Killer and an eligible Hitman submit
+their own targets; only the selected submitted attack executes. A selected
+Hitman's bullet is spent only if there is a submitted attack, even if blocked.
+Hitman then leaves the choices. There is no private Hitman identity notification.
+When Killer dies, Godfather attacks directly from the next night, and Hitman
+loses eligibility. When Godfather dies first, Killer uses the existing Mafia
+fallback attack; Hitman permanently loses eligibility. With one Killer no
+collective tie arises. Other Mafia retain team membership, voting and parity.
 
-Accountant conceals one living Godfather/regular Mafia submitted visit from Spy, not another player's visit. Spy can observe Accountant's own concealment target. Accountant cannot conceal self, Hitman, or Town.
+**Secret daytime bullet.** Killer's death unlocks one Godfather bullet immediately.
+It can be fired in a subsequent morning or discussion, not in night/voting/results.
+It cannot target self or Hitman, but can kill another Mafia. Doctor and Judge do
+not stop it. Applicable Bodyguard protection blocks it. It is spent even if
+blocked. Public history shows the victim/block, never the shooter. Victory waits
+for the normal night/final-vote resolution checks; there is no shot-specific check.
 
-Detective receives private Mafia/Town appearance (Godfather Town, Hitman Mafia, other roles by alignment). Spy receives only a submitted visit, regardless of whether an attack was selected; Judge/Journalist visit nobody. Surviving investigators get results even if their observed target died that night.
+**Hitman.** True Town; Detective sees Mafia, Analyst sees Town. Hitman can target
+any other living player, but only Killer's night attack or daytime voting can
+kill Hitman. Godfather direct/night and daytime selectors exclude Hitman.
 
-Journalist has one non-visiting activation with at least five alive. If alive next morning, receive three shuffled other living names: one true Mafia and two true Town, including Hitman as Town. If impossible, no named report; death loses the report.
+**Killer Vote Intelligence.** Each completed initial/runoff round is privately
+recorded for the then-living Killer, including a round eliminating Killer.
+Records contain voter and selected candidate only, including a secretly canceled
+vote as actually submitted. They contain no Mayor weights, Fixer effect, or
+unavailable fabricated votes. Dead Killer retains earned history, without new
+rounds. Other roles receive no complete breakdown. Plus public history publishes
+the outcome/tied candidates, not aggregate totals that could disclose a secret
+cancellation. Classic keeps its existing anonymous totals.
 
-Bodyguard protects another player and self through night and following daytime discussion; each blocked attack spends one vest. It does not kill Bodyguard. Targets may repeat. Mayor's anonymous vote has weight two in both rounds. Judge's one night activation cancels the following day's final vote elimination, publicly showing who would have died, without identifying Judge. Activation is consumed even without an elimination. Civilian has no night power.
+**Accountant, Detective, Spy.** Accountant hides one living Godfather/Killer visit
+from Spy ("Visited nobody."); observing Accountant still shows their concealment
+target. This never suppresses the actual action. Detective and Spy each get one
+private result per night if they survive, including for a target dying that night.
+Godfather appears Town; Hitman appears Mafia; other roles use apparent alignment.
+Spy sees submitted visits, even an unselected attack; Godfather's attacker choice
+visits that attacker. Judge and Journalist do not visit. There are no bonus actions.
+
+**Silencer.** Once per game, select a living Town target at night. The submitted
+effect applies for the entire following discussion, even if Silencer dies that
+night. It never restricts voting and resets for later days. In Online games,
+LiveKit grants camera-only publishing to that player; microphone publishing is
+denied by the server. In Person, the player privately receives the instruction
+not to speak; there is no built-in audio system to control physically.
+
+**Fixer.** Once per game, irrevocably select a living voter's cancellation during
+Voting before that round closes. Their actual vote is still required/confirmed,
+but contributes zero weight, including both Mayor units. They are not notified.
+The current-round effect clears on runoff; the use stays spent. No public log or
+private target-voter notification identifies the effect.
+
+**Journalist.** No manual action. A surviving Journalist automatically gets exactly
+three shuffled names on Morning 1: living Godfather and two other living true
+Town, excluding Journalist. No label identifies Godfather; no substitute Mafia
+or later report is generated. Hitman is eligible as true Town.
+
+**Analyst.** One optional inspection during any later discussion while alive.
+Choose any prior actual vote elimination; learn only actual Mafia/Town alignment.
+Hitman returns Town. Night kills, shots and Judge-canceled eliminations are
+ineligible. No automatic or nightly inspection occurs.
+
+**Doctor/Bodyguard/Mayor/Judge.** Doctor may protect self, never repeat consecutive
+targets, and never restore a vest or block a daytime bullet. Bodyguard's personal
+vest automatically absorbs an attack against self on Night 1 and is then gone
+permanently. With an intact vest, from Night 2 Bodyguard may protect one other
+living player against the following daytime bullet. There is no protection of
+others against night attacks, nor personal night protection after Night 1. A
+blocked daytime shot also destroys the vest. Mayor has hidden double weight in
+both vote rounds. Judge's one night activation cancels the following final
+vote-out, showing who would have died; it is spent even without an elimination
+and still applies if Judge dies that night. Ordinary Town has no night power.
+
+Game over retains the approved existing reveal of every role, including Killer.
+During the match the pair is never explicitly labeled for Godfather. Rule-based
+deductions from deaths/eligibility are possible; no role labels or target choices
+are added to Godfather's private projection.
+
+Existing unversioned Plus matches keep their original assigned roles, powers,
+actions and deadlines via `legacy-engine.ts`. They are never rerolled or silently
+renamed during recovery. New matches are marked `rulesVersion: 2`; room codes,
+authentication, host permissions and recovery do not change.
 
 ## Classic Mafia
 

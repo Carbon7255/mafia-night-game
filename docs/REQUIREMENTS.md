@@ -1,5 +1,11 @@
 # CODEX MASTER PROMPT — BUILD MAFIA NIGHT
 
+Historical original requirements. For new Mafia Plus matches the later approved
+[PLUS_RULES_V2.md](PLUS_RULES_V2.md) and confirmed decisions in DECISIONS.md
+supersede conflicting rules here. The existing free-only Vercel API, owner access,
+playing styles and recovery architecture are retained; this is an update, not a
+new build.
+
 You are a senior full-stack engineer, multiplayer game architect, UI/UX designer, and quality assurance engineer.
 
 Build a complete, polished, production-ready browser-based multiplayer social deduction game called **MAFIA NIGHT**.

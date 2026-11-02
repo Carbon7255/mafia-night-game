@@ -2,6 +2,21 @@
 
 A fresh Mafia Plus and Classic Mafia game for 8–16 friends. The web app and trusted game API run on **Vercel Hobby**. Player identities and persistent game state use **Firebase Spark**. No Blaze upgrade, Firebase Cloud Functions, Cloud Tasks, paid scheduler, or billing account is required by this code.
 
+New Mafia Plus matches implement the approved [v2 rule changes](docs/GAME_RULES.md):
+one Killer, named but unlabeled attacker choices after the direct Godfather first
+night, automatic Journalist report, and Silencer/Fixer/Analyst. Existing assigned
+matches keep their pinned rules; Classic retains its independent Regular Mafia
+rules. Owner access, playing styles, room codes and recovery are preserved.
+
+Game creation and administration now require one designated Firebase owner
+account. Guests join anonymously using room codes or invitation links. Choose
+In Person (no camera/microphone access) or Online (optional LiveKit calls in the
+lobby/discussion). Both use the same Classic/Plus rules. Follow
+[owner and free video setup](docs/OWNER_AND_VIDEO.md) before deploying these
+changes, including the Auth Viewer server role required for token-revocation
+checks. Online uses only the hard-capped $0 LiveKit Cloud Build plan without a
+payment method; no upgrades, billing activation, or overages are authorized.
+
 Free plans have usage limits; this is intended for personal party games, not unlimited public traffic. Keep the accounts on Hobby and Spark. If their quotas are exhausted, service can stop until the quotas reset; do not enable paid overages to resolve this.
 
 ## Publish to your existing Vercel project
@@ -72,6 +87,9 @@ There is no always-on paid worker. If every browser closes, the next request rec
 
 Official quota details: [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Firestore free quota](https://firebase.google.com/docs/firestore/quotas).
 
-## Current deployment
+## Previously verified deployment
 
-The existing project is live at https://mafia-night-game.vercel.app. Anonymous guest sign-in, the production-only private server credential and restrictive Firestore rules are configured. Both eight-player game modes and private seat recovery passed live verification. The service remains on Vercel Hobby and Firebase Spark.
+The existing project is at https://mafia-night-game.vercel.app. Earlier game and
+recovery verification is recorded in docs/PROGRESS.md. Owner-only access and
+online calling are local changes until deployed and configured; their live
+behavior has not been verified against your accounts.

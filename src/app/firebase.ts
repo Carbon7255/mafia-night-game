@@ -5,6 +5,8 @@ import {
   indexedDBLocalPersistence,
   signInAnonymously,
   connectAuthEmulator,
+  signInWithEmailAndPassword,
+  signOut,
   type User,
 } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
@@ -89,3 +91,15 @@ export async function command(data: Record<string, unknown>) {
   return value;
 }
 export let clockOffset = 0;
+
+export async function signInOwner(email: string, password: string) {
+  await setPersistence(auth, indexedDBLocalPersistence);
+  const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+  identityPromise = Promise.resolve(result.user);
+  return result.user;
+}
+export async function signOutOwner() {
+  identityPromise = undefined;
+  await signOut(auth);
+  return initializeIdentity();
+}

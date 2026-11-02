@@ -1,5 +1,20 @@
 # Reconnection and recovery
 
+Owner privileges now belong only to the configured permanent Firebase account.
+The owner signs in with that same account on another device. Guest recovery
+credentials and owner-assisted transfers can recover guest seats but cannot
+transfer the owner seat or administrative rights to a guest. This supersedes
+earlier documentation that let host privileges follow a transferred seat.
+Online call reconnection uses fresh authenticated tokens and current phase/life
+and silence permissions; private phases keep devices disconnected. See OWNER_AND_VIDEO.md.
+
+Plus v2 stores role knowledge, hidden-pair order, one-use resources, death causes,
+Fixer round state and earned Killer intelligence with immutable seat IDs. Recovery
+changes only controller UID/credential. Its new private projection contains only
+that role's authorized information. Retried requests cannot duplicate an Analyst
+inspection, Fixer cancellation, report, shot or death. Unversioned existing Plus
+games keep v1 rules and role identifiers; new games use the approved Killer role.
+
 ## Automatic recovery
 
 Anonymous Firebase Auth persists in IndexedDB. Tabs share one UID. `usersV2/{uid}` points to the active room and immutable seat. Refresh subscribes to the current server projection; it never creates another seat or assigns another role. Name changes, dead status, host status, submitted actions/votes and deadlines stay in authoritative state. Leaving the game screen keeps the listeners and seat; it is not surrender.

@@ -24,6 +24,8 @@ vi.mock("firebase/auth", () => ({
   setPersistence: mocks.persist,
   indexedDBLocalPersistence: {},
   signInAnonymously: mocks.signIn,
+  signInWithEmailAndPassword: vi.fn(),
+  signOut: vi.fn(),
   connectAuthEmulator: vi.fn(),
 }));
 vi.mock("firebase/firestore", () => ({

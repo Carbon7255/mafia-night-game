@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import {
@@ -21,14 +29,23 @@ import {
   LogOut,
   UserRound,
 } from "lucide-react";
-import { auth, db, command, initializeIdentity, clockOffset } from "./firebase";
+import {
+  auth,
+  db,
+  command,
+  initializeIdentity,
+  clockOffset,
+  signInOwner,
+  signOutOwner,
+} from "./firebase";
 import {
   defaults,
   recommended,
-  ROLES,
   descriptions,
   team,
   validateSettings,
+  modeRoles,
+  legacyDescriptions,
   type Settings,
   type Role,
 } from "../../shared/model";
@@ -37,10 +54,43 @@ import { GameContent } from "./GameContent";
 import { Home } from "./Home";
 import { CreateSetup } from "./CreateSetup";
 import { PlayerList } from "./PlayerList";
+const OnlineCall = lazy(() => import("./OnlineCall"));
+class CallBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p className="notice">
+        The call could not load. You can keep playing. Reload later to retry the
+        call.
+      </p>
+    ) : (
+      this.props.children
+    );
+  }
+}
 type Screen =
-  "home" | "create" | "join" | "recover" | "profile" | "rules" | "game";
+  | "home"
+  | "create"
+  | "join"
+  | "recover"
+  | "profile"
+  | "rules"
+  | "game"
+  | "owner";
 const label = (r: Role, mode: string) =>
-  r === "Town" ? "Civilian" : r === "Mafia" ? "Regular Mafia" : r;
+  r === "Town"
+    ? mode === "classic"
+      ? "Civilian"
+      : "Ordinary Town"
+    : r === "Mafia"
+      ? "Regular Mafia"
+      : r;
 const phaseNames: Record<string, string> = {
   lobby: "The gathering",
   reveal: "Your secret identity",
@@ -55,13 +105,23 @@ export default function App() {
   const restored = useRef("");
   const latestPhase = useRef("");
   const [uid, setUid] = useState(""),
+    [isOwner, setIsOwner] = useState(false),
+    [ownerEmail, setOwnerEmail] = useState(""),
+    [ownerPassword, setOwnerPassword] = useState(""),
     [screen, setScreen] = useState<Screen>("home"),
     [panel, setPanel] = useState<Panel>(null),
     [room, setRoom] = useState<Room | null>(null),
     [priv, setPriv] = useState<Private | null>(null),
     [active, setActive] = useState(""),
     [name, setName] = useState(localStorage.getItem("mn.name") || ""),
-    [code, setCode] = useState(""),
+    [code, setCode] = useState(
+      () =>
+        new URLSearchParams(location.search)
+          .get("room")
+          ?.toUpperCase()
+          .replace(/[^A-Z2-9]/g, "")
+          .slice(0, 6) || "",
+    ),
     [credential, setCredential] = useState(""),
     [recovery, setRecovery] = useState(""),
     [request, setRequest] = useState(""),
@@ -82,6 +142,29 @@ export default function App() {
       !localStorage.getItem("mn.name"),
     );
   latestPhase.current = room?.phase || "";
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("room")) setScreen("join");
+  }, []);
+  useEffect(() => {
+    setIsOwner(false);
+    setRoom(null);
+    setPriv(null);
+    setActive("");
+    restored.current = "";
+    if (!uid) return;
+    let current = true;
+    command({ op: "session" })
+      .then((r) => {
+        if (current && auth.currentUser?.uid === uid)
+          setIsOwner(r.isOwner === true);
+      })
+      .catch((e) => {
+        if (current) setError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [uid]);
   useEffect(() => {
     const stopAuth = onAuthStateChanged(auth, (user) =>
       setUid(user?.uid || ""),
@@ -196,7 +279,7 @@ export default function App() {
     room?.phase,
   ]);
   const me = room?.players.find((p) => p.id === priv?.id),
-    host = room?.host === me?.id;
+    host = isOwner && room?.host === me?.id;
   const seconds = Math.max(
     0,
     Math.ceil(((room?.finalDeadline ?? room?.deadline ?? now) - now) / 1000),
@@ -277,7 +360,9 @@ export default function App() {
         <p>
           {room?.settings.mode === "classic"
             ? classicDescription(r)
-            : descriptions[r]}
+            : room?.rulesVersion === 2
+              ? descriptions[r]
+              : legacyDescriptions[r as keyof typeof legacyDescriptions]}
         </p>
         {room?.settings.mode === "plus" && (
           <p className="private">
@@ -285,21 +370,33 @@ export default function App() {
               ? `${priv.vests} vests remaining.`
               : r === "Hitman"
                 ? priv.bullet
-                  ? "Your bullet is available while Godfather and regular Mafia are alive."
+                  ? `Your bullet is available while Godfather and ${room?.rulesVersion === 2 ? "Killer" : "regular Mafia"} are alive.`
                   : "Your attack ability is no longer available."
                 : r === "Godfather"
                   ? priv.bullet
                     ? "Daytime bullet unspent."
-                    : "Daytime bullet spent."
-                  : ["Judge", "Journalist"].includes(r)
+                    : priv.used
+                      ? "Daytime bullet spent."
+                      : "Daytime bullet locked until Killer dies."
+                  : ["Judge", "Silencer", "Fixer", "Analyst"].includes(r) ||
+                      (r === "Journalist" && room?.rulesVersion !== 2)
                     ? priv.used
                       ? "One-use ability spent."
                       : "One-use ability available."
                     : "Your ability state is saved with your seat."}
           </p>
         )}
-        {priv?.teammates.length > 0 && (
-          <p className="private">Known Mafia: {names(priv.teammates)}</p>
+        {priv?.teammateRoles?.length > 0 ? (
+          <p className="private">
+            Known Mafia:{" "}
+            {priv.teammateRoles
+              .map((t) => `${names([t.id])} (${label(t.role, "plus")})`)
+              .join(" · ")}
+          </p>
+        ) : (
+          priv?.teammates.length > 0 && (
+            <p className="private">Known Mafia: {names(priv.teammates)}</p>
+          )
         )}
         {priv?.hitmanKnown && (
           <p className="private">
@@ -326,15 +423,15 @@ export default function App() {
           gets one tie-breaker; a second tie eliminates nobody. No random
           daytime votes.
         </p>
-        {ROLES.filter(
-          (r) =>
-            mode === "plus" ||
-            ["Godfather", "Mafia", "Detective", "Doctor", "Town"].includes(r),
-        ).map((r) => (
+        {modeRoles(mode, room?.rulesVersion ?? 2).map((r) => (
           <article className="rule" key={r}>
             <strong>{label(r, mode)}</strong>
             <p>
-              {mode === "classic" ? classicDescription(r) : descriptions[r]}
+              {mode === "classic"
+                ? classicDescription(r)
+                : room && room.rulesVersion !== 2
+                  ? legacyDescriptions[r as keyof typeof legacyDescriptions]
+                  : descriptions[r]}
             </p>
           </article>
         ))}
@@ -416,7 +513,9 @@ export default function App() {
           </div>
         )}
         {screen === "home" ? (
-          <Home {...{ active, setStep, setSettings, setScreen, btn }} />
+          <Home
+            {...{ isOwner, active, setStep, setSettings, setScreen, btn }}
+          />
         ) : screen === "game" ? (
           <>
             <div className="game-heading">
@@ -447,6 +546,15 @@ export default function App() {
                 </div>
               )}
             </div>
+            {room?.settings.playingStyle === "online" && priv && (
+              <CallBoundary>
+                <Suspense
+                  fallback={<p className="muted">Loading call controls…</p>}
+                >
+                  <OnlineCall room={room} uid={uid} alive={!!me?.alive} />
+                </Suspense>
+              </CallBoundary>
+            )}
             <GameContent
               {...{
                 setError,
@@ -485,13 +593,96 @@ export default function App() {
                 )}
               </details>
             )}
+            {!!priv?.voteIntel?.length && (
+              <details className="card private-reports">
+                <summary>My private Vote Intelligence</summary>
+                {priv.voteIntel.map((round, i) => (
+                  <section key={i}>
+                    <h3>
+                      Day {round.day} ·{" "}
+                      {round.round ? "runoff" : "initial vote"}
+                    </h3>
+                    {round.votes.map((v) => (
+                      <p key={v.voter}>
+                        {names([v.voter])} → {names([v.target])}
+                      </p>
+                    ))}
+                  </section>
+                ))}
+              </details>
+            )}
           </>
         ) : (
           <div className="setup">
             <button className="text-button back" onClick={back}>
               <ArrowLeft size={16} /> Back
             </button>
-            {screen === "create" ? (
+            {screen === "owner" ? (
+              <section className="card">
+                <h1>Owner sign-in.</h1>
+                <p>Only the account designated during setup can host games.</p>
+                {isOwner ? (
+                  <>
+                    <p>You are signed in as the owner.</p>
+                    {btn(
+                      "Sign out",
+                      () =>
+                        void signOutOwner()
+                          .then(() => setScreen("home"))
+                          .catch((e) => setError(e.message)),
+                      true,
+                    )}
+                  </>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setBusy(true);
+                      setError("");
+                      void signInOwner(ownerEmail, ownerPassword)
+                        .then(async () => {
+                          const session = await command({ op: "session" });
+                          if (!session.isOwner)
+                            throw Error(
+                              "This account is not the designated owner.",
+                            );
+                          setIsOwner(true);
+                          setScreen("home");
+                        })
+                        .catch((e) => setError(e.message))
+                        .finally(() => {
+                          setOwnerPassword("");
+                          setBusy(false);
+                        });
+                    }}
+                  >
+                    <label>
+                      Email
+                      <input
+                        type="email"
+                        autoComplete="username"
+                        value={ownerEmail}
+                        onChange={(e) => setOwnerEmail(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Password
+                      <input
+                        type="password"
+                        autoComplete="current-password"
+                        value={ownerPassword}
+                        onChange={(e) => setOwnerPassword(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <button type="submit" disabled={busy}>
+                      Sign in securely
+                    </button>
+                  </form>
+                )}
+              </section>
+            ) : screen === "create" && isOwner ? (
               <CreateSetup
                 {...{
                   step,
@@ -642,6 +833,11 @@ export default function App() {
         <footer>
           <span>MAFIA NIGHT</span>
           <span>Good company. Questionable alibis.</span>
+          {screen !== "game" && (
+            <button onClick={() => setScreen("owner")}>
+              {isOwner ? "Owner account" : "Owner sign-in"}
+            </button>
+          )}
           <button
             onClick={() =>
               screen === "game" ? setPanel("rules") : setScreen("rules")
@@ -788,12 +984,22 @@ export default function App() {
                     : "Classic Mafia"}{" "}
                   · {room?.phase} · Day/night {room?.day}
                 </p>
+                <p>
+                  {room?.settings.playingStyle === "online"
+                    ? "Online · audio & video"
+                    : "In Person"}{" "}
+                  · Fixed for this game
+                </p>
                 {playerList()}
                 <h3>Role lineup</h3>
                 <p>
                   {(room?.settings.custom
                     ? room.settings.lineup
-                    : recommended(room?.settings.size || 8, room?.settings.mode)
+                    : recommended(
+                        room?.settings.size || 8,
+                        room?.settings.mode,
+                        room?.rulesVersion ?? 1,
+                      )
                   )
                     .map((r) => label(r, room?.settings.mode || "plus"))
                     .join(" · ")}

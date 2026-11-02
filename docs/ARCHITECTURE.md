@@ -1,20 +1,50 @@
 # Architecture — Vercel Hobby + Firebase Spark
 
+Owner administration and optional video are described in
+[OWNER_AND_VIDEO.md](OWNER_AND_VIDEO.md). The protected `config/owner` document
+designates one permanent Firebase account. The API checks token revocation and
+owner UID for administrative operations; a recovered seat never confers owner
+authorization. `mediaLocks/{code}` coordinates online gameplay with server-side
+LiveKit permission changes. In-Person games skip all media calls. Online uses
+LiveKit Cloud Build only ($0, no payment method, hard caps).
+
 The React/TypeScript/Vite frontend and `POST /api/game` are deployed together on Vercel. Firebase Spark provides anonymous Authentication and standard Firestore. There are no Firebase Functions, Cloud Tasks, cron jobs, Blaze dependencies, or always-on processes.
 
-The API verifies the bearer Firebase ID token and calls `server/game.ts` with the verified UID. It rejects missing/forged identities and ignores body UID claims. A private, project-matched service-account credential is read only by `server/admin.ts`. It must be stored in Vercel environment settings. The recommended identity has only project-level Cloud Datastore User access. Browser SDK configuration is public and is not a server credential.
+The API verifies the bearer Firebase ID token, including revocation, and calls
+`server/game.ts` with the verified UID. It rejects forged identities and ignores
+body UID claims. A private, project-matched service credential is read only by
+`server/admin.ts` from Vercel settings. It needs Cloud Datastore User and Firebase
+Authentication Viewer for the revocation check. Browser configuration is public,
+never a server credential.
 
 The API validates input and runs each room command in a Firestore transaction. It authenticates seat control, catches up elapsed phases, validates the expected generation, applies game rules, and writes an explicit public projection and account-restricted private projections. Secure Node randomness handles roles, room codes, anonymous options, recovery credentials and allowed random ties.
 
 Data paths:
 
 - `gamesV2/{code}`: complete authoritative state, credential hashes, bounded command receipts and expiring recovery requests. No browser access.
-- `roomsV2/{code}`: member-readable public phase/deadlines, player names/status, anonymous totals/history and game winner. No hidden roles before game over, submitted targets, votes, UIDs, or private results.
+- `roomsV2/{code}`: member-readable public phase/deadlines, player names/status,
+  outcome/history and game winner. No hidden roles before game over, submitted
+  targets, votes, UIDs, or private results. New Plus omits aggregate vote totals;
+  Classic/legacy anonymous totals remain unchanged.
 - `roomsV2/{code}/members/{uid}`: own immutable seat binding, server-written.
 - `roomsV2/{code}/private/{uid}`: own role/action/results and explicitly permitted teammate/collective vote knowledge. Host sees pending recovery requests, not others' roles.
 - `usersV2/{uid}`: own active-room/seat index and create-idempotency record. Server-written.
 
 Firestore rules deny all client writes and all access to authoritative state. Recovery atomically changes the owning UID and removes old membership/private access.
+
+New Plus games persist `rulesVersion: 2`, a stable hidden attacker pair,
+Godfather's earned teammate knowledge, death causes, current discussion silence,
+current-round Fixer target and per-seat earned vote intelligence inside gamesV2.
+Only explicit own-role projections publish each authorized subset. No new public
+collection or browser query is needed. Analyst uses death causes privately;
+Killer intelligence is voter/target pairs without weights/cancellation metadata.
+Existing unversioned Plus games retain frozen rules through legacy-engine.ts;
+shared/classic.ts keeps Classic collective targeting unchanged.
+
+Silence is enforced by LiveKit source permissions: an alive silenced participant
+may publish camera but not microphone throughout discussion. Token/grant requests
+derive this from authoritative game state, including recovery. In Person performs
+no media calls and shows a private instruction instead.
 
 ## Timers without paid workers
 

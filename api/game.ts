@@ -19,8 +19,11 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       throw new GameError("unauthenticated", "Sign in before playing.");
     const { auth, db } = adminServices();
     let uid: string;
+    let anonymous = true;
     try {
-      uid = (await auth.verifyIdToken(authorization.slice(7))).uid;
+      const identity = await auth.verifyIdToken(authorization.slice(7), true);
+      uid = identity.uid;
+      anonymous = identity.firebase?.sign_in_provider === "anonymous";
     } catch {
       throw new GameError(
         "unauthenticated",
@@ -44,7 +47,17 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       Buffer.byteLength(JSON.stringify(body)) > 16384
     )
       throw new GameError("invalid-argument", "Invalid request.");
+    const op = (body as { op?: string }).op;
+    if (
+      anonymous &&
+      ["create", "start", "approveRecovery", "emergency"].includes(op || "")
+    )
+      throw new GameError(
+        "permission-denied",
+        "Sign in with the designated owner account to manage games.",
+      );
     const result = await executeCommand(db, uid, body);
+    if (op === "session" && anonymous) result.isOwner = false;
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ result }));
     return;

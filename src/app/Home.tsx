@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Users, Shield, Moon, KeyRound, ArrowRight } from "lucide-react";
 import { defaults, recommended, type Settings } from "../../shared/model";
 interface Props {
+  isOwner: boolean;
   active: string;
   setStep: (v: number) => void;
   setSettings: (v: Settings) => void;
@@ -13,7 +14,14 @@ interface Props {
     disabled?: boolean,
   ) => ReactNode;
 }
-export function Home({ active, setStep, setSettings, setScreen, btn }: Props) {
+export function Home({
+  isOwner,
+  active,
+  setStep,
+  setSettings,
+  setScreen,
+  btn,
+}: Props) {
   return (
     <>
       <section className="hero">
@@ -33,10 +41,11 @@ export function Home({ active, setStep, setSettings, setScreen, btn }: Props) {
             accusation.
           </p>
           <div className="hero-actions">
-            {btn("Create a game", () => {
-              setStep(0);
-              setScreen("create");
-            })}
+            {isOwner &&
+              btn("Create a game", () => {
+                setStep(0);
+                setScreen("create");
+              })}
             {btn("Join a game", () => setScreen("join"), true)}
           </div>
           <div className="hero-facts">
@@ -94,6 +103,7 @@ export function Home({ active, setStep, setSettings, setScreen, btn }: Props) {
         </div>
         <div className="mode-grid">
           <button
+            disabled={!isOwner}
             className="mode-card plus"
             onClick={() => {
               setSettings({ ...defaults, lineup: recommended(8) });
@@ -107,14 +117,15 @@ export function Home({ active, setStep, setSettings, setScreen, btn }: Props) {
               Mafia Plus <ArrowUp />
             </h3>
             <p>
-              Secret powers. Unexpected alliances. Twelve roles that change
+              Secret powers. Unexpected alliances. Fifteen roles that change
               everything.
             </p>
             <span className="mode-meta">
-              12 ROLES <span>8–16 PLAYERS</span>
+              15 ROLES <span>8–16 PLAYERS</span>
             </span>
           </button>
           <button
+            disabled={!isOwner}
             className="mode-card"
             onClick={() => {
               setSettings({
@@ -141,6 +152,12 @@ export function Home({ active, setStep, setSettings, setScreen, btn }: Props) {
           </button>
         </div>
       </section>
+      {!isOwner && (
+        <p className="muted">
+          Private games, hosted by the owner. Join with your invitation link or
+          room code.
+        </p>
+      )}
       <div className="return-strip">
         <KeyRound size={20} />
         <div>

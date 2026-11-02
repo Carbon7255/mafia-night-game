@@ -2,19 +2,30 @@
 
 The authoritative role registry, descriptions, recommended lineups and alignment/investigation functions are in `shared/model.ts`; role powers and validation are in `shared/engine.ts`. Classic collective killing is isolated in `shared/classic.ts`. Mode-specific descriptions appear in the rules UI.
 
-| Role                     | True alignment | Detective appearance | Important resources                                                            |
-| ------------------------ | -------------- | -------------------- | ------------------------------------------------------------------------------ |
-| Godfather                | Mafia          | Town                 | Plus daytime bullet once; Classic no bullet ability                            |
-| Regular Mafia            | Mafia          | Mafia                | Night target submission/collective vote                                        |
-| Accountant               | Mafia          | Mafia                | Conceal one Godfather/regular Mafia visit per night                            |
-| Hitman                   | Town           | Mafia                | One selected executed attack; permanently disabled on Godfather death/takeover |
-| Detective                | Town           | Town                 | Private nightly investigation                                                  |
-| Doctor                   | Town           | Town                 | Unlimited protection, no consecutive repeat                                    |
-| Spy                      | Town           | Town                 | Private submitted-visit observation                                            |
-| Mayor                    | Town           | Town                 | Vote weight two in both daytime rounds                                         |
-| Journalist               | Town           | Town                 | One non-visiting report activation                                             |
-| Judge                    | Town           | Town                 | One non-visiting cancellation activation                                       |
-| Bodyguard                | Town           | Town                 | Configured vest inventory, one consumed per block                              |
-| Civilian (internal Town) | Town           | Town                 | No night ability                                                               |
+| Role | True team | Detective appearance | New Plus ability |
+| --- | --- | --- | --- |
+| Godfather | Mafia | Town | Direct Night 1; later unlabeled named attacker choice; one secret daytime bullet unlocked by Killer death |
+| Killer | Mafia | Mafia | Selected night attack/fallback; exclusive earned voter/target history, without weights |
+| Accountant | Mafia | Mafia | Conceal living Godfather/Killer visit |
+| Silencer | Mafia | Mafia | One night target silenced for the next entire discussion; voting unaffected |
+| Fixer | Mafia | Mafia | One secret vote cancellation during Voting, current round only |
+| Hitman | Town | Mafia | One selected attack from Night 2; only Killer's night attack or voting can kill Hitman |
+| Detective | Town | Town | One private apparent-team investigation per night |
+| Doctor | Town | Town | Night protection including self, no consecutive repeat; never repairs a vest |
+| Spy | Town | Town | One submitted-visit watch per night, subject to concealment |
+| Mayor | Town | Town | Hidden double vote in both rounds |
+| Journalist | Town | Town | Automatic Morning 1 report: Godfather + two other living Town, shuffled/unlabeled |
+| Judge | Town | Town | One night activation cancels following final vote-out, spent even without elimination |
+| Bodyguard | Town | Town | One Night 1 personal vest; if intact, from Night 2 protect another from the following daytime bullet |
+| Analyst | Town | Town | One optional later-discussion inspection of a prior vote elimination; actual team only |
+| Ordinary Town (internal Town) | Town | Town | No night power |
 
-Classic exposes Godfather, regular Mafia, Detective, Doctor and Civilian only. Every other row is Plus-only. See GAME_RULES.md for full behavior and DECISIONS.md for custom-role uniqueness and protection precedence.
+Analyst sees Hitman as Town and every other inspected player by their actual
+team, never exact role. All Mafia except Godfather know Mafia teammates and roles.
+Godfather receives only surviving non-Killer Mafia after Night 1; the pair remains
+unlabeled during play. Game over reveals all roles as explicitly approved.
+
+Classic exposes Godfather, Regular Mafia (`Mafia`), Detective, Doctor and Civilian
+(`Town`) only. It has the existing collective night voting and tie break, no new
+Plus powers or knowledge. Unversioned Plus games keep their legacy role metadata
+and rules. See GAME_RULES.md and PLUS_RULES_V2.md for the complete approved rules.
