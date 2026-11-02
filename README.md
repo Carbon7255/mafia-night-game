@@ -72,3 +72,6 @@ There is no always-on paid worker. If every browser closes, the next request rec
 
 Official quota details: [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Firestore free quota](https://firebase.google.com/docs/firestore/quotas).
 
+## Current deployment
+
+The existing project is live at https://mafia-night-game.vercel.app. Anonymous guest sign-in, the production-only private server credential and restrictive Firestore rules are configured. Both eight-player game modes and private seat recovery passed live verification. The service remains on Vercel Hobby and Firebase Spark.

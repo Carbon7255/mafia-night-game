@@ -1,23 +1,29 @@
-# Current progress — free-plan migration
+# Deployment and verification status
 
-The user explicitly approved Vercel Hobby + Firebase Spark only and declined billing upgrades. The game API has been moved from Firebase Cloud Functions to `api/game.ts` / `server/game.ts`. All Cloud Functions, Cloud Tasks, cron deployment configuration and the paid Functions codebase were removed. Game roles/rules remain server-authoritative and separate for Plus and Classic.
+## Live
 
-Verified locally:
+Play at https://mafia-night-game.vercel.app.
 
-- TypeScript/production build passes.
-- 60 unit/security tests pass: the 50 existing engine tests, two deadline catch-up regressions, four server configuration/runtime checks, and four client identity regressions.
-- 14 real HTTP API/emulator integration and security-rule tests pass, including complete Plus and Classic games, recovery, unauthorized/forged token rejection, cross-UID control rejection, offline catch-up and heartbeat write reduction.
-- Total: 74 passing tests.
-- Production dependency audit: zero reported vulnerabilities. Development-only tooling has upstream moderate advisories; it is not the Vercel server runtime dependency set.
-- GitHub push access is confirmed. Existing Vercel project is `mafia-night-game` under `carbon1230`, with the production domain https://mafia-night-game.vercel.app. CLI is installed and signed in as carbon7255. The official user-scoped Codex plugin was installed. MCP was skipped at the user's request; the added standalone MCP config was removed.
+The existing Vercel project `mafia-night-game` is deployed from `Carbon7255/mafia-night-game` main on Node 24. Vercel remains on Hobby and Firebase remains on Spark. No billing account, Blaze upgrade, paid worker or paid overage was enabled.
 
-Deployment prerequisites still required before a playable live release:
+Firebase Anonymous sign-in is enabled. The dedicated `mafia-night-vercel` server identity has only the project-level Cloud Datastore User role. Its key is stored as a sensitive, production-only Vercel variable named `FIREBASE_SERVICE_ACCOUNT_JSON`. No private key was printed, written to a local file or committed. `FIREBASE_PROJECT_ID` selects the existing project. Unstored verification keys were revoked.
 
-1. Firebase Anonymous sign-in was enabled after the user explicitly approved it. The client now waits for automatic guest identity initialization and listens for Auth changes.
-2. Configure a dedicated Firebase server identity with Firestore read/write permission and store its credential only in Vercel. No credential or environment variable was found in the existing Vercel project.
-3. Deploy restrictive Firestore rules before creating real games. Existing legacy rooms are intentionally incompatible.
-4. Publish the validated code to the connected main branch, then check the live API and a multiplayer staging session.
+The restrictive Firestore rules are deployed: authoritative state is inaccessible to browsers; room reads require membership; private roles/results require the owning authenticated UID; all client writes are denied. Legacy `rooms` state is intentionally not migrated.
 
-Free timers use authenticated browser deadline pulses plus server reconciliation. If every browser closes, the next request catches up using original deadlines and stops at mandatory voting. There is no always-on paid task worker. Quotas remain finite; no paid upgrades or overages are authorized.
+## Verified
 
-Original UI QA covered live setup/lobby, role reveal, same-seat browser refresh/multiple tabs and a 390×844 phone layout. The migrated Vercel production API still requires live verification after credentials and Auth are configured. Local tests ran on Node 24; repository CI targets Node 24 to match the deployment engine setting.
+- Production build and TypeScript compilation pass.
+- 60 unit/security tests pass: 52 engine tests, four server configuration/runtime regressions and four client identity regressions.
+- 14 Auth/Firestore emulator HTTP integration/security-rule tests pass. Total automated suite: 74 tests.
+- Production dependency audit reports zero known vulnerabilities. Development-only tooling retains upstream moderate advisories.
+- Real production Anonymous sign-in was verified with a disposable identity.
+- Real production eight-player Classic and Mafia Plus sessions both completed through Town victory. Verified room creation/join, private role assignment, forbidden cross-player/master reads, original-deadline phase progression, mandatory voting, elimination and rejoining after death.
+- Production private-credential seat transfer preserved identity/role/host/life status and revoked the old controller's API and private-document access.
+- Disposable live verification rooms and test identities were removed after the checks.
+- Temporary setup/verification helpers were removed; they are not part of the published game source.
+
+## Operating limits
+
+This is for personal party games within free-plan limits, not unlimited public traffic. No paid upgrades or overages are authorized. Heartbeats avoid rewriting unchanged projections and idle lobby/game-over state. With every browser closed, the next authorized request catches up elapsed phases using original deadlines and stops at mandatory voting; there is no always-on paid scheduler. Room retention is manual.
+
+The Vercel CLI is installed and authenticated. The official Codex plugin was installed in user scope. The separate MCP connection was skipped at the user's request. Existing Vercel/GitHub/Firebase project identities are preserved.
