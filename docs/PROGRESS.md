@@ -20,4 +20,5 @@ Deployment prerequisites still required before a playable live release:
 
 Free timers use authenticated browser deadline pulses plus server reconciliation. If every browser closes, the next request catches up using original deadlines and stops at mandatory voting. There is no always-on paid task worker. Quotas remain finite; no paid upgrades or overages are authorized.
 
-Original UI QA covered live setup/lobby, role reveal, same-seat browser refresh/multiple tabs and a 390×844 phone layout. The migrated Vercel production API still requires live verification after credentials and Auth are configured. Local tests ran on Node 24; repository CI targets Node 22 to match the deployment engine setting.
+Original UI QA covered live setup/lobby, role reveal, same-seat browser refresh/multiple tabs and a 390×844 phone layout. The migrated Vercel production API still requires live verification after credentials and Auth are configured. Local tests ran on Node 24; repository CI targets Node 24 to match the deployment engine setting.
+

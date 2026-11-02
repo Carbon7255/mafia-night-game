@@ -8,7 +8,7 @@ Free plans have usage limits; this is intended for personal party games, not unl
 
 Repository: `Carbon7255/mafia-night-game` · Vercel project: `mafia-night-game` · Firebase project: `mafia-companion-7255`.
 
-The repository includes the API at `api/game.ts`. Vercel deploys it with the frontend automatically. Build command: `npm run build`; output: `dist`; Node: 22.x. The SPA rewrite excludes `/api/` so game commands reach the real server.
+The repository includes the API at `api/game.ts`. Vercel deploys it with the frontend automatically. Build command: `npm run build`; output: `dist`; Node: 24.x. The SPA rewrite excludes `/api/` so game commands reach the real server.
 
 There are two one-time Firebase prerequisites:
 
@@ -29,7 +29,7 @@ Redeploy Vercel after adding the private environment variables. Then open [the e
 
 ## Local development (no private credential needed)
 
-Install Node 22 (22.12 or newer) and Java 21 or newer. In this folder:
+Install Node 24 and Java 21 or newer. In this folder:
 
 ```sh
 npm ci
@@ -71,3 +71,4 @@ There is no always-on paid worker. If every browser closes, the next request rec
 [Architecture](docs/ARCHITECTURE.md) · [Game rules](docs/GAME_RULES.md) · [Recovery](docs/RECONNECTION.md) · [Decisions](docs/DECISIONS.md) · [Progress](docs/PROGRESS.md)
 
 Official quota details: [Vercel Hobby](https://vercel.com/docs/plans/hobby), [Firestore free quota](https://firebase.google.com/docs/firestore/quotas).
+
