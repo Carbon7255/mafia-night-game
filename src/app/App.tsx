@@ -1,0 +1,888 @@
+import { useEffect, useRef, useState } from "react";
+import { doc, onSnapshot } from "firebase/firestore";
+import {
+  Moon,
+  Sun,
+  ArrowLeft,
+  ArrowRight,
+  Users,
+  Shield,
+  Menu,
+  X,
+  Check,
+  Copy,
+  Skull,
+  Radio,
+  Settings2,
+  KeyRound,
+  BookOpen,
+  Crown,
+  LogOut,
+  UserRound,
+} from "lucide-react";
+import { auth, db, command, initializeIdentity, clockOffset } from "./firebase";
+import {
+  defaults,
+  recommended,
+  ROLES,
+  descriptions,
+  team,
+  validateSettings,
+  type Settings,
+  type Role,
+} from "../../shared/model";
+import type { Room, Private, Panel } from "./types";
+import { GameContent } from "./GameContent";
+import { Home } from "./Home";
+import { CreateSetup } from "./CreateSetup";
+import { PlayerList } from "./PlayerList";
+type Screen =
+  "home" | "create" | "join" | "recover" | "profile" | "rules" | "game";
+const label = (r: Role, mode: string) =>
+  r === "Town" ? "Civilian" : r === "Mafia" ? "Regular Mafia" : r;
+const phaseNames: Record<string, string> = {
+  lobby: "The gathering",
+  reveal: "Your secret identity",
+  night: "The town sleeps",
+  morning: "Morning report",
+  discussion: "Trust is a dangerous thing",
+  voting: "Make your accusation",
+  results: "The verdict",
+  over: "The night is over",
+};
+export default function App() {
+  const restored = useRef("");
+  const latestPhase = useRef("");
+  const [uid, setUid] = useState(""),
+    [screen, setScreen] = useState<Screen>("home"),
+    [panel, setPanel] = useState<Panel>(null),
+    [room, setRoom] = useState<Room | null>(null),
+    [priv, setPriv] = useState<Private | null>(null),
+    [active, setActive] = useState(""),
+    [name, setName] = useState(localStorage.getItem("mn.name") || ""),
+    [code, setCode] = useState(""),
+    [credential, setCredential] = useState(""),
+    [recovery, setRecovery] = useState(""),
+    [request, setRequest] = useState(""),
+    [settings, setSettings] = useState<Settings>({
+      ...defaults,
+      lineup: recommended(8),
+    }),
+    [step, setStep] = useState(0),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [online, setOnline] = useState(navigator.onLine),
+    [connected, setConnected] = useState(false),
+    [now, setNow] = useState(Date.now()),
+    [target, setTarget] = useState(""),
+    [toggle, setToggle] = useState(false),
+    [showRole, setShowRole] = useState(false),
+    [needsProfile, setNeedsProfile] = useState(
+      !localStorage.getItem("mn.name"),
+    );
+  latestPhase.current = room?.phase || "";
+  useEffect(() => {
+    initializeIdentity()
+      .then((u) => setUid(u.uid))
+      .catch((e) => setError(e.message));
+    const timer = setInterval(() => setNow(Date.now() + clockOffset), 500);
+    const on = () => setOnline(true),
+      off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(
+      doc(db, "usersV2", uid),
+      (snap) => {
+        const c = snap.data()?.active || "";
+        setActive(c);
+        if (c && restored.current !== c) {
+          setCode(c);
+          setScreen("game");
+          restored.current = c;
+        } else if (!c) {
+          setRoom(null);
+          setPriv(null);
+          if (restored.current) setScreen("home");
+          restored.current = "";
+        }
+      },
+      (e) => setError(e.message),
+    );
+  }, [uid]);
+  useEffect(() => {
+    if (!active || !uid) return;
+    const a = onSnapshot(
+      doc(db, "roomsV2", active),
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (snap.exists()) {
+          setRoom(snap.data() as Room);
+          setConnected(!snap.metadata.fromCache);
+        }
+      },
+      (e) => {
+        setError(e.message);
+        setConnected(false);
+      },
+    );
+    const b = onSnapshot(
+      doc(db, "roomsV2", active, "private", uid),
+      (snap) => {
+        setPriv(snap.exists() ? (snap.data() as Private) : null);
+      },
+      (e) => setError(e.message),
+    );
+    const beat = () =>
+      command({ op: "heartbeat", code: active })
+        .then(() => setConnected(true))
+        .catch(() => setConnected(false));
+    void beat();
+    const t = setInterval(() => {
+      if (!["lobby", "over"].includes(latestPhase.current)) void beat();
+    }, 12000);
+    return () => {
+      a();
+      b();
+      clearInterval(t);
+    };
+  }, [active, uid]);
+  useEffect(() => {
+    if (!active || !room || ["lobby", "voting", "over"].includes(room.phase))
+      return;
+    const due = Math.min(
+      room.deadline ?? Infinity,
+      room.finalDeadline ?? Infinity,
+    );
+    if (!Number.isFinite(due)) return;
+    const timer = setTimeout(
+      () => {
+        void command({ op: "heartbeat", code: active }).catch(() =>
+          setConnected(false),
+        );
+      },
+      Math.max(100, due - Date.now() - clockOffset + 100),
+    );
+    return () => clearTimeout(timer);
+  }, [active, room?.version, room?.deadline, room?.finalDeadline, clockOffset]);
+  useEffect(() => {
+    setTarget("");
+    setToggle(false);
+    setShowRole(false);
+    setPanel(null);
+  }, [room?.version]);
+  useEffect(() => {
+    const a = room?.phase === "voting" ? priv?.vote : priv?.action;
+    if (a) {
+      setTarget(a.target || "");
+      setToggle(a.active);
+    }
+  }, [
+    priv?.action?.target,
+    priv?.action?.active,
+    priv?.vote?.target,
+    room?.phase,
+  ]);
+  const me = room?.players.find((p) => p.id === priv?.id),
+    host = room?.host === me?.id;
+  const seconds = Math.max(
+    0,
+    Math.ceil(((room?.finalDeadline ?? room?.deadline ?? now) - now) / 1000),
+  );
+  async function run(op: string, extra: Record<string, unknown> = {}) {
+    setError("");
+    setBusy(true);
+    try {
+      const r = await command({
+        op,
+        code: active || code,
+        version: room?.version,
+        ...extra,
+      });
+      if (r.recovery) {
+        setRecovery(r.recovery);
+        sessionStorage.setItem(`mn.recovery.${r.code}`, r.recovery);
+      }
+      if (r.recoveryRequest) setRequest(r.recoveryRequest);
+      if (r.code && ["create", "join", "recover"].includes(op)) {
+        setCode(r.code);
+        setActive(r.code);
+        setScreen("game");
+      }
+      return r;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Request failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function saveName() {
+    if (!name.trim()) {
+      setError("Enter your display name.");
+      return;
+    }
+    if (active && !(await run("rename", { name }))) return;
+    localStorage.setItem("mn.name", name.trim());
+    setNeedsProfile(false);
+    if (!active) {
+      setError("");
+      setScreen("home");
+    }
+  }
+  function back() {
+    setError("");
+    if (screen === "create" && step > 0) setStep(step - 1);
+    else setScreen("home");
+  }
+  const btn = (
+    text: string,
+    fn: () => void,
+    secondary = false,
+    disabled = false,
+  ) => (
+    <button
+      className={secondary ? "secondary" : ""}
+      disabled={busy || disabled}
+      onClick={fn}
+    >
+      {text}
+    </button>
+  );
+  const names = (ids: string[]) =>
+    ids
+      .map((id) => room?.players.find((p) => p.id === id)?.name || id)
+      .join(", ");
+  function roleContent() {
+    const r = priv?.role;
+    if (!r) return <p>Roles will be assigned when the game starts.</p>;
+    return (
+      <>
+        <div className={`role-badge ${team(r) === "Mafia" ? "red" : "blue"}`}>
+          <Shield size={28} />
+          <span>{team(r)} team</span>
+          <h2>{label(r, room?.settings.mode || "plus")}</h2>
+        </div>
+        <p>
+          {room?.settings.mode === "classic"
+            ? classicDescription(r)
+            : descriptions[r]}
+        </p>
+        {room?.settings.mode === "plus" && (
+          <p className="private">
+            {r === "Bodyguard"
+              ? `${priv.vests} vests remaining.`
+              : r === "Hitman"
+                ? priv.bullet
+                  ? "Your bullet is available while Godfather and regular Mafia are alive."
+                  : "Your attack ability is no longer available."
+                : r === "Godfather"
+                  ? priv.bullet
+                    ? "Daytime bullet unspent."
+                    : "Daytime bullet spent."
+                  : ["Judge", "Journalist"].includes(r)
+                    ? priv.used
+                      ? "One-use ability spent."
+                      : "One-use ability available."
+                    : "Your ability state is saved with your seat."}
+          </p>
+        )}
+        {priv?.teammates.length > 0 && (
+          <p className="private">Known Mafia: {names(priv.teammates)}</p>
+        )}
+        {priv?.hitmanKnown && (
+          <p className="private">
+            Identified Hitman: {names([priv.hitmanKnown])}
+          </p>
+        )}
+        <p className="muted">
+          Keep your identity to yourself. Close this card before showing your
+          screen.
+        </p>
+      </>
+    );
+  }
+  function rulesContent() {
+    const mode = room?.settings.mode || settings.mode;
+    return (
+      <>
+        <p>
+          8–16 friends. Mafia wins at parity; Town wins when every Mafia-aligned
+          player is eliminated. Dead players watch but cannot act or vote.
+        </p>
+        <p>
+          Night → morning → discussion → mandatory anonymous voting. A tied vote
+          gets one tie-breaker; a second tie eliminates nobody. No random
+          daytime votes.
+        </p>
+        {ROLES.filter(
+          (r) =>
+            mode === "plus" ||
+            ["Godfather", "Mafia", "Detective", "Doctor", "Town"].includes(r),
+        ).map((r) => (
+          <article className="rule" key={r}>
+            <strong>{label(r, mode)}</strong>
+            <p>
+              {mode === "classic" ? classicDescription(r) : descriptions[r]}
+            </p>
+          </article>
+        ))}
+      </>
+    );
+  }
+  const playerList = (selectable = false, ids?: string[]) => (
+    <PlayerList
+      room={room}
+      me={me}
+      target={target}
+      busy={busy}
+      toggle={toggle}
+      selectable={selectable}
+      ids={ids}
+      setTarget={setTarget}
+      run={run}
+    />
+  );
+
+  return (
+    <div className="app">
+      <header>
+        <button
+          className="brand"
+          onClick={() => {
+            if (screen !== "game") setScreen("home");
+          }}
+        >
+          <span className="brand-mark">
+            <Moon size={21} />
+          </span>
+          MAFIA <b>NIGHT</b>
+          <span className="edition">THE SOCIAL DEDUCTION GAME</span>
+        </button>
+        <div className="header-right">
+          <span
+            className={`connection ${online && (!active || connected) ? "" : "offline"}`}
+          >
+            <span className="status-dot" />
+            {!online
+              ? "Offline"
+              : active && !connected
+                ? "Reconnecting"
+                : "Live"}
+          </span>
+          {screen === "game" ? (
+            <button
+              aria-label="Open game menu"
+              className="icon-button"
+              onClick={() => setPanel("menu")}
+            >
+              <Menu />
+            </button>
+          ) : (
+            <button
+              className="profile-button"
+              onClick={() => setScreen("profile")}
+            >
+              <UserRound size={16} />
+              {name || "Your profile"}
+            </button>
+          )}
+        </div>
+      </header>
+      <main className="shell">
+        {error && (
+          <div className="error" role="alert">
+            {error}
+            <button aria-label="Dismiss error" onClick={() => setError("")}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {!online && (
+          <div className="notice">
+            You’re offline. Your seat is saved. Reconnecting will restore the
+            current phase.
+          </div>
+        )}
+        {screen === "home" ? (
+          <Home {...{ active, setStep, setSettings, setScreen, btn }} />
+        ) : screen === "game" ? (
+          <>
+            <div className="game-heading">
+              <div>
+                <div className="eyebrow">
+                  {room?.settings.mode === "classic"
+                    ? "CLASSIC MAFIA"
+                    : "MAFIA PLUS"}{" "}
+                  <span>ROOM {active}</span>
+                </div>
+                <h1>{phaseNames[room?.phase || "lobby"]}</h1>
+              </div>
+              {room?.deadline && room.phase !== "over" && (
+                <div className={`timer ${seconds <= 5 ? "urgent" : ""}`}>
+                  <span>
+                    {room.finalDeadline
+                      ? "FINAL COUNTDOWN"
+                      : room.phase === "voting" && seconds === 0
+                        ? "WAITING FOR VOTES"
+                        : "PHASE REMAINING"}
+                  </span>
+                  <strong>
+                    {Math.floor(seconds / 60)
+                      .toString()
+                      .padStart(2, "0")}
+                    :{(seconds % 60).toString().padStart(2, "0")}
+                  </strong>
+                </div>
+              )}
+            </div>
+            <GameContent
+              {...{
+                setError,
+                setScreen,
+                room,
+                priv,
+                me,
+                host,
+                seconds,
+                now,
+                target,
+                toggle,
+                showRole,
+                setPanel,
+                setShowRole,
+                setTarget,
+                setToggle,
+                run,
+                btn,
+                playerList,
+                roleContent,
+                names,
+              }}
+            />
+            {priv && room?.phase !== "lobby" && (
+              <details className="card private-reports">
+                <summary>My private results ({priv.reports.length})</summary>
+                {priv.reports.length ? (
+                  priv.reports.map((r, i) => (
+                    <p key={i}>
+                      <strong>Night {r.night}</strong> · {r.text}
+                    </p>
+                  ))
+                ) : (
+                  <p>No private reports yet.</p>
+                )}
+              </details>
+            )}
+          </>
+        ) : (
+          <div className="setup">
+            <button className="text-button back" onClick={back}>
+              <ArrowLeft size={16} /> Back
+            </button>
+            {screen === "create" ? (
+              <CreateSetup
+                {...{
+                  step,
+                  name,
+                  settings,
+                  setName,
+                  setSettings,
+                  setStep,
+                  run,
+                  btn,
+                }}
+              />
+            ) : screen === "join" ? (
+              <>
+                <div className="eyebrow">YOUR INVITATION TO THE NIGHT</div>
+                <h1>Take your seat.</h1>
+                <section className="card">
+                  <label>
+                    Your display name
+                    <input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      maxLength={24}
+                    />
+                  </label>
+                  <label>
+                    Room code
+                    <input
+                      className="code-input"
+                      value={code}
+                      onChange={(e) =>
+                        setCode(
+                          e.target.value
+                            .toUpperCase()
+                            .replace(/[^A-Z2-9]/g, "")
+                            .slice(0, 6),
+                        )
+                      }
+                      placeholder="ABC234"
+                    />
+                  </label>
+                  {btn(
+                    "Join private room",
+                    () => {
+                      localStorage.setItem("mn.name", name.trim());
+                      void run("join", { name });
+                    },
+                    false,
+                    code.length !== 6 || !name.trim(),
+                  )}
+                  <button
+                    className="text-button"
+                    onClick={() => setScreen("recover")}
+                  >
+                    Reclaim an existing seat <ArrowRight size={15} />
+                  </button>
+                </section>
+              </>
+            ) : screen === "recover" ? (
+              <>
+                <div className="eyebrow">PICK UP WHERE YOU LEFT OFF</div>
+                <h1>Your seat is saved.</h1>
+                <section className="card">
+                  {active &&
+                    btn("Return to my active room", () => setScreen("game"))}
+                  <label>
+                    Room code
+                    <input
+                      className="code-input"
+                      value={code}
+                      onChange={(e) =>
+                        setCode(e.target.value.toUpperCase().slice(0, 6))
+                      }
+                    />
+                  </label>
+                  <label>
+                    Private recovery credential
+                    <input
+                      value={credential}
+                      onChange={(e) => setCredential(e.target.value)}
+                      autoComplete="off"
+                      type="password"
+                      placeholder="Paste your private credential"
+                    />
+                  </label>
+                  {btn(
+                    "Recover my original seat",
+                    () => void run("recover", { credential }),
+                    false,
+                    code.length !== 6 || !credential,
+                  )}
+                  <div className="divider" />
+                  <h3>Lost your credential?</h3>
+                  <p>
+                    Request host assistance. Tell your host the request ID in
+                    person or over a trusted call. The host must explicitly
+                    match it to your original seat.
+                  </p>
+                  {btn(
+                    "Request host assistance",
+                    () =>
+                      void run("recoveryRequest", {
+                        label: name || "New device",
+                      }),
+                    true,
+                    code.length !== 6,
+                  )}
+                  {request && (
+                    <p className="private">
+                      Your request ID (valid 5 minutes):{" "}
+                      <strong>{request}</strong>. Wait for host approval; this
+                      page will restore your seat automatically.
+                    </p>
+                  )}
+                </section>
+              </>
+            ) : screen === "profile" ? (
+              <>
+                <div className="eyebrow">ONE IDENTITY. EVERY NIGHT.</div>
+                <h1>My profile.</h1>
+                <section className="card">
+                  <label>
+                    Display name
+                    <input
+                      maxLength={24}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
+                  {btn("Save display name", saveName)}
+                  <p className="muted">
+                    Your name can change. Your seat, role, and history stay with
+                    you. Tabs in this browser share one authenticated identity.
+                  </p>
+                  {active &&
+                    btn("Return to game", () => setScreen("game"), true)}
+                </section>
+              </>
+            ) : (
+              <>
+                <div className="eyebrow">KNOW THE GAME</div>
+                <h1>Roles & rules.</h1>
+                <section className="card">{rulesContent()}</section>
+              </>
+            )}
+          </div>
+        )}
+        <footer>
+          <span>MAFIA NIGHT</span>
+          <span>Good company. Questionable alibis.</span>
+          <button
+            onClick={() =>
+              screen === "game" ? setPanel("rules") : setScreen("rules")
+            }
+          >
+            How to play
+          </button>
+        </footer>
+      </main>
+      {needsProfile && !recovery && (
+        <div className="modal-backdrop">
+          <section
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="welcome-heading"
+          >
+            <div className="eyebrow">WELCOME TO THE TABLE</div>
+            <h2 id="welcome-heading">What should we call you?</h2>
+            <p>
+              Your browser remembers your identity. You can edit your name
+              anytime.
+            </p>
+            <label>
+              Display name
+              <input
+                value={name}
+                maxLength={24}
+                autoFocus
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            {btn("Save my profile", () => void saveName(), false, !name.trim())}
+          </section>
+        </div>
+      )}
+      {recovery && (
+        <div className="modal-backdrop">
+          <section className="modal">
+            <KeyRound />
+            <h2>Save your way back.</h2>
+            <p>
+              This credential restores your seat from another device. Keep it
+              private. The server stores only its hash.
+            </p>
+            <code className="credential">{recovery}</code>
+            <div className="actions">
+              {btn(
+                "Copy credential",
+                () =>
+                  void navigator.clipboard
+                    .writeText(recovery)
+                    .catch(() =>
+                      setError("Select and copy the credential manually."),
+                    ),
+                true,
+              )}
+              {btn("I’ve saved it", () => setRecovery(""))}
+            </div>
+          </section>
+        </div>
+      )}
+      {panel && (
+        <div className="modal-backdrop">
+          <section className="modal">
+            <div className="modal-heading">
+              <button
+                className="text-button"
+                onClick={() =>
+                  panel === "menu" ? setPanel(null) : setPanel("menu")
+                }
+              >
+                <ArrowLeft size={16} /> Back to{" "}
+                {panel === "menu" ? "game" : "menu"}
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Close menu"
+                onClick={() => setPanel(null)}
+              >
+                <X />
+              </button>
+            </div>
+            {panel === "menu" ? (
+              <>
+                <h2>At your table.</h2>
+                {(
+                  [
+                    ["role", "My Role", Shield],
+                    ["info", "Game Info", Users],
+                    ["rules", "Roles & Rules", BookOpen],
+                    ["profile", "My Profile", UserRound],
+                    ["recovery", "Seat Recovery", KeyRound],
+                  ] as const
+                ).map(([p, t, Icon]) => (
+                  <button
+                    className="menu-item"
+                    key={p}
+                    onClick={() => setPanel(p)}
+                  >
+                    <Icon size={18} />
+                    {t}
+                    <ArrowRight size={16} />
+                  </button>
+                ))}
+                <button
+                  className="menu-item"
+                  onClick={() => {
+                    setPanel(null);
+                    setScreen("home");
+                  }}
+                >
+                  <LogOut size={18} />
+                  Leave Game Screen <ArrowRight size={16} />
+                </button>
+                <p className="muted">
+                  Leaving the screen keeps your seat and all saved actions.
+                </p>
+              </>
+            ) : panel === "role" ? (
+              roleContent()
+            ) : panel === "rules" ? (
+              rulesContent()
+            ) : panel === "profile" ? (
+              <>
+                <h2>My profile</h2>
+                <label>
+                  Display name
+                  <input
+                    value={name}
+                    maxLength={24}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </label>
+                {btn("Save name", saveName)}
+              </>
+            ) : panel === "info" ? (
+              <>
+                <h2>Game info</h2>
+                <p>
+                  Room {room?.code} ·{" "}
+                  {room?.settings.mode === "plus"
+                    ? "Mafia Plus"
+                    : "Classic Mafia"}{" "}
+                  · {room?.phase} · Day/night {room?.day}
+                </p>
+                {playerList()}
+                <h3>Role lineup</h3>
+                <p>
+                  {(room?.settings.custom
+                    ? room.settings.lineup
+                    : recommended(room?.settings.size || 8, room?.settings.mode)
+                  )
+                    .map((r) => label(r, room?.settings.mode || "plus"))
+                    .join(" · ")}
+                </p>
+                <h3>Timers (seconds)</h3>
+                <p>
+                  Night {room?.settings.night} · Discussion{" "}
+                  {room?.settings.minDiscussion}–{room?.settings.maxDiscussion}{" "}
+                  · Voting {room?.settings.voting} · Morning{" "}
+                  {room?.settings.morning} · Results {room?.settings.results}
+                </p>
+                <h3>Public history</h3>
+                {room?.history.map((h, i) => (
+                  <p className="history" key={i}>
+                    {h}
+                  </p>
+                ))}
+              </>
+            ) : (
+              <>
+                <h2>Seat recovery</h2>
+                <p>
+                  Generate a new credential to replace the previous one. The
+                  previous credential stops working immediately.
+                </p>
+                {btn(
+                  "Generate new private credential",
+                  () => void run("rotateRecovery"),
+                  true,
+                )}
+                {host && (
+                  <>
+                    <div className="divider" />
+                    <h3>Host-assisted transfers</h3>
+                    <p>
+                      Verify the request ID with the player over a trusted
+                      channel. Select their original seat only after verifying
+                      their identity. Approval immediately revokes the old
+                      device.
+                    </p>
+                    {Object.entries(priv?.recoveryRequests || {}).map(
+                      ([id, r]) => (
+                        <div className="danger-box" key={id}>
+                          <p>
+                            {r.label} · <strong>{id}</strong>
+                          </p>
+                          <select
+                            defaultValue=""
+                            onChange={(e) => setTarget(e.target.value)}
+                          >
+                            <option value="">Choose original seat</option>
+                            {room?.players.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                          {btn(
+                            "Approve transfer to selected seat",
+                            () =>
+                              void run("approveRecovery", {
+                                recoveryRequest: id,
+                                seat: target,
+                              }),
+                            true,
+                            !target,
+                          )}
+                        </div>
+                      ),
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+function classicDescription(r: Role) {
+  return (
+    (
+      {
+        Godfather:
+          "Mafia. Know your Mafia teammates. Cast one night kill vote. If highest totals tie, your target wins if it is tied. Appears Town to Detective. No gun or takeover.",
+        Mafia:
+          "Mafia. Know Godfather and fellow Mafia. Each living Mafia casts one night kill vote. Cannot target Mafia teammates. Without a deciding Godfather vote, tied highest targets are chosen randomly.",
+        Detective:
+          "Town. Investigate one living player each night. Godfather appears Town, regular Mafia appear Mafia, and everyone else appears Town. Results are private.",
+        Doctor:
+          "Town. Protect one living player each night, including yourself. Cannot protect the same person on consecutive nights. Blocks the Mafia night attack.",
+        Town: "Town. Civilian with no night action. Discuss, deduce, and vote.",
+      } as Partial<Record<Role, string>>
+    )[r] || ""
+  );
+}

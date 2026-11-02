@@ -1,0 +1,423 @@
+import type { ReactNode } from "react";
+import {
+  Radio,
+  Users,
+  Moon,
+  Sun,
+  Skull,
+  Crown,
+  Shield,
+  ArrowRight,
+  Copy,
+} from "lucide-react";
+import type { Room, Private, Panel } from "./types";
+import type { Role } from "../../shared/model";
+const label = (r: Role, _mode: string) =>
+  r === "Town" ? "Civilian" : r === "Mafia" ? "Regular Mafia" : r;
+interface Props {
+  setError: (v: string) => void;
+  setScreen: (v: "home") => void;
+  room: Room | null;
+  priv: Private | null;
+  me: Room["players"][number] | undefined;
+  host: boolean;
+  seconds: number;
+  now: number;
+  target: string;
+  toggle: boolean;
+  showRole: boolean;
+  setPanel: (v: Panel) => void;
+  setShowRole: (v: boolean) => void;
+  setTarget: (v: string) => void;
+  setToggle: (v: boolean) => void;
+  run: (op: string, extra?: Record<string, unknown>) => Promise<any>;
+  btn: (
+    text: string,
+    fn: () => void,
+    secondary?: boolean,
+    disabled?: boolean,
+  ) => ReactNode;
+  playerList: (selectable?: boolean, ids?: string[]) => ReactNode;
+  roleContent: () => ReactNode;
+  names: (ids: string[]) => string;
+}
+export function GameContent({
+  setError,
+  setScreen,
+  room,
+  priv,
+  me,
+  host,
+  seconds,
+  now,
+  target,
+  toggle,
+  showRole,
+  setPanel,
+  setShowRole,
+  setTarget,
+  setToggle,
+  run,
+  btn,
+  playerList,
+  roleContent,
+  names,
+}: Props) {
+  if (!room || !priv)
+    return (
+      <section className="card">
+        <Radio />
+        <h2>Restoring your seat…</h2>
+        <p>Your current phase will appear as soon as the server connects.</p>
+      </section>
+    );
+  if (room.phase === "lobby")
+    return (
+      <>
+        <div className="lobby-grid">
+          <section className="card">
+            <div className="eyebrow">
+              <Users size={14} /> THE GUEST LIST{" "}
+              <span>
+                {room.players.length} / {room.settings.size}
+              </span>
+            </div>
+            {playerList()}
+            <div className="notice">
+              <Radio size={17} />
+              <span>
+                New arrivals appear here automatically. Keep this tab open.
+              </span>
+            </div>
+          </section>
+          <section className="card">
+            <div className="eyebrow">PRIVATE ROOM</div>
+            <h2>Invite your suspects.</h2>
+            <p>
+              Share this room code with your friends. Your recovery credential
+              is private.
+            </p>
+            <button
+              className="room-code"
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(room.code)
+                  .catch(() => setError("Copy the room code shown here."))
+              }
+            >
+              {room.code}
+              <Copy size={20} />
+            </button>
+            <div className="divider" />
+            <p>
+              <strong>
+                {room.settings.mode === "plus" ? "Mafia Plus" : "Classic Mafia"}
+              </strong>{" "}
+              · {room.settings.size} players
+            </p>
+            <p className="muted">
+              {room.settings.night}s night · {room.settings.minDiscussion / 60}–
+              {room.settings.maxDiscussion / 60}m discussion
+            </p>
+            {host ? (
+              btn(
+                "Start the night",
+                () => void run("start"),
+                false,
+                room.players.length !== room.settings.size,
+              )
+            ) : (
+              <div className="notice">Waiting for the host to start.</div>
+            )}
+            <button className="text-button" onClick={() => setPanel("info")}>
+              View lineup & settings <ArrowRight size={15} />
+            </button>
+          </section>
+        </div>
+      </>
+    );
+  if (room.phase === "over")
+    return (
+      <section className="card centered">
+        <Crown size={48} />
+        <div className="eyebrow">GAME OVER</div>
+        <h2>{room.winner} wins.</h2>
+        <p>{room.result}</p>
+        <div className="players">
+          {room.players.map((p) => (
+            <div className="player" key={p.id}>
+              <span>{p.name}</span>
+              <strong>
+                {"role" in p ? label(p.role as Role, room.settings.mode) : ""}
+              </strong>
+            </div>
+          ))}
+        </div>
+        {btn("Return home", () => setScreen("home"))}
+      </section>
+    );
+  if (room.phase === "reveal")
+    return (
+      <section className="card centered">
+        <Shield size={40} />
+        <h2>A secret worth keeping.</h2>
+        <p>
+          Find out who you are. When everyone is ready, the first night begins.
+        </p>
+        {showRole
+          ? roleContent()
+          : btn("Reveal my role", () => setShowRole(true))}
+        {showRole && btn("Hide role", () => setShowRole(false), true)}
+        {btn("I’m ready", () => void run("ready"), true)}
+      </section>
+    );
+  if (!me?.alive)
+    return (
+      <section className="card">
+        <Skull size={40} />
+        <h2>You are eliminated.</h2>
+        <p>
+          You remain part of the room and win with your team. Watch the current
+          phase and public history.
+        </p>
+        <p>{room.result}</p>
+        {playerList()}
+      </section>
+    );
+  if (room.phase === "night")
+    return (
+      <section className="card">
+        <div className="eyebrow">
+          <Moon size={16} /> NIGHT {room.day} · PRIVATE ACTION
+        </div>
+        <h2>
+          {priv.kind === "none" ? "Keep your secrets." : "Make your move."}
+        </h2>
+        <p>
+          {priv.kind === "none"
+            ? "You have no available night action. Watch the countdown while the town sleeps."
+            : priv.kind === "select"
+              ? "Choose an anonymous killer. Their identity and target are hidden."
+              : priv.kind === "toggle"
+                ? "Activate your ability for the following day, or save it."
+                : "Select your target. Your choice is private."}
+        </p>
+        {priv.kind === "target" && playerList(true, priv.targets)}
+        {priv.kind === "select" && (
+          <div className="choices">
+            {priv.options.map((id, i) => (
+              <button
+                className={target === id ? "selected secondary" : "secondary"}
+                key={id}
+                onClick={() => {
+                  setTarget(id);
+                  void run("night", {
+                    action: { target: id, active: false, confirmed: false },
+                  });
+                }}
+              >
+                Anonymous killer {i + 1}
+              </button>
+            ))}
+          </div>
+        )}
+        {priv.kind === "toggle" && (
+          <label className="checkline">
+            <input
+              type="checkbox"
+              checked={toggle}
+              onChange={(e) => {
+                setToggle(e.target.checked);
+                void run("night", {
+                  action: {
+                    target: null,
+                    active: e.target.checked,
+                    confirmed: false,
+                  },
+                });
+              }}
+            />{" "}
+            Use my ability tonight
+          </label>
+        )}
+        {priv.kind !== "none" && (
+          <>
+            <div className="actions">
+              {btn(
+                priv.action?.confirmed
+                  ? "Confirmed · waiting for others"
+                  : !target && priv.kind !== "toggle"
+                    ? "Confirm no action"
+                    : "Confirm action",
+                () =>
+                  void run("night", {
+                    action: {
+                      target: target || null,
+                      active: toggle,
+                      confirmed: true,
+                    },
+                  }),
+              )}
+              {btn(
+                "No action tonight",
+                () => {
+                  setTarget("");
+                  setToggle(false);
+                  void run("night", {
+                    action: { target: null, active: false, confirmed: false },
+                  });
+                },
+                true,
+              )}
+            </div>
+            <p className="muted">
+              Changing a confirmed action cancels the final countdown. Confirm
+              again after editing. Missing actions resolve as no action.
+            </p>
+          </>
+        )}
+        {priv.collective.length > 0 && (
+          <div className="notice">
+            Mafia kill votes:{" "}
+            {priv.collective
+              .map(
+                (v) =>
+                  `${names([v.id])} → ${v.target ? names([v.target]) : "not selected"}`,
+              )
+              .join(" · ")}
+          </div>
+        )}
+        <div className="notice">
+          {room.confirmed} / {room.required} actions confirmed{" "}
+          {room.finalDeadline && "· Final countdown"}
+        </div>
+      </section>
+    );
+  if (room.phase === "discussion")
+    return (
+      <section className="card">
+        <div className="eyebrow">
+          <Sun size={16} /> DAY {room.day}
+        </div>
+        <h2>Who’s telling the truth?</h2>
+        <p>
+          Talk with your friends in person or on your own voice call. Compare
+          stories, ask questions, and watch what goes unsaid.
+        </p>
+        {playerList()}
+        <div className="notice">
+          {now < room.started + room.settings.minDiscussion * 1000
+            ? `Voting unlocks in ${Math.ceil((room.started + room.settings.minDiscussion * 1000 - now) / 1000)} seconds.`
+            : `${room.skip.length} / ${room.players.filter((p) => p.alive).length} agree to vote early.`}
+        </div>
+        {btn(
+          room.skip.includes(me.id) ? "Withdraw my agreement" : "Ready to vote",
+          () => void run("skip", { yes: !room.skip.includes(me.id) }),
+          false,
+          now < room.started + room.settings.minDiscussion * 1000,
+        )}
+        {priv.canShoot && (
+          <div className="danger-box">
+            <h3>Daytime bullet</h3>
+            <p>
+              The server verifies the regular Mafia death condition. Shooting
+              publicly reveals you.
+            </p>
+            <select value={target} onChange={(e) => setTarget(e.target.value)}>
+              <option value="">Choose a living target</option>
+              {room.players
+                .filter((p) => p.alive && p.id !== me.id)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+            </select>
+            {btn(
+              "Fire my one bullet",
+              () => void run("shoot", { target }),
+              false,
+              !target,
+            )}
+          </div>
+        )}
+      </section>
+    );
+  if (room.phase === "voting") {
+    const candidates = room.players
+      .filter(
+        (p) =>
+          p.alive &&
+          p.id !== me.id &&
+          (!room.ties.length || room.ties.includes(p.id)),
+      )
+      .map((p) => p.id);
+    return (
+      <section className="card">
+        <div className="eyebrow">
+          {room.round ? "ONE TIE-BREAKER ROUND" : "ANONYMOUS VOTING"}
+        </div>
+        <h2>
+          {seconds === 0
+            ? "Waiting for every vote."
+            : "Who should face the verdict?"}
+        </h2>
+        <p>
+          Every living player must confirm. Votes stay private.{" "}
+          {room.round
+            ? "Only tied candidates are eligible. A second tie means no elimination."
+            : "Choose another living player."}
+        </p>
+        {playerList(true, candidates)}
+        {btn(
+          priv.vote?.confirmed
+            ? "Vote confirmed · change above"
+            : "Confirm my vote",
+          () =>
+            void run("vote", {
+              action: { target, confirmed: true, active: false },
+            }),
+          false,
+          !target,
+        )}
+        <div className="notice">
+          {room.confirmed} / {room.required} votes confirmed.{" "}
+          {seconds === 0 &&
+            "The target timer ended. Missing votes are still required."}
+        </div>
+        {seconds === 0 &&
+          host &&
+          btn(
+            "Request emergency resolution",
+            () => void run("emergency"),
+            true,
+          )}
+        {room.emergency && (
+          <div className="danger-box">
+            <h3>Disconnected voter recovery</h3>
+            <p>
+              Unavailable: {names(room.emergency.missing)}. All other living
+              players must approve; reconnecting cancels the request.
+            </p>
+            {btn(
+              `Approve (${room.emergency.approvals.length})`,
+              () => void run("approveEmergency"),
+              true,
+            )}
+          </div>
+        )}
+      </section>
+    );
+  }
+  return (
+    <section className="card centered">
+      <Sun size={40} />
+      <div className="eyebrow">
+        {room.phase === "morning" ? `MORNING ${room.day}` : "PUBLIC VERDICT"}
+      </div>
+      <h2>{room.result}</h2>
+      <p>The next phase begins automatically.</p>
+      {playerList()}
+    </section>
+  );
+}

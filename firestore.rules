@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn() { return request.auth != null; }
+  function member(code) { return signedIn() && exists(/databases/$(database)/documents/roomsV2/$(code)/members/$(request.auth.uid)); }
+  match /roomsV2/{code} {
+   allow get: if member(code);
+   allow list, write: if false;
+   match /private/{uid} { allow get: if member(code) && request.auth.uid == uid; allow list, write: if false; }
+   match /members/{uid} { allow get: if signedIn() && request.auth.uid == uid; allow list, write: if false; }
+  }
+  match /usersV2/{uid} { allow get: if signedIn() && request.auth.uid == uid; allow list, write: if false; }
+  match /{document=**} { allow read, write: if false; }
+ }
+}
