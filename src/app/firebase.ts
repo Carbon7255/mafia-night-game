@@ -5,6 +5,7 @@ import {
   indexedDBLocalPersistence,
   signInAnonymously,
   connectAuthEmulator,
+  type User,
 } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 const env = import.meta.env;
@@ -24,20 +25,47 @@ if (env.VITE_USE_EMULATORS === "true") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8085);
 }
-export async function initializeIdentity() {
-  await setPersistence(auth, indexedDBLocalPersistence);
-  async function init() {
-    await auth.authStateReady();
-    if (!auth.currentUser) await signInAnonymously(auth);
-    return auth.currentUser!;
-  }
-  return navigator.locks
-    ? navigator.locks.request("mafia-night-auth", init)
-    : init();
+let identityPromise: Promise<User> | undefined;
+export function initializeIdentity(): Promise<User> {
+  if (identityPromise) return identityPromise;
+  identityPromise = (async () => {
+    await setPersistence(auth, indexedDBLocalPersistence);
+    async function init() {
+      await auth.authStateReady();
+      if (!auth.currentUser) await signInAnonymously(auth);
+      if (!auth.currentUser)
+        throw Error("Could not restore your player identity.");
+      return auth.currentUser;
+    }
+    return navigator.locks
+      ? navigator.locks.request("mafia-night-auth", init)
+      : init();
+  })().catch((error: unknown) => {
+    identityPromise = undefined;
+    const code = (error as { code?: string })?.code;
+    if (
+      code === "auth/operation-not-allowed" ||
+      code === "auth/configuration-not-found"
+    ) {
+      throw Error(
+        "Guest sign-in is not enabled yet. The host needs to enable Anonymous sign-in in Firebase Authentication (free).",
+      );
+    }
+    if (code === "auth/network-request-failed") {
+      throw Error(
+        "Could not connect to guest sign-in. Check your connection and try again.",
+      );
+    }
+    throw error instanceof Error
+      ? error
+      : Error(
+          "Could not restore your player identity. Please reload and try again.",
+        );
+  });
+  return identityPromise;
 }
 export async function command(data: Record<string, unknown>) {
-  const user = auth.currentUser;
-  if (!user) throw Error("Sign in before playing.");
+  const user = auth.currentUser || (await initializeIdentity());
   const start = Date.now();
   const payload = { ...data, requestId: crypto.randomUUID() };
   const response = await fetch("/api/game", {
@@ -48,6 +76,11 @@ export async function command(data: Record<string, unknown>) {
     },
     body: JSON.stringify(payload),
   });
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw Error(
+      "The game server is temporarily unavailable. Please try again shortly.",
+    );
+  }
   const body = await response.json();
   if (!response.ok || body.error)
     throw Error(body.error?.message || "Could not reach the game server.");

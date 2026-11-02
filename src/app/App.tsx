@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
 import {
   Moon,
   Sun,
@@ -82,6 +83,9 @@ export default function App() {
     );
   latestPhase.current = room?.phase || "";
   useEffect(() => {
+    const stopAuth = onAuthStateChanged(auth, (user) =>
+      setUid(user?.uid || ""),
+    );
     initializeIdentity()
       .then((u) => setUid(u.uid))
       .catch((e) => setError(e.message));
@@ -91,6 +95,7 @@ export default function App() {
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
     return () => {
+      stopAuth();
       clearInterval(timer);
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
