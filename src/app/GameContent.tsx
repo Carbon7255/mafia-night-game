@@ -168,7 +168,7 @@ export function GameContent({
             )}
             <p className="muted">
               {room.settings.playingStyle === "online"
-                ? "Online · external voice chat"
+                ? "Online · optional group call"
                 : "In Person · devices only"}
             </p>
             <div className="divider" />
@@ -417,12 +417,13 @@ export function GameContent({
         {priv.silenced && (
           <p className="notice">
             You are silenced for this entire discussion. You can still vote. Do
-            not speak until voting begins, including in any external voice chat.
+            not speak until voting begins, including in the group call or
+            external voice chat.
           </p>
         )}
         <p>
           {room.settings.playingStyle === "online"
-            ? "Talk using your preferred voice chat. "
+            ? "Use the group call above or your preferred voice chat. "
             : "Talk with your friends in person. "}
           Compare stories, ask questions, and watch what goes unsaid.
         </p>

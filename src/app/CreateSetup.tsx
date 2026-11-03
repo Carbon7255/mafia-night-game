@@ -97,12 +97,12 @@ export function CreateSetup({
                 }
               >
                 <option value="in-person">In Person</option>
-                <option value="online">Online · use your own voice chat</option>
+                <option value="online">Online · optional group call</option>
               </select>
             </label>
             <p className="muted">
               {settings.playingStyle === "online"
-                ? "Play remotely using your preferred voice chat. Built-in calling is not included."
+                ? "Play remotely with an optional Jitsi group call. Everyone manages their own microphone; the meeting starter signs in to Jitsi."
                 : "Play together using your own devices. No camera or microphone access."}{" "}
               This choice stays fixed for the game.
             </p>

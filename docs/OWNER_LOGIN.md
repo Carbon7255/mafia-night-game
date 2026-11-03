@@ -65,6 +65,8 @@ stop deadlines, clear actions/recovery, notify indexed players, and prevent
 reconnection or catch-up from reopening a room. Deletion is recursive and
 retryable; large cleanup may require Retry Deletion after a request timeout.
 
-Built-in calls have been removed. Both playing styles use external conversation;
-no camera/microphone access is requested. Physical-device visual checks are
-separate from emulator checks.
+Online rooms offer an optional Jitsi call after Join Call. The first participant
+starting the meeting signs in to Jitsi; other players can join as guests.
+Microphone/camera start off; muting is voluntary, with role/life-state reminders.
+In Person never loads the call. See OWNER_AND_VIDEO.md. Physical-device call
+checks are separate from automated checks.

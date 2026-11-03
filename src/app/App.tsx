@@ -51,6 +51,7 @@ import { Guide, RoleReference } from "./Guide";
 import { GameInfo } from "./GameInfo";
 import { Dialog } from "./Dialog";
 import { OwnerDashboard } from "./OwnerDashboard";
+import { JitsiCall } from "./JitsiCall";
 import { RoleArt } from "./RoleArt";
 type Screen =
   | "home"
@@ -544,6 +545,19 @@ export default function App() {
                 </div>
               )}
             </div>
+            {room &&
+              priv &&
+              me &&
+              room.settings.playingStyle === "online" &&
+              room.phase !== "over" && (
+                <JitsiCall
+                  key={`${room.code}:${room.host}`}
+                  room={room}
+                  name={me.name}
+                  alive={me.alive}
+                  silenced={!!priv.silenced && room.phase === "discussion"}
+                />
+              )}
             {host && room && room.phase !== "over" && (
               <button
                 className="text-button"

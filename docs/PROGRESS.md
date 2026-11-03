@@ -1,3 +1,33 @@
+# Optional simple Jitsi call — November 2, 2026
+
+The user authorized optional calls with voluntary muting. Added an Online-only
+Jitsi panel, loaded after Join Call, with devices off, private silence/elimination
+reminders, Leave/Retry controls and a separate-tab fallback. Private phases dispose
+the embedded call; separately opened tabs remain the user's responsibility.
+Jitsi meeting moderators use native mute controls. App owner/host permissions do
+not automatically confer a Jitsi moderator role. The public meeting starter must
+sign in to Jitsi; guests can subsequently join without accounts.
+
+No backend game logic, owner authentication, Firestore rules, role mechanics,
+room lifecycle, service credentials, dependencies, or billing settings changed.
+Calls never participate in gameplay transactions or room closure. The opaque
+meeting name uses the existing immutable random host seat and short room code;
+no role, vote, Firebase token, owner password or recovery credential is supplied.
+In Person and screens outside the game never initialize the call.
+
+Verification: 110 unit/policy tests and the production TypeScript/Vite build pass.
+New checks cover room isolation, invalid meeting IDs, voluntary reminders, no
+script load on import, shared concurrent loading, network-failure retry and
+load-timeout recovery. Jitsi embed script and public service return HTTP 200.
+No physical-device two-person media call has been verified in this session;
+the meeting starter must complete Jitsi sign-in and test with another device.
+Existing backend/emulator verification remains applicable because backend files
+were not changed. Current instructions: docs/OWNER_AND_VIDEO.md.
+
+The following sections record earlier implementation states.
+
+---
+
 # Built-in calling removed and room exits fixed — November 2, 2026
 
 Removed the LiveKit browser/server integration, device controls, media token/grant

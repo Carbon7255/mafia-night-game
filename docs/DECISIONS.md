@@ -1,3 +1,12 @@
+# Current update — optional simple Jitsi calls
+
+The user explicitly authorizes voluntary muting. Online rooms offer the free
+public Jitsi embed after Join Call; In Person never loads it. Silenced and
+eliminated players are reminded to stay muted. Native Jitsi moderator privileges
+are independent of app ownership. No game/room lifecycle command contacts the
+call service, and no LiveKit integration or credentials are restored. The prior
+calling notes below are historical.
+
 # Current update — built-in calls removed
 
 The user requested removal of the non-working call integration. LiveKit client,
