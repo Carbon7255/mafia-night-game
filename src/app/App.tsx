@@ -302,7 +302,7 @@ export default function App() {
     room?.phase,
   ]);
   const me = room?.players.find((p) => p.id === priv?.id),
-    host = room?.host === me?.id;
+    host = !!me && room?.host === me.id;
   const seconds = Math.max(
     0,
     Math.ceil(((room?.finalDeadline ?? room?.deadline ?? now) - now) / 1000),

@@ -22,27 +22,50 @@ export async function manageGames(db: Firestore, uid: string, data: any) {
       .collection("gamesV2")
       .orderBy(FieldPath.documentId())
       .limit(30);
-    if (data.cursor) query = query.startAfter(codeOf(data.cursor));
+    if (data.cursor) {
+      if (
+        typeof data.cursor !== "string" ||
+        !/^[A-Za-z0-9_-]{1,128}$/.test(data.cursor)
+      )
+        throw new GameError("invalid-argument", "Invalid game-list cursor.");
+      query = query.startAfter(data.cursor);
+    }
     const page = await query.get();
-    const games = page.docs.map((doc) => {
-      const g = doc.data() as Game;
-      return {
-        code: doc.id,
-        host: g.players.find((p) => p.id === g.host)?.name || "Unknown",
-        players: g.players.length,
-        phase: g.phase,
-        day: g.day,
-        created: g.created,
-        closedAt: g.closedAt || null,
-        status: g.deleting
-          ? "Deleting"
-          : g.closedLobby
-            ? "Closed"
-            : g.phase === "over"
-              ? "Finished"
-              : "Active",
-      };
-    });
+    // Historical collections can contain administrative/non-game records.
+    // Preserve them and expose only actual rooms with an expected shape.
+    const games = page.docs
+      .filter((doc) => {
+        const value = doc.data();
+        return (
+          /^[A-Z2-9]{6}$/.test(doc.id) &&
+          Array.isArray(value.players) &&
+          value.players.every(
+            (p: any) =>
+              p && typeof p.id === "string" && typeof p.name === "string",
+          ) &&
+          typeof value.phase === "string" &&
+          typeof value.created === "number"
+        );
+      })
+      .map((doc) => {
+        const g = doc.data() as Game;
+        return {
+          code: doc.id,
+          host: g.players.find((p) => p.id === g.host)?.name || "Unknown",
+          players: g.players.length,
+          phase: g.phase,
+          day: g.day,
+          created: g.created,
+          closedAt: g.closedAt || null,
+          status: g.deleting
+            ? "Deleting"
+            : g.closedLobby
+              ? "Closed"
+              : g.phase === "over"
+                ? "Finished"
+                : "Active",
+        };
+      });
     const jobs = await db.collection("deletionJobs").limit(30).get();
     for (const job of jobs.docs)
       if (!games.some((g) => g.code === job.id))
@@ -141,9 +164,17 @@ export async function manageGames(db: Firestore, uid: string, data: any) {
           if (user.data()?.active === code)
             tx.set(
               user.ref,
-              { active: null, notice: g.result },
+              { active: null, seat: FieldValue.delete(), notice: g.result },
               { merge: true },
             );
+          else if (
+            data.op === "deleteGame" &&
+            !user.data()?.active &&
+            g.players.some(
+              (p: any) => p.uid === user.id && p.id === user.data()?.seat,
+            )
+          )
+            tx.update(user.ref, { seat: FieldValue.delete() });
       });
     }
     if (data.op === "deleteGame") {
@@ -164,8 +195,10 @@ export async function manageGames(db: Firestore, uid: string, data: any) {
                 patch.active = null;
                 patch.seat = FieldValue.delete();
               }
-              if (user?.lastCreate?.code === code)
+              if (user?.lastCreate?.code === code) {
                 patch.lastCreate = FieldValue.delete();
+                if (!user.active) patch.seat = FieldValue.delete();
+              }
               if (Object.keys(patch).length) tx.update(index.ref, patch);
             });
           indexes = await db

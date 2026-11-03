@@ -895,7 +895,13 @@ it("regular hosts create without owner passwords; global dashboard and delete st
   const owner = await ownerClient(),
     host = await client(),
     stranger = await client();
+  await db.doc("gamesV2/legacy-config").set({ uid: "not-a-room" });
   const a = await call(host, "create", { name: "Host", settings: defaults });
+  const listing = await call(owner, "listGames");
+  expect(listing.games.some((g: any) => g.code === "legacy-config")).toBe(
+    false,
+  );
+  expect((await db.doc("gamesV2/legacy-config").get()).exists).toBe(true);
   const b = await call(stranger, "create", {
     name: "Other host",
     settings: defaults,
