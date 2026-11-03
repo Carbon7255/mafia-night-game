@@ -1,5 +1,5 @@
 import { beforeAll, afterAll, it, expect, vi } from "vitest";
-import { defaults, recommended, type Game } from "../shared/model";
+import { defaults, recommended, team, type Game } from "../shared/model";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 let admin: any, db: any;
@@ -1008,5 +1008,136 @@ it.each(["in-person", "online"] as const)(
     expect((await db.doc(`usersV2/${guest.uid}`).get()).data().active).toBe(
       newer.code,
     );
+  },
+);
+
+it.each(["plus", "classic"] as const)(
+  "%s: resolved ballot visibility, dead-only role reads, and active-room projection migration",
+  async (mode) => {
+    const clients = await Promise.all(
+      Array.from({ length: 8 }, () => client()),
+    );
+    const host = clients[0];
+    const created = await call(host, "create", {
+      name: "Visibility host",
+      settings: { ...defaults, mode, lineup: recommended(8, mode) },
+    });
+    const code = created.code;
+    for (let i = 1; i < 8; i++)
+      await call(clients[i], "join", { code, name: "Visibility " + i });
+    let g = await state(code);
+    await call(host, "start", { code, version: g.version });
+    g = await state(code);
+    if (g.phase === "reveal")
+      for (const c of clients)
+        await call(c, "ready", { code, version: g.version });
+    g = await state(code);
+    const controlled = (id: string) => clients.find((c) => c.uid === id)!;
+    async function privateRead(c: Client, uid = c.uid) {
+      return fetch(
+        `http://127.0.0.1:8085/v1/projects/${project}/databases/(default)/documents/roomsV2/${code}/private/${uid}`,
+        { headers: { Authorization: "Bearer " + c.token } },
+      );
+    }
+    const gf = g.players.find((p) => p.role === "Godfather")!;
+    const towns = g.players.filter((p) => team(p.role) === "Town");
+    if (mode === "classic") {
+      const mafia = g.players.find((p) => p.role === "Mafia")!;
+      await call(controlled(gf.uid), "night", {
+        code,
+        version: g.version,
+        action: { target: towns[0].id, active: false, confirmed: false },
+      });
+      let view = (
+        await db.doc(`roomsV2/${code}/private/${mafia.uid}`).get()
+      ).data();
+      expect(view.collective.find((v: any) => v.id === gf.id)).toEqual({
+        id: gf.id,
+        target: towns[0].id,
+        confirmed: false,
+      });
+      const firstUpdate = (
+        await db.doc(`roomsV2/${code}/private/${mafia.uid}`).get()
+      ).updateTime;
+      await call(controlled(gf.uid), "night", {
+        code,
+        version: g.version,
+        action: { target: towns[0].id, active: false, confirmed: true },
+      });
+      const second = await db.doc(`roomsV2/${code}/private/${mafia.uid}`).get();
+      expect(second.updateTime.isEqual(firstUpdate)).toBe(false);
+      expect(
+        second.data().collective.find((v: any) => v.id === gf.id).confirmed,
+      ).toBe(true);
+      expect(
+        (await db.doc(`roomsV2/${code}/private/${towns[0].uid}`).get()).data()
+          .collective,
+      ).toEqual([]);
+    }
+    g = await state(code);
+    const victim = g.players.find((p) => p.id === towns[0].id)!;
+    victim.alive = false;
+    const version = g.version + 1,
+      deadline = Date.now() + 90000,
+      actions = structuredClone(g.actions);
+    await db
+      .doc(`gamesV2/${code}`)
+      .update({
+        players: g.players,
+        phase: "voting",
+        day: 1,
+        version,
+        deadline,
+        votes: {},
+        projectionVersion: 0,
+      });
+    // Simulate an existing private projection from before this release.
+    await db
+      .doc(`roomsV2/${code}/private/${victim.uid}`)
+      .set({ id: victim.id, role: victim.role });
+    await call(host, "heartbeat", { code });
+    g = await state(code);
+    expect(g.version).toBe(version);
+    expect(g.deadline).toBe(deadline);
+    expect(g.actions).toEqual(actions);
+    const dead = controlled(victim.uid),
+      living = controlled(gf.uid);
+    const own = await privateRead(dead);
+    expect(own.status).toBe(200);
+    expect(
+      (await own.json()).fields.spectatorRoles.arrayValue.values,
+    ).toHaveLength(8);
+    const livingView = (
+      await db.doc(`roomsV2/${code}/private/${gf.uid}`).get()
+    ).data();
+    expect(livingView.spectatorRoles).toEqual([]);
+    expect((await privateRead(living, dead.uid)).status).toBe(403);
+    expect(
+      (await db.doc(`roomsV2/${code}`).get())
+        .data()
+        .players.every((p: any) => !("role" in p)),
+    ).toBe(true);
+    for (const p of g.players.filter((p) => p.alive))
+      await call(controlled(p.uid), "vote", {
+        code,
+        version,
+        action: {
+          target: p.id === gf.id ? towns[1].id : gf.id,
+          confirmed: true,
+          active: false,
+        },
+      });
+    const publicRoom = (await db.doc(`roomsV2/${code}`).get()).data();
+    expect(publicRoom.voteResults[0].votes).toHaveLength(7);
+    if (mode === "plus") {
+      expect(publicRoom.voteResults[0]).not.toHaveProperty("counts");
+      expect(JSON.stringify(publicRoom)).not.toMatch(
+        /weight|fixerTarget|voteIntel|totals/,
+      );
+    } else expect(publicRoom.voteResults[0].counts[gf.id]).toBe(6);
+    expect(
+      (await db.doc(`roomsV2/${code}/private/${gf.uid}`).get()).data()
+        .spectatorRoles,
+    ).toHaveLength(8);
   },
 );

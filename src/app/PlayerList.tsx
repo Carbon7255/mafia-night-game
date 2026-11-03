@@ -1,7 +1,12 @@
 import { Skull, Check, Crown } from "lucide-react";
+import { Fragment } from "react";
+import { roleLabel } from "./Guide";
+import { playerGroups } from "./playerGroups";
 import type { Room, Private } from "./types";
 interface Props {
   room: Room | null;
+  priv: Private | null;
+  revealRoles: boolean;
   me: Room["players"][number] | undefined;
   target: string;
   busy: boolean;
@@ -13,6 +18,8 @@ interface Props {
 }
 export function PlayerList({
   room,
+  priv,
+  revealRoles,
   me,
   target,
   busy,
@@ -22,54 +29,90 @@ export function PlayerList({
   setTarget,
   run,
 }: Props) {
+  const roles = new Map(
+    me && !me.alive && revealRoles
+      ? priv?.spectatorRoles?.map((p) => [p.id, p.role] as const)
+      : [],
+  );
+  const groups = room ? playerGroups(room, priv, revealRoles) : [];
   return (
     <div className="players">
-      {room?.players.map((p, i) => {
-        const eligible = p.alive && (!ids || ids.includes(p.id));
-        return (
-          <button
-            type="button"
-            key={p.id}
-            className={`player ${!p.alive ? "dead" : ""} ${selectable && !eligible ? "ineligible" : ""} ${target === p.id ? "selected" : ""}`}
-            title={p.name}
-            aria-pressed={selectable ? target === p.id : undefined}
-            disabled={!selectable || !eligible || busy}
-            onClick={() => {
-              setTarget(p.id);
-              if (room.phase === "night")
-                void run("night", {
-                  action: { target: p.id, active: toggle, confirmed: false },
-                });
-              else if (room.phase === "voting")
-                void run("vote", {
-                  action: { target: p.id, active: false, confirmed: false },
-                });
-            }}
-          >
-            <span className={`avatar a${i % 4}`}>
-              {p.alive ? p.name.slice(0, 2).toUpperCase() : <Skull size={18} />}
-            </span>
-            <span className="player-name">
-              {p.name}{" "}
-              {p.id === me?.id && <small className="you-tag">YOU</small>}
-              <small>
-                {!p.alive
-                  ? "Eliminated"
-                  : p.id === room.host
-                    ? "Host"
-                    : "In the room"}
-              </small>
-            </span>
-            {target === p.id && selectable ? (
-              <Check size={18} />
-            ) : p.id === room.host ? (
-              <Crown size={16} />
-            ) : (
-              <span className="status-dot" />
-            )}
-          </button>
-        );
-      })}
+      {groups.map((group) => (
+        <Fragment key={group.label || "players"}>
+          {group.label && (
+            <div className="player-divider">
+              <span>{group.label}</span>
+            </div>
+          )}
+          {group.players.map((p, i) => {
+            if (!room) return null;
+            const option =
+              selectable && room.phase === "night" && priv?.kind === "select"
+                ? priv.attackerChoices?.find((choice) => choice.seat === p.id)
+                    ?.id
+                : undefined;
+            const selection = option ?? p.id;
+            const selected = target === selection;
+            const eligible = p.alive && (!ids || ids.includes(p.id));
+            return (
+              <button
+                type="button"
+                key={p.id}
+                className={`player ${!p.alive ? "dead" : ""} ${selectable && !eligible ? "ineligible" : ""} ${selected ? "selected" : ""}`}
+                title={p.name}
+                aria-pressed={selectable ? selected : undefined}
+                disabled={!selectable || !eligible || busy}
+                onClick={() => {
+                  setTarget(selection);
+                  if (room.phase === "night")
+                    void run("night", {
+                      action: {
+                        target: selection,
+                        active: toggle,
+                        confirmed: false,
+                      },
+                    });
+                  else if (room.phase === "voting")
+                    void run("vote", {
+                      action: { target: p.id, active: false, confirmed: false },
+                    });
+                }}
+              >
+                <span className={`avatar a${i % 4}`}>
+                  {p.alive ? (
+                    p.name.slice(0, 2).toUpperCase()
+                  ) : (
+                    <Skull size={18} />
+                  )}
+                </span>
+                <span className="player-name">
+                  {p.name}{" "}
+                  {p.id === me?.id && <small className="you-tag">YOU</small>}
+                  <small>
+                    {!p.alive
+                      ? "Eliminated"
+                      : p.id === room.host
+                        ? "Host"
+                        : "In the room"}
+                  </small>
+                  {roles.has(p.id) && (
+                    <small className="spectator-role">
+                      {roleLabel(roles.get(p.id)!, room.settings.mode)}
+                    </small>
+                  )}
+                </span>
+                {selected && selectable ? (
+                  <Check size={18} />
+                ) : p.id === room.host ? (
+                  <Crown size={16} />
+                ) : (
+                  <span className="status-dot" />
+                )}
+              </button>
+            );
+          })}
+        </Fragment>
+      ))}
     </div>
   );
 }

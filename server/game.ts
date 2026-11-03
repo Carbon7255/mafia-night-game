@@ -25,7 +25,9 @@ const code = () =>
     { length: 6 },
     () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
   ).join("");
+const PROJECTION_VERSION = 3;
 type ServerGame = Game & {
+  projectionVersion?: number;
   credentials: Record<string, string>;
   receipts: Record<string, boolean>;
   requests: Record<string, { uid: string; label: string; created: number }>;
@@ -91,6 +93,7 @@ async function executeLocked(
       const user = userSnap.data();
       let g = snap.data() as ServerGame | undefined;
       const before = g ? structuredClone(g) : undefined;
+      const refreshViews = g?.projectionVersion !== PROJECTION_VERSION;
       let result: any = { code: c, serverNow: now };
       let revoked: string | null = null;
       let indexUid = uid;
@@ -364,12 +367,17 @@ async function executeLocked(
         g.receipts = Object.fromEntries(entries.slice(-160));
       const changed = (a: unknown, b: unknown) =>
         JSON.stringify(a) !== JSON.stringify(b);
+      g.projectionVersion = PROJECTION_VERSION;
       if (changed(before, g)) tx.set(ref, g);
       for (const previous of lobbyUsers) {
         if (previous.data()?.active === c)
           tx.set(previous.ref, { active: null }, { merge: true });
       }
-      if (!before || changed(engine.publicView(before), engine.publicView(g)))
+      if (
+        refreshViews ||
+        !before ||
+        changed(engine.publicView(before), engine.publicView(g))
+      )
         tx.set(db.doc(`roomsV2/${c}`), engine.publicView(g));
       for (const p of g.players) {
         const previous = before?.players.find(
@@ -389,7 +397,7 @@ async function executeLocked(
                   previous.id === before.host ? before.requests : {},
               }
             : undefined;
-        if (changed(oldProjection, projection))
+        if (refreshViews || changed(oldProjection, projection))
           tx.set(db.doc(`roomsV2/${c}/private/${p.uid}`), projection);
         if (
           ["create", "join", "recover", "approveRecovery"].includes(op) &&

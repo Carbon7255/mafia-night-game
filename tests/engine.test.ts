@@ -384,7 +384,8 @@ describe("day powers and victory", () => {
     e.resolveVotes(g, 2000, rand);
     expect(g.players[0].alive).toBe(true);
     expect(g.result).toContain("Judge");
-    expect(g.history[1]).toContain("P0: 8");
+    expect(g.history.join(" ")).not.toContain("P0: 8");
+    expect(e.publicView(g).voteResults[0].votes).toHaveLength(g.players.length);
   });
   it("mandatory voting persists after target timer", () => {
     const g = fixture();

@@ -46,6 +46,7 @@ import type { Room, Private, Panel } from "./types";
 import { GameContent } from "./GameContent";
 import { Home } from "./Home";
 import { CreateSetup } from "./CreateSetup";
+import { VoteResults } from "./VoteResults";
 import { PlayerList } from "./PlayerList";
 import { Guide, RoleReference } from "./Guide";
 import { GameInfo } from "./GameInfo";
@@ -116,6 +117,7 @@ export default function App() {
     [target, setTarget] = useState(""),
     [toggle, setToggle] = useState(false),
     [showRole, setShowRole] = useState(false),
+    [showAllRoles, setShowAllRoles] = useState(false),
     [needsProfile, setNeedsProfile] = useState(
       !localStorage.getItem("mn.name"),
     );
@@ -270,6 +272,7 @@ export default function App() {
   ]);
   const me = room?.players.find((p) => p.id === priv?.id),
     host = !!me && room?.host === me.id;
+  useEffect(() => setShowAllRoles(false), [active, uid, me?.alive]);
   const seconds = Math.max(
     0,
     Math.ceil(((room?.finalDeadline ?? room?.deadline ?? now) - now) / 1000),
@@ -440,6 +443,8 @@ export default function App() {
   const playerList = (selectable = false, ids?: string[]) => (
     <PlayerList
       room={room}
+      priv={priv}
+      revealRoles={showAllRoles}
       me={me}
       target={target}
       busy={busy}
@@ -557,6 +562,38 @@ export default function App() {
                   alive={me.alive}
                   silenced={!!priv.silenced && room.phase === "discussion"}
                 />
+              )}
+            {room &&
+              me &&
+              !me.alive &&
+              room.phase !== "over" &&
+              !!priv?.spectatorRoles?.length && (
+                <section className="card spectator-panel">
+                  <label className="checkline">
+                    <input
+                      type="checkbox"
+                      checked={showAllRoles}
+                      onChange={(e) => setShowAllRoles(e.target.checked)}
+                    />{" "}
+                    Reveal all roles
+                  </label>
+                  <p className="muted">
+                    Eliminated players only. Keep this information private from
+                    living players and stay muted.
+                  </p>
+                </section>
+              )}
+            {room &&
+              ["results", "over", ...(room.round ? ["voting"] : [])].includes(
+                room.phase,
+              ) &&
+              !!room.voteResults?.some((r) => r.day === room.day) && (
+                <section className="card">
+                  <VoteResults
+                    room={room}
+                    rounds={room.voteResults.filter((r) => r.day === room.day)}
+                  />
+                </section>
               )}
             {host && room && room.phase !== "over" && (
               <button

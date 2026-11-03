@@ -152,7 +152,7 @@ const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
   Mayor: {
     timing: "Initial vote & runoff",
     facts: [
-      "Your confirmed daytime vote weighs two in both rounds; your role remains hidden.",
+      "Your confirmed daytime vote weighs two in both rounds; result screens do not label your extra weight.",
       "Fixer cancels both units for the selected round, without notifying you. You must still confirm.",
       "Killer intelligence never labels your double weight. No night action.",
     ],
@@ -176,7 +176,8 @@ const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
 const briefs: Partial<Record<Role, string>> = {
   Godfather:
     "Lead the Mafia without knowing every ally. You appear Town to Detective.",
-  Killer: "Carry out the chosen attack. Read the votes others cannot see.",
+  Killer:
+    "Carry out the chosen attack. Keep a private record of completed voting choices.",
   Hitman: "You belong to Town, even when Detective sees Mafia.",
   Accountant:
     "Keep a teammate's visit out of sight, without changing their action.",
@@ -369,11 +370,11 @@ export function RuleSections({
       icon: Vote,
       points: [
         "Vote for another eligible living player. No self-vote, abstention, skipped vote, or random replacement. Edit until all living players confirm.",
-        "The voting target timer never closes an incomplete vote. A runoff restricts candidates to the tied highest; every living player votes again.",
+        "The voting target timer never closes an incomplete vote. A runoff restricts candidates to the tied highest; every living player votes again. Completed rounds show each voter and target.",
         "After the timer, the owner may request emergency resolution for unconfirmed voters missing over 60 seconds. Every other living voter must be connected within 30 seconds and approve. A returning missing player cancels the request. Unavailable votes are logged, never fabricated.",
         mode === "plus"
-          ? `Mayor has hidden double weight in both rounds; Judge can cancel the final elimination.${modern ? " Fixer can secretly cancel a voter's full weight in the current round, without removing their confirmation duty." : ""}`
-          : "Classic votes each count once. No Mayor, Judge or Fixer powers.",
+          ? `Plus results hide weights, counts and cancellation markers. Mayor has double weight in both rounds; Judge can cancel the final elimination.${modern ? " Fixer can secretly cancel a voter's full weight in the current round, without removing their confirmation duty." : ""}`
+          : "Classic votes each count once and result screens include counts. No Mayor, Judge or Fixer powers.",
       ],
     },
     {
@@ -385,7 +386,7 @@ export function RuleSections({
         modern
           ? "Normal victory checks run after night and final-vote resolution. The secret daytime bullet has no special immediate check. There are no forced extra rounds."
           : "Victory follows existing attack/elimination resolution points. Classic has no daytime gun.",
-        "Eliminated players watch, retain authorized private information, and win with their team. Every role is revealed at game over.",
+        "Eliminated players can use Reveal all roles to see every assignment privately. Keep it from living players and stay muted. Every role is revealed to everyone at game over.",
       ],
     },
     {

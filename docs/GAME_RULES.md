@@ -19,10 +19,11 @@ Playing style stays fixed and does not change any game mechanics.
 
 Night actions are simultaneous and editable until the server deadline. All confirmed actions start a five-second final countdown; an edit cancels it and requires reconfirmation. The original deadline always wins. Missing actions do nothing. Doctor cannot repeat their previous night's target.
 
-Discussion has minimum/maximum durations. Before the minimum, early voting is forbidden. Afterwards all living players must agree to advance early. The maximum automatically begins voting. Every living player votes for another eligible living player and confirms; individual choices stay secret. The target timer can expire but never invents votes or skips them. A highest-total tie starts one tie-breaker among tied candidates. A second tie eliminates nobody. Self-votes are prohibited in both rounds.
+Discussion has minimum/maximum durations. Before the minimum, early voting is forbidden. Afterwards all living players must agree to advance early. The maximum automatically begins voting. Every living player votes for another eligible living player and confirms; choices stay private until that round resolves. Completed rounds show voter→target pairs; Plus hides weights and totals, while Classic includes counts. The target timer can expire but never invents votes or skips them. A highest-total tie starts one tie-breaker among tied candidates. A second tie eliminates nobody. Self-votes are prohibited in both rounds.
 
-Dead players watch public information and retain authorized private history but
-cannot act or vote. Town wins when all Mafia are dead; Mafia wins at parity or
+Dead players cannot act or vote. Their own private view now includes all role
+assignments, available through a personal Reveal all roles toggle. They must not
+share this knowledge with living players. Town wins when all Mafia are dead; Mafia wins at parity or
 majority. Normal checks run after night resolution and final daytime voting.
 New Plus's secret daytime bullet does not trigger a separate immediate check.
 

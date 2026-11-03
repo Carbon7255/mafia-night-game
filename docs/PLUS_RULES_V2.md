@@ -1,3 +1,14 @@
+# Current visibility update
+
+Completed voting rounds publish each voter and chosen target once. Plus never
+publishes weights, counts or cancellation markers; Classic includes vote counts.
+Ongoing ballots stay private. Eliminated players can toggle all roles from their
+own private view; living players never receive those assignments. Mafia lists
+group only already-known allies. Living Plus Godfather sees the two unlabeled
+options above Other players. Classic living Mafia privately share draft choices
+and confirmation state in real time. The role mechanics described below remain
+unchanged; earlier voting-visibility restrictions are superseded by this update.
+
 # MAFIA NIGHT — IMPLEMENT APPROVED MAFIA PLUS CHANGES
 
 You are working inside my **existing Mafia Night application**.

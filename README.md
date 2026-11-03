@@ -6,7 +6,10 @@ New Mafia Plus matches implement the approved [v2 rule changes](docs/GAME_RULES.
 one Killer, named but unlabeled attacker choices after the direct Godfather first
 night, automatic Journalist report, and Silencer/Fixer/Analyst. Existing assigned
 matches keep their pinned rules; Classic retains its independent Regular Mafia
-rules. Owner access, playing styles, room codes and recovery are preserved.
+rules. Resolved ballots now show who voted for whom: Plus hides totals/weights,
+Classic includes counts. Eliminated players have a private Reveal all roles
+toggle. Mafia lists group known teammates; Classic shares draft kill choices
+privately in real time. Owner access, room codes and recovery are preserved.
 
 Owner access uses a single password across devices. Regular hosts create and
 manage their own rooms without passwords; the owner dashboard can close or

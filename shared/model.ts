@@ -297,6 +297,7 @@ export interface Game {
   fixerTarget?: string | null;
   deaths?: { id: string; day: number; cause: "night" | "shot" | "vote" }[];
   voteIntel?: Record<string, VoteRound[]>;
+  voteResults?: VoteRound[];
   code: string;
   host: string;
   settings: Settings;

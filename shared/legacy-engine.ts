@@ -1,3 +1,4 @@
+import { recordBallots } from "./visibility.js";
 // Frozen rules for Classic and already-assigned, unversioned Plus matches.
 // New Plus games use engine.ts; never relabel or reinterpret a recovered v1 seat.
 import { classicNightTarget, classicCanAct } from "./classic.js";
@@ -367,6 +368,7 @@ export function resolveVotes(
     ),
     "Every living player must confirm.",
   );
+  recordBallots(g, unavailable);
   const totals: Record<string, number> = {};
   for (const p of living(g)) {
     if (unavailable.includes(p.id)) continue;
@@ -378,9 +380,10 @@ export function resolveVotes(
   const detail = Object.entries(totals)
     .map(([id, n]) => `${byId(g, id)!.name}: ${n}`)
     .join(" · ");
-  g.history.push(
-    `Day ${g.day}, ${g.round ? "tie-breaker" : "vote"} totals: ${detail || "no available votes"}.`,
-  );
+  if (g.settings.mode === "classic")
+    g.history.push(
+      `Day ${g.day}, ${g.round ? "tie-breaker" : "vote"} totals: ${detail || "no available votes"}.`,
+    );
   if (tied.length > 1 && g.round === 0) {
     g.ties = tied;
     g.round = 1;

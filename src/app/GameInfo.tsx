@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { recommended } from "../../shared/model";
 import { roleLabel, RuleSections } from "./Guide";
 import type { Room } from "./types";
+import { VoteResults } from "./VoteResults";
 import { PhasePicture, RoleArt } from "./RoleArt";
 const duration = (n: number) =>
   n < 60 ? `${n}s` : `${Math.floor(n / 60)}m${n % 60 ? ` ${n % 60}s` : ""}`;
@@ -27,6 +28,12 @@ export function GameInfo({
     lineup.map((r) => [r, lineup.filter((x) => x === r).length]),
   );
   const alive = room.players.filter((p) => p.alive).length;
+  const history =
+    room.settings.mode === "plus"
+      ? room.history.filter(
+          (line) => !/^Day \d+, (tie-breaker|vote) totals:/.test(line),
+        )
+      : room.history;
   return (
     <div className="game-info">
       <div className="section-intro table-ticket">
@@ -116,16 +123,28 @@ export function GameInfo({
           never resets a deadline.
         </p>
       </details>
+      {!!room.voteResults?.length && (
+        <details className="reference-row">
+          <summary>
+            <span>
+              <strong>Voting results</strong>
+              <small>Resolved rounds · latest first</small>
+            </span>
+            <ChevronDown size={16} />
+          </summary>
+          <VoteResults room={room} rounds={room.voteResults} />
+        </details>
+      )}
       <details className="reference-row">
         <summary>
           <span>
             <strong>Table history</strong>
-            <small>{room.history.length} public updates · latest first</small>
+            <small>{history.length} public updates · latest first</small>
           </span>
           <ChevronDown size={16} />
         </summary>
         <ol className="history-list">
-          {room.history
+          {history
             .slice()
             .reverse()
             .map((h, i) => (

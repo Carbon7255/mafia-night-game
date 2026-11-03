@@ -1,3 +1,35 @@
+# Voting results, private team lists and dead-player role toggle — November 2, 2026
+
+Implemented the user's visibility update for both modes. Completed rounds store
+allowlisted voter/target pairs; Plus publishes each choice once without weights,
+counts or Fixer markers. Classic adds one-vote-per-player counts. Results are
+shown after the round, including runoff history and game-winning votes, and remain
+available in Game Info. Ongoing ballots remain private. Legacy Plus weighted-total
+history is filtered out of public views and the UI; tally mechanics are unchanged.
+
+Player lists group known Mafia teammates above Town. Living Town remains ungrouped.
+Plus Godfather instead sees the two unlabeled options above Other players, with
+opaque option-token selection preserved. Eliminated players receive all role
+assignments only in their own private document; a personal Reveal all roles toggle
+defaults off. No roles are published publicly during play. Classic living Mafia
+and Godfather privately receive each other's draft targets and confirmation state
+through existing realtime private listeners. Dead Mafia/Town do not receive these
+drafts. No roles, victory rules, night abilities, vote weights or timers changed.
+
+Projection schema 3 refreshes older active-room public/private views once on an
+authorized request without resetting roles, actions, phase versions or deadlines.
+Existing room codes, profiles, recovery, owner authorization and calls are intact.
+No new credentials, billing, permissions, rules changes or paid services.
+
+Verified: 121 unit/UI/privacy tests, 35 demo Auth/Firestore emulator checks and
+production TypeScript/Vite build. Coverage includes Mayor/Fixer non-disclosure,
+Classic counts, raw draft updates, runoff snapshots, dead-only role access,
+living-player denial, old-room migration, safe list grouping and Godfather option
+mapping. Physical-device visual checks are separate from automated verification.
+Earlier notes below are historical where they differ.
+
+---
+
 # Optional simple Jitsi call — November 2, 2026
 
 The user authorized optional calls with voluntary muting. Added an Online-only

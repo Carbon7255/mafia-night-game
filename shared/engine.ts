@@ -1,3 +1,9 @@
+import {
+  recordBallots,
+  ballotView,
+  spectatorRoles,
+  classicChoices,
+} from "./visibility.js";
 import * as legacy from "./legacy-engine.js";
 import {
   type Game,
@@ -444,6 +450,7 @@ export function resolveVotes(
     ),
     "Every living player must confirm.",
   );
+  recordBallots(g, unavailable);
   if (updatedPlus(g)) {
     const record = {
       day: g.day,
@@ -467,7 +474,7 @@ export function resolveVotes(
   const detail = Object.entries(totals)
     .map(([id, n]) => `${byId(g, id)!.name}: ${n}`)
     .join(" · ");
-  if (!updatedPlus(g))
+  if (g.settings.mode === "classic")
     g.history.push(
       `Day ${g.day}, ${g.round ? "tie-breaker" : "vote"} totals: ${detail || "no available votes"}.`,
     );
@@ -642,7 +649,13 @@ export function publicView(g: Game) {
       alive: p.alive,
       ...(g.phase === "over" && !g.closedLobby ? { role: p.role } : {}),
     })),
-    history: g.history,
+    history:
+      g.settings.mode === "plus"
+        ? g.history.filter(
+            (line) => !/^Day \d+, (tie-breaker|vote) totals:/.test(line),
+          )
+        : g.history,
+    voteResults: ballotView(g),
     winner: g.winner,
     result: g.result,
     ties: g.ties,
@@ -663,6 +676,14 @@ export function privateView(g: Game, p: Player) {
     const view = legacy.privateView(g, p);
     return {
       ...view,
+      spectatorRoles: spectatorRoles(g, p),
+      collective:
+        g.settings.mode === "classic"
+          ? classicChoices(g, p)
+          : view.collective.map((choice) => ({
+              ...choice,
+              confirmed: g.actions[choice.id]?.confirmed === true,
+            })),
       teammateRoles: [] as { id: string; role: Role }[],
       hiddenPair: [] as string[],
       attackerChoices: [] as { id: string; seat: string }[],
@@ -694,6 +715,7 @@ export function privateView(g: Game, p: Player) {
     p.bullet &&
     g.players.some((x) => x.role === "Killer" && !x.alive);
   return {
+    spectatorRoles: spectatorRoles(g, p),
     id: p.id,
     role: g.phase === "lobby" ? null : p.role,
     bullet: p.bullet,
@@ -738,7 +760,11 @@ export function privateView(g: Game, p: Player) {
       !role(g, "Godfather")
         ? g.players
             .filter((x) => x.alive && x.role === "Killer")
-            .map((x) => ({ id: x.id, target: g.actions[x.id]?.target ?? null }))
+            .map((x) => ({
+              id: x.id,
+              target: g.actions[x.id]?.target ?? null,
+              confirmed: g.actions[x.id]?.confirmed === true,
+            }))
         : [],
   };
 }

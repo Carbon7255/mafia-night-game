@@ -28,8 +28,9 @@ Data paths:
 - `gamesV2/{code}`: complete authoritative state, credential hashes, bounded command receipts and expiring recovery requests. No browser access.
 - `roomsV2/{code}`: member-readable public phase/deadlines, player names/status,
   outcome/history and game winner. No hidden roles before game over, submitted
-  targets, votes, UIDs, or private results. New Plus omits aggregate vote totals;
-  Classic/legacy anonymous totals remain unchanged.
+  night targets, in-progress ballots, UIDs, or private results. Resolved rounds
+  contain allowlisted voter/target pairs. Plus omits counts, weights and secret
+  cancellation metadata; Classic also includes actual vote counts.
 - `roomsV2/{code}/members/{uid}`: own immutable seat binding, server-written.
 - `roomsV2/{code}/private/{uid}`: own role/action/results and explicitly permitted teammate/collective vote knowledge. Host sees pending recovery requests, not others' roles.
 - `usersV2/{uid}`: own active-room/seat index and create-idempotency record. Server-written.
@@ -41,7 +42,13 @@ Godfather's earned teammate knowledge, death causes, current discussion silence,
 current-round Fixer target and per-seat earned vote intelligence inside gamesV2.
 Only explicit own-role projections publish each authorized subset. No new public
 collection or browser query is needed. Analyst uses death causes privately;
-Killer intelligence is voter/target pairs without weights/cancellation metadata.
+Resolved public ballot history is voter/target pairs without weights or
+cancellation metadata. Classic alone includes counts. Killer's existing private
+records remain compatible. Dead-only spectator roles are written to the owning
+private document; they are never added to the public room during play. Classic
+living Mafia receive each other's draft target and confirmation in private views.
+Projection schema 3 refreshes old active-room projections once, preserving all
+roles, actions, phase versions and deadlines, without idle repeated writes.
 Existing unversioned Plus games retain frozen rules through legacy-engine.ts;
 shared/classic.ts keeps Classic collective targeting unchanged.
 

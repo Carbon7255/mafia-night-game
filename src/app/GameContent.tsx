@@ -309,32 +309,40 @@ export function GameContent({
                 : "Choose an anonymous killer. Their identity and target are hidden."
               : priv.kind === "toggle"
                 ? "Activate your ability for the following day, or save it."
-                : "Select your target. Your choice is private."}
+                : room.settings.mode === "classic" && priv.collective.length
+                  ? "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
+                  : "Select your target. Your choice is private."}
         </p>
         {priv.kind === "target" && playerList(true, priv.targets)}
-        {priv.kind === "select" && (
-          <div className="choices">
-            {priv.options.map((id, i) => (
-              <button
-                className={target === id ? "selected secondary" : "secondary"}
-                key={id}
-                onClick={() => {
-                  setTarget(id);
-                  void run("night", {
-                    action: { target: id, active: false, confirmed: false },
-                  });
-                }}
-              >
-                {priv.attackerChoices?.find((choice) => choice.id === id)
-                  ? names([
-                      priv.attackerChoices.find((choice) => choice.id === id)!
-                        .seat,
-                    ])
-                  : `Anonymous killer ${i + 1}`}
-              </button>
-            ))}
-          </div>
-        )}
+        {priv.kind === "select" &&
+          (priv.attackerChoices?.length ? (
+            playerList(
+              true,
+              priv.attackerChoices.map((choice) => choice.seat),
+            )
+          ) : (
+            <div className="choices">
+              {priv.options.map((id, i) => (
+                <button
+                  className={target === id ? "selected secondary" : "secondary"}
+                  key={id}
+                  onClick={() => {
+                    setTarget(id);
+                    void run("night", {
+                      action: { target: id, active: false, confirmed: false },
+                    });
+                  }}
+                >
+                  {priv.attackerChoices?.find((choice) => choice.id === id)
+                    ? names([
+                        priv.attackerChoices.find((choice) => choice.id === id)!
+                          .seat,
+                      ])
+                    : `Anonymous killer ${i + 1}`}
+                </button>
+              ))}
+            </div>
+          ))}
         {priv.kind === "toggle" && (
           <label className="checkline">
             <input
@@ -392,13 +400,21 @@ export function GameContent({
         )}
         {priv.collective.length > 0 && (
           <div className="notice">
-            Mafia kill votes:{" "}
-            {priv.collective
-              .map(
-                (v) =>
-                  `${names([v.id])} → ${v.target ? names([v.target]) : "not selected"}`,
-              )
-              .join(" · ")}
+            <h3>
+              {room.settings.mode === "classic"
+                ? "Live Mafia choices"
+                : "Mafia kill votes"}
+            </h3>
+            {priv.collective.map((v) => (
+              <p key={v.id}>
+                <strong>{names([v.id])}:</strong>{" "}
+                {v.target
+                  ? `${v.confirmed ? "confirmed" : "selecting"} ${names([v.target])}`
+                  : v.confirmed
+                    ? "confirmed no action"
+                    : "not selected"}
+              </p>
+            ))}
           </div>
         )}
         <div className="notice">
@@ -476,7 +492,7 @@ export function GameContent({
     return (
       <section className="card">
         <div className="eyebrow">
-          {room.round ? "ONE TIE-BREAKER ROUND" : "ANONYMOUS VOTING"}
+          {room.round ? "ONE TIE-BREAKER ROUND" : "DAYTIME VOTING"}
         </div>
         <h2>
           {seconds === 0
@@ -484,7 +500,8 @@ export function GameContent({
             : "Who should face the verdict?"}
         </h2>
         <p>
-          Every living player must confirm. Votes stay private.{" "}
+          Every living player must confirm. Choices stay private until this
+          round finishes.{" "}
           {room.round
             ? "Only tied candidates are eligible. A second tie means no elimination."
             : "Choose another living player."}

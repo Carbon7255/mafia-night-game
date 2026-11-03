@@ -18,9 +18,14 @@
 - Current Plus rules are in docs/PLUS_RULES_V2.md and docs/GAME_RULES.md. Analyst:
   one optional inspection in any later discussion of any prior vote elimination.
   Fixer: current round only, no refund on runoff. Game-over role reveal is retained.
-- Plus vote intelligence is private to Killer and contains no weights/cancellation
-  flags. Never publish voter breakdowns or explicit Killer identity to Godfather
-  during play. Silenced players receive a private instruction not to speak, including in external voice chat.
+- Resolved rounds now publish one voter→target row per player. Plus never exposes
+  weights, aggregate counts or cancellation flags; Classic shows actual counts.
+  Keep ongoing ballots private. Living Godfather sees unlabeled attacker options,
+  never an explicit Killer label. Full roles are sent only to eliminated players
+  in their own private projection, with a personal reveal toggle. Living Town
+  never receives team partitions or spectator roles. Classic draft kill choices
+  and confirmation status are private to living Mafia teammates only.
+- Silenced players receive a private instruction not to speak.
 - `src/app`: React client. `shared`: typed game rules. `server`: trusted transactional service and private Firebase initialization. `api/game.ts`: Vercel HTTP endpoint. No Firebase Cloud Functions or paid scheduler.
 - Deployment constraint: Vercel Hobby + Firebase Spark only. Never enable billing, paid features or overages. The user explicitly declined plan upgrades.
 - `gamesV2` is server-only; publish only allowlisted room/private projections. Never spread a Player/Game into publicly readable documents. Browser imports never authorize writes.
