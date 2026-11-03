@@ -6,7 +6,6 @@ import {
 } from "firebase-admin/firestore";
 import { ownerUid, requireOwner } from "./owner.js";
 import { GameError } from "./errors.js";
-import { closeMedia } from "./media.js";
 import { publicView } from "../shared/engine.js";
 import type { Game } from "../shared/model.js";
 function codeOf(value: unknown): string {
@@ -110,7 +109,6 @@ export async function manageGames(db: Firestore, uid: string, data: any) {
   try {
     const snapshot = await ref.get();
     if (snapshot.exists) {
-      await closeMedia(snapshot.data() as Game);
       await db.runTransaction(async (tx) => {
         const [room, held] = await Promise.all([tx.get(ref), tx.get(lockRef)]);
         if (held.data()?.lease !== lease || held.data()!.expires < Date.now())

@@ -1409,86 +1409,6 @@ footer button:hover:not(:disabled) {
 .guide > .chip {
   margin-top: 0;
 }
-.call-panel {
-  margin-bottom: 15px;
-}
-.call-heading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 12px;
-  margin-bottom: 15px;
-}
-.call-heading strong {
-  font-size: 12px;
-}
-.call-heading span {
-  font-size: 10px;
-  line-height: 1.6;
-  color: var(--ink);
-}
-.call-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-  max-height: 220px;
-  overflow: auto;
-  margin-bottom: 14px;
-  border-radius: 10px;
-}
-.call-tile {
-  position: relative;
-  min-width: 0;
-  aspect-ratio: 16/10;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--paper);
-}
-.call-video,
-.call-video video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.call-audio {
-  display: none;
-}
-.call-avatar {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  font-size: 25px;
-  color: var(--ink);
-  font-weight: 400;
-}
-.call-tile > span {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 6px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 9px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.call-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.call-controls button {
-  flex: 1;
-  min-width: 110px;
-  min-height: 44px;
-  padding: 9px;
-  font-size: 11px;
-}
-.call-controls .text-button {
-  min-width: 100%;
-  color: var(--ink);
-}
 @media (min-width: 600px) {
   header {
     padding: 0 30px;
@@ -1618,10 +1538,6 @@ footer button:hover:not(:disabled) {
   }
   .setup > h1 {
     font-size: 42px;
-  }
-  .call-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    max-height: 260px;
   }
   .role-badge h2 {
     font-size: 44px;

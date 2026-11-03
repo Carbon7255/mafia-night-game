@@ -60,9 +60,11 @@ Login and current-password checks use transactional per-address limits of ten
 attempts in each 15-minute window, shared across server instances. Only a
 one-way hash of the address/window is stored. Attempt records can be removed
 administratively after their expires date; no paid TTL service is enabled.
-Close/delete use existing room leases and transactions, revoke online media,
+Close/delete use existing room leases and transactions,
 stop deadlines, clear actions/recovery, notify indexed players, and prevent
 reconnection or catch-up from reopening a room. Deletion is recursive and
 retryable; large cleanup may require Retry Deletion after a request timeout.
 
-No real-device visual or camera/microphone check is implied by emulator tests.
+Built-in calls have been removed. Both playing styles use external conversation;
+no camera/microphone access is requested. Physical-device visual checks are
+separate from emulator checks.

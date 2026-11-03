@@ -97,12 +97,12 @@ export function CreateSetup({
                 }
               >
                 <option value="in-person">In Person</option>
-                <option value="online">Online · audio & video</option>
+                <option value="online">Online · use your own voice chat</option>
               </select>
             </label>
             <p className="muted">
               {settings.playingStyle === "online"
-                ? "Talk in the lobby and daytime discussion. Audio-only is welcome. The call pauses for private phases."
+                ? "Play remotely using your preferred voice chat. Built-in calling is not included."
                 : "Play together using your own devices. No camera or microphone access."}{" "}
               This choice stays fixed for the game.
             </p>

@@ -4,9 +4,9 @@ Owner administration and optional video are described in
 [OWNER_AND_VIDEO.md](OWNER_AND_VIDEO.md). The protected `config/owner` document
 designates one permanent Firebase account. The API checks token revocation and
 owner UID for administrative operations; a recovered seat never confers owner
-authorization. `mediaLocks/{code}` coordinates online gameplay with server-side
-LiveKit permission changes. In-Person games skip all media calls. Online uses
-LiveKit Cloud Build only ($0, no payment method, hard caps).
+authorization. The legacy-named `mediaLocks/{code}` collection is now used only
+for close/delete lifecycle leases. Both playing styles use the same transactional
+game service without media dependencies. Built-in calling has been removed.
 
 The React/TypeScript/Vite frontend and `POST /api/game` are deployed together on Vercel. Firebase Spark provides anonymous Authentication and standard Firestore. There are no Firebase Functions, Cloud Tasks, cron jobs, Blaze dependencies, or always-on processes.
 
@@ -41,10 +41,11 @@ Killer intelligence is voter/target pairs without weights/cancellation metadata.
 Existing unversioned Plus games retain frozen rules through legacy-engine.ts;
 shared/classic.ts keeps Classic collective targeting unchanged.
 
-Silence is enforced by LiveKit source permissions: an alive silenced participant
-may publish camera but not microphone throughout discussion. Token/grant requests
-derive this from authoritative game state, including recovery. In Person performs
-no media calls and shows a private instruction instead.
+The Silencer rule is unchanged: the target receives a private instruction not to
+speak during discussion, including in external voice chat. The application does
+not access or control microphones. Removed media commands are explicitly rejected.
+Completed players can leave through leaveFinished, which conditionally clears only
+their matching active-room index. Closing and ending rooms require no media API.
 
 ## Timers without paid workers
 

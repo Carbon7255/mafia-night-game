@@ -1,3 +1,27 @@
+# Built-in calling removed and room exits fixed — November 2, 2026
+
+Removed the LiveKit browser/server integration, device controls, media token/grant
+handling, packages, call styling and Vercel call settings at the user's request.
+Both Online and In Person retain the same multiplayer engine, roles, room codes,
+owner login, recovery and timers. Online uses external voice chat. Role engines
+were not changed; Silencer's private do-not-speak instruction remains.
+
+Room closure no longer depends on a failing external call service. Successful
+close/end/leave operations explicitly clear local room state and navigate to
+setup/home. Added authenticated leaveFinished to release only the caller's
+matching completed-room index, with no effect on active games or newer rooms.
+The host can close a lobby and start over, or end an active game. Closed games
+remain terminal and available in the owner dashboard until explicitly deleted.
+
+Verification: 105 unit/policy checks, 33 demo emulator checks and the production
+build pass. Existing full multiplayer/voting/role/recovery/owner/deletion checks
+remain. Removed obsolete media tests; added finished-room return, repeat-call,
+active-game denial and newer-room isolation checks for both playing styles.
+No Firebase rules or IAM changes, paid services, or plan upgrades were required.
+The following sections are historical where they differ from this update.
+
+---
+
 # Password-only owner access and room management — November 2, 2026
 
 Implemented password-only owner access using server-side scrypt verification and

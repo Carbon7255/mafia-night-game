@@ -4,11 +4,9 @@
   global owner administration. Password-only login uses server scrypt and Firebase
   custom-token session generations. Guests may host/manage only their own room;
   guest recovery never grants global ownership. Owner passwords never enter Git.
-- Both playing styles use the same game engine. In Person must never initialize
-  LiveKit or request devices. Online uses only LiveKit Cloud's free, hard-capped
-  Build plan without a payment method. Never activate billing/paid overages.
-- Media tokens start receive-only. Serialize online grants with gameplay and
-  acknowledge revocation before committing private-phase/life/controller changes.
+- Built-in audio/video calling has been removed at the user's request. Both
+  playing styles use the same game engine without media dependencies or device
+  permissions. Online players use external voice chat. Do not restore LiveKit.
 
 - Update the existing app incrementally. Do not rebuild its architecture or restore
   browser-authoritative services. New Plus games use rulesVersion 2; preserve
@@ -19,7 +17,7 @@
   Fixer: current round only, no refund on runoff. Game-over role reveal is retained.
 - Plus vote intelligence is private to Killer and contains no weights/cancellation
   flags. Never publish voter breakdowns or explicit Killer identity to Godfather
-  during play. Enforce Silencer microphone denial on the media server.
+  during play. Silenced players receive a private instruction not to speak, including in external voice chat.
 - `src/app`: React client. `shared`: typed game rules. `server`: trusted transactional service and private Firebase initialization. `api/game.ts`: Vercel HTTP endpoint. No Firebase Cloud Functions or paid scheduler.
 - Deployment constraint: Vercel Hobby + Firebase Spark only. Never enable billing, paid features or overages. The user explicitly declined plan upgrades.
 - `gamesV2` is server-only; publish only allowlisted room/private projections. Never spread a Player/Game into publicly readable documents. Browser imports never authorize writes.

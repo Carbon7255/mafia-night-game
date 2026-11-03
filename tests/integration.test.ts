@@ -1,16 +1,4 @@
 import { beforeAll, afterAll, it, expect, vi } from "vitest";
-const media = vi.hoisted(() => ({
-  close: vi.fn(async (_g: any) => {}),
-  token: vi.fn(async (_g: any, _p: any) => ({ token: "test-only" })),
-  grant: vi.fn(async (_g: any, _p: any): Promise<any> => ({})),
-}));
-vi.mock("../server/media", async (original) => ({
-  ...(await original<typeof import("../server/media")>()),
-  closeMedia: media.close,
-  issueMediaToken: media.token,
-  grantMedia: media.grant,
-}));
-import { executeCommand } from "../server/game";
 import { defaults, recommended, type Game } from "../shared/model";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -157,23 +145,6 @@ it.each(["in-person", "online"] as const)(
     expect((await state(code)).phase).toBe("reveal");
   },
 );
-it("online lobby closure revokes the call before the lobby state is committed", async () => {
-  const owner = await ownerClient();
-  const created = await call(owner, "create", {
-    name: "Owner",
-    settings: { ...defaults, playingStyle: "online" },
-  });
-  media.close.mockImplementationOnce(async () => {
-    expect((await state(created.code)).phase).toBe("lobby");
-  });
-  await executeCommand(db, owner.uid, {
-    op: "closeLobby",
-    code: created.code,
-    version: 0,
-    requestId: crypto.randomUUID(),
-  });
-  expect((await state(created.code)).closedLobby).toBe(true);
-});
 it("host permissions are room-scoped; display names, flags and codes never authorize", async () => {
   const owner = await ownerClient(),
     guest = await client();
@@ -203,7 +174,7 @@ it("host permissions are room-scoped; display names, flags and codes never autho
   expect((await state(created.code)).settings.playingStyle).toBe("in-person");
   await expect(
     call(guest, "mediaToken", { code: created.code, version: 0 }),
-  ).rejects.toThrow("In-Person");
+  ).rejects.toThrow("removed");
   const requester = await client();
   const pending = await call(requester, "recoveryRequest", {
     code: created.code,
@@ -223,7 +194,7 @@ it("host permissions are room-scoped; display names, flags and codes never autho
   ).rejects.toThrow("owner");
 });
 it.each(["plus", "classic"] as const)(
-  "%s online rooms work without video credentials and never allow private-phase token access",
+  "%s online rooms work without calling and reject removed media endpoints",
   async (mode) => {
     const owner = await ownerClient(),
       guest = await client();
@@ -234,7 +205,7 @@ it.each(["plus", "classic"] as const)(
     await call(guest, "join", { code: created.code, name: "Guest" });
     await expect(
       call(guest, "mediaToken", { code: created.code, version: 0 }),
-    ).rejects.toThrow("not configured");
+    ).rejects.toThrow("removed");
     await call(guest, "rename", { code: created.code, name: "Still playing" });
     const g = await state(created.code);
     expect(g.settings.mode).toBe(mode);
@@ -247,10 +218,10 @@ it.each(["plus", "classic"] as const)(
       .update({ phase: "night", version: 1, deadline: Date.now() + 90000 });
     await expect(
       call(guest, "mediaToken", { code: created.code, version: 1 }),
-    ).rejects.toThrow("paused");
+    ).rejects.toThrow("removed");
     await expect(
       call(guest, "mediaReady", { code: created.code, version: 1 }),
-    ).rejects.toThrow("paused");
+    ).rejects.toThrow("removed");
   },
 );
 it.each(["in-person", "online"] as const)(
@@ -462,101 +433,6 @@ it.each(["in-person", "online"] as const)(
   },
   60000,
 );
-it("online transitions revoke media before commit, reject stale tokens, and fail closed on control failure", async () => {
-  const owner = await ownerClient(),
-    guest = await client();
-  const created = await call(owner, "create", {
-    name: "Owner",
-    settings: { ...defaults, playingStyle: "online", minDiscussion: 1 },
-  });
-  const joined = await call(guest, "join", {
-    code: created.code,
-    name: "Guest",
-  });
-  const ref = db.doc(`gamesV2/${created.code}`);
-  await ref.update({
-    phase: "discussion",
-    version: 1,
-    started: Date.now() - 2000,
-    deadline: Date.now() + 90000,
-    skip: [joined.seat],
-  });
-  const direct = (op: string, extra: any = {}) =>
-    executeCommand(db, owner.uid, {
-      op,
-      code: created.code,
-      version: 1,
-      requestId: crypto.randomUUID(),
-      ...extra,
-    });
-  media.close.mockRejectedValueOnce(Error("media control offline"));
-  await expect(direct("skip", { yes: true })).rejects.toThrow(
-    "media control offline",
-  );
-  expect((await state(created.code)).phase).toBe("discussion");
-  media.close.mockImplementationOnce(async () => {
-    expect((await state(created.code)).phase).toBe("discussion");
-  });
-  await direct("skip", { yes: true });
-  expect((await state(created.code)).phase).toBe("voting");
-  media.token.mockClear();
-  await expect(direct("mediaToken")).rejects.toThrow("phase changed");
-  expect(media.token).not.toHaveBeenCalled();
-});
-it("an in-flight media grant holds the room lease so a concurrent phase change cannot race it", async () => {
-  const owner = await ownerClient(),
-    guest = await client();
-  const created = await call(owner, "create", {
-    name: "Owner",
-    settings: { ...defaults, playingStyle: "online", minDiscussion: 1 },
-  });
-  const joined = await call(guest, "join", {
-    code: created.code,
-    name: "Guest",
-  });
-  await db.doc(`gamesV2/${created.code}`).update({
-    phase: "discussion",
-    version: 1,
-    started: Date.now() - 2000,
-    deadline: Date.now() + 90000,
-    skip: [joined.seat],
-  });
-  let release!: () => void, entered!: () => void;
-  const ready = new Promise<void>((r) => {
-    entered = r;
-  });
-  const held = new Promise<void>((r) => {
-    release = r;
-  });
-  media.grant.mockImplementationOnce(async () => {
-    entered();
-    await held;
-    return { canPublish: true };
-  });
-  const grant = executeCommand(db, owner.uid, {
-    op: "mediaReady",
-    code: created.code,
-    version: 1,
-    requestId: crypto.randomUUID(),
-  });
-  await ready;
-  try {
-    await expect(
-      executeCommand(db, owner.uid, {
-        op: "skip",
-        yes: true,
-        code: created.code,
-        version: 1,
-        requestId: crypto.randomUUID(),
-      }),
-    ).rejects.toThrow("in progress");
-    expect((await state(created.code)).phase).toBe("discussion");
-  } finally {
-    release();
-    await grant;
-  }
-  expect((await db.doc(`mediaLocks/${created.code}`).get()).exists).toBe(false);
-});
 it("owner and seven guests preserve phases, votes and recovery without transferring administration", async () => {
   const clients = [
     await ownerClient(),
@@ -1096,3 +972,41 @@ it("password-only owner login works in two sessions; incorrect passwords, stale 
     await db.doc("config/ownerAuth").delete();
   }
 });
+
+it.each(["in-person", "online"] as const)(
+  "%s: Return Home releases a finished room, never an active game or a newer room",
+  async (playingStyle) => {
+    const host = await client(),
+      guest = await client();
+    const made = await call(host, "create", {
+      name: "Host",
+      settings: { ...defaults, playingStyle },
+    });
+    await call(guest, "join", { code: made.code, name: "Guest" });
+    await expect(
+      call(guest, "leaveFinished", { code: made.code }),
+    ).rejects.toThrow("still active");
+    expect((await db.doc(`usersV2/${guest.uid}`).get()).data().active).toBe(
+      made.code,
+    );
+    await db
+      .doc(`gamesV2/${made.code}`)
+      .update({ phase: "over", deadline: null });
+    await call(guest, "leaveFinished", { code: made.code });
+    await call(guest, "leaveFinished", { code: made.code });
+    expect(
+      (await db.doc(`usersV2/${guest.uid}`).get()).data().active,
+    ).toBeNull();
+    expect((await db.doc(`usersV2/${host.uid}`).get()).data().active).toBe(
+      made.code,
+    );
+    const newer = await call(guest, "create", {
+      name: "New host",
+      settings: defaults,
+    });
+    await call(guest, "leaveFinished", { code: made.code });
+    expect((await db.doc(`usersV2/${guest.uid}`).get()).data().active).toBe(
+      newer.code,
+    );
+  },
+);

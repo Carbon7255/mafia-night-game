@@ -1,4 +1,4 @@
-import type { Firestore } from "firebase-admin/firestore";
+import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import { GameError } from "./errors.js";
 import {
   randomBytes,
@@ -16,13 +16,6 @@ import {
 } from "../shared/model.js";
 import * as engine from "../shared/engine.js";
 import { ownerUid } from "./owner.js";
-import {
-  callOpen,
-  closeMedia,
-  grantMedia,
-  issueMediaToken,
-  revokeMediaSeat,
-} from "./media.js";
 const random = (n: number) => randomInt(n);
 const token = () => randomBytes(24).toString("base64url");
 const hash = (value: string) =>
@@ -60,140 +53,9 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
   const owner = await ownerUid(db);
   if (data?.op === "session")
     return { isOwner: !!owner && uid === owner, serverNow: Date.now() };
-  if (data?.op === "create") return executeLocked(db, uid, data, owner);
-  const code = parseCode(data?.code);
-  const ref = db.doc(`gamesV2/${code}`);
-  const initial = (await ref.get()).data() as ServerGame | undefined;
-  assert(initial, "Room not found.");
-  // In-person commands never initialize LiveKit or acquire media leases.
-  if (initial.settings.playingStyle !== "online") {
-    assert(
-      !["mediaToken", "mediaReady"].includes(data?.op),
-      "This is an In-Person game.",
-    );
-    return executeLocked(db, uid, data, owner);
-  }
-  const member = initial.players.some((p) => p.uid === uid);
-  assert(
-    member || ["join", "recover", "recoveryRequest"].includes(data?.op),
-    "You no longer control a seat in this room.",
-  );
-  // Presence-only heartbeats cannot grant media or change a controller. Avoid
-  // two lease writes per player pulse; the transaction still refuses to cross
-  // a discussion deadline without acknowledged revocation.
-  if (data.op === "heartbeat") {
-    try {
-      return await executeLocked(db, uid, data, owner);
-    } catch (error) {
-      if (!(error instanceof GameError) || error.code !== "media-boundary")
-        throw error;
-    }
-  }
-  if (data.op === "recover") {
-    assert(
-      typeof data.credential === "string" &&
-        data.credential.length >= 24 &&
-        data.credential.length <= 100,
-      "Invalid recovery credential.",
-    );
-    const candidate = hash(data.credential);
-    const seat = Object.entries(initial.credentials).find(([, value]) =>
-      timingSafeEqual(Buffer.from(value, "hex"), Buffer.from(candidate, "hex")),
-    )?.[0];
-    assert(seat, "Invalid recovery credential.");
-    assert(
-      seat !== initial.host ||
-        initial.players.find((p) => p.id === initial.host)?.uid !== owner ||
-        uid === owner,
-      "Sign in as the owner to recover the owner seat.",
-    );
-  }
-  const lockRef = db.doc(`mediaLocks/${code}`);
-  const lease = randomBytes(16).toString("hex");
-  await db.runTransaction(async (tx) => {
-    const lock = (await tx.get(lockRef)).data();
-    assert(
-      !lock || lock.expires <= Date.now(),
-      "Another update is in progress. Please try again.",
-    );
-    tx.set(lockRef, { lease, expires: Date.now() + 60000 });
-  });
-  try {
-    const g = (await ref.get()).data() as ServerGame;
-    const op = data.op;
-    if (op === "leaveLobby") {
-      const leaving = g.players.find((p) => p.uid === uid);
-      assert(
-        leaving && g.phase === "lobby" && leaving.id !== g.host,
-        "Only guests can leave an unstarted lobby. The owner can close it.",
-      );
-      await revokeMediaSeat(g, leaving);
-    }
-    if (op === "shoot") {
-      const copy = structuredClone(g);
-      const actor = copy.players.find((p) => p.uid === uid);
-      assert(actor, "You no longer control a seat in this room.");
-      engine.shoot(copy, actor, String(data.target), Date.now());
-    }
-    // Protect media before any command that may leave an open call phase,
-    // eliminate a speaker or change its controller. No external effects inside
-    // a retryable Firestore game transaction.
-    const due = g.deadline !== null && Date.now() >= g.deadline;
-    const closing =
-      callOpen(g) &&
-      (due ||
-        ["start", "shoot", "recover", "approveRecovery", "closeLobby"].includes(
-          op,
-        ) ||
-        (op === "skip" &&
-          data.yes === true &&
-          g.players
-            .filter((p) => p.alive)
-            .every((p) => p.uid === uid || g.skip.includes(p.id))));
-    if (closing) await closeMedia(g);
-    const mediaOp = ["mediaToken", "mediaReady"].includes(op);
-    const command = mediaOp ? { ...data, op: "heartbeat" } : data;
-    let result: any;
-    try {
-      result = await executeLocked(db, uid, command, owner, {
-        lease,
-        code,
-        closed: closing,
-      });
-    } catch (error) {
-      // A discussion deadline may pass between the preflight read and the
-      // transaction. Roll back, acknowledge revocation, then retry under the
-      // same lease instead of committing a private phase ahead of the barrier.
-      if (!(error instanceof GameError) || error.code !== "media-boundary")
-        throw error;
-      await closeMedia((await ref.get()).data() as ServerGame);
-      result = await executeLocked(db, uid, command, owner, {
-        lease,
-        code,
-        closed: true,
-      });
-    }
-    if (mediaOp) {
-      const current = (await ref.get()).data() as ServerGame;
-      const player = current.players.find((p) => p.uid === uid);
-      assert(player, "You no longer control a seat in this room.");
-      assert(
-        data.version === current.version,
-        "The phase changed. Reconnect the call.",
-      );
-      return {
-        ...result,
-        ...(op === "mediaToken"
-          ? await issueMediaToken(current, player)
-          : await grantMedia(current, player)),
-      };
-    }
-    return result;
-  } finally {
-    await db.runTransaction(async (tx) => {
-      if ((await tx.get(lockRef)).data()?.lease === lease) tx.delete(lockRef);
-    });
-  }
+  if (["mediaToken", "mediaReady"].includes(data?.op))
+    throw new GameError("failed-precondition", "Calling has been removed.");
+  return executeLocked(db, uid, data, owner);
 }
 
 async function executeLocked(
@@ -201,7 +63,6 @@ async function executeLocked(
   uid: string,
   data: any,
   owner: string | null,
-  lock?: { lease: string; code: string; closed?: boolean },
 ) {
   const master = (c: string) => db.doc(`gamesV2/${c}`);
 
@@ -227,13 +88,6 @@ async function executeLocked(
         tx.get(ref),
         tx.get(userRef),
       ]);
-      if (lock) {
-        const held = (await tx.get(db.doc(`mediaLocks/${lock.code}`))).data();
-        assert(
-          held?.lease === lock.lease && held.expires > Date.now(),
-          "Room update expired. Try again.",
-        );
-      }
       const user = userSnap.data();
       let g = snap.data() as ServerGame | undefined;
       const before = g ? structuredClone(g) : undefined;
@@ -273,6 +127,20 @@ async function executeLocked(
         assert(g, "Room not found.");
         let p = g.players.find((p) => p.uid === uid);
         if (g.receipts?.[receipt]) return result;
+        if (op === "leaveFinished") {
+          assert(p, "You no longer control a seat in this room.");
+          assert(
+            g.phase === "over",
+            "This game is still active. The host can end it first.",
+          );
+          if (user?.active === c)
+            tx.set(
+              userRef,
+              { active: null, seat: FieldValue.delete() },
+              { merge: true },
+            );
+          return result;
+        }
         if (g.closedLobby && op === "heartbeat" && p) return result;
         assert(!g.closedLobby, "This game has closed. Join a new room.");
         // Authentication is checked before advancing or mutating existing state.
@@ -344,16 +212,6 @@ async function executeLocked(
           result = { ...result, recoveryRequest: id };
         } else {
           assert(p, "You no longer control a seat in this room.");
-          if (
-            callOpen(g) &&
-            g.deadline !== null &&
-            now >= g.deadline &&
-            !lock?.closed
-          )
-            throw new GameError(
-              "media-boundary",
-              "Call revocation is required before this phase transition.",
-            );
           engine.catchUp(g, now, random);
           if (
             op !== "heartbeat" &&

@@ -2,19 +2,19 @@
 
 ## Shared play
 
-The designated owner creates a private room for 8–16 players, chooses its
+A host creates a private room for 8–16 players, chooses its
 mode/lineup, timers and playing style, and shares its six-character code or
-invitation link. Guests join without registering. Only the owner can configure
-and start games. Every player uses their own browser identity and unique room
+invitation link. Guests join without registering. The room host can configure
+and start their own game. Every player uses their own browser identity and unique room
 display name. Names can change without changing seats. Save each private
 recovery credential.
 
-The owner starts a full, valid room. Everyone privately views/hides their role.
+The host starts a full, valid room. Everyone privately views/hides their role.
 The synchronized cycle is role reveal → night → morning → discussion → voting →
-results → next night. In-Person games request no devices. Online games offer
-optional audio/video during the lobby and discussion, with audio-only
-participation and server-enforced spectator permissions. Calls pause during all
-other phases. Playing style stays fixed and does not change any game mechanics.
+results → next night. Built-in audio/video calling has been removed. In Person
+uses conversation at the table; Online uses your preferred external voice chat.
+Respect private phases, silence and elimination rules in that conversation.
+Playing style stays fixed and does not change any game mechanics.
 
 Night actions are simultaneous and editable until the server deadline. All confirmed actions start a five-second final countdown; an edit cancels it and requires reconfirmation. The original deadline always wins. Missing actions do nothing. Doctor cannot repeat their previous night's target.
 
@@ -94,10 +94,9 @@ visits that attacker. Judge and Journalist do not visit. There are no bonus acti
 
 **Silencer.** Once per game, select a living Town target at night. The submitted
 effect applies for the entire following discussion, even if Silencer dies that
-night. It never restricts voting and resets for later days. In Online games,
-LiveKit grants camera-only publishing to that player; microphone publishing is
-denied by the server. In Person, the player privately receives the instruction
-not to speak; there is no built-in audio system to control physically.
+night. It never restricts voting and resets for later days. The player privately
+receives the instruction not to speak, including in external voice chat.
+Built-in calling has been removed; the app does not control external microphones.
 
 **Fixer.** Once per game, irrevocably select a living voter's cancellation during
 Voting before that round closes. Their actual vote is still required/confirmed,

@@ -1,12 +1,4 @@
-import {
-  Component,
-  lazy,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import {
@@ -60,26 +52,6 @@ import { GameInfo } from "./GameInfo";
 import { Dialog } from "./Dialog";
 import { OwnerDashboard } from "./OwnerDashboard";
 import { RoleArt } from "./RoleArt";
-const OnlineCall = lazy(() => import("./OnlineCall"));
-class CallBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <p className="notice">
-        The call could not load. You can keep playing. Reload later to retry the
-        call.
-      </p>
-    ) : (
-      this.props.children
-    );
-  }
-}
 type Screen =
   | "home"
   | "create"
@@ -109,7 +81,6 @@ const phaseNames: Record<string, string> = {
 };
 export default function App() {
   const restored = useRef("");
-  const newGameAfterClose = useRef(false);
   const latestPhase = useRef("");
   const [uid, setUid] = useState(""),
     [isOwner, setIsOwner] = useState(false),
@@ -209,12 +180,7 @@ export default function App() {
         } else if (!c) {
           setRoom(null);
           setPriv(null);
-          if (newGameAfterClose.current) {
-            newGameAfterClose.current = false;
-            setStep(0);
-            setPanel(null);
-            setScreen("create");
-          } else if (restored.current) setScreen("home");
+          if (restored.current) setScreen("home");
           restored.current = "";
         }
       },
@@ -321,6 +287,17 @@ export default function App() {
         setRecovery(r.recovery);
         sessionStorage.setItem(`mn.recovery.${r.code}`, r.recovery);
       }
+      if (
+        ["endGame", "leaveLobby", "leaveFinished", "closeLobby"].includes(op)
+      ) {
+        restored.current = "";
+        setActive("");
+        setRoom(null);
+        setPriv(null);
+        setPanel(null);
+        if (op === "closeLobby") setStep(0);
+        setScreen(op === "closeLobby" ? "create" : "home");
+      }
       if (r.recoveryRequest) setRequest(r.recoveryRequest);
       if (r.code && ["create", "join", "recover"].includes(op)) {
         setCode(r.code);
@@ -348,10 +325,7 @@ export default function App() {
     }
   }
   async function restartLobby() {
-    newGameAfterClose.current = true;
-    const result = await run("closeLobby");
-    if (!result) newGameAfterClose.current = false;
-    return !!result;
+    return !!(await run("closeLobby"));
   }
   function back() {
     setError("");
@@ -570,15 +544,6 @@ export default function App() {
                 </div>
               )}
             </div>
-            {room?.settings.playingStyle === "online" && priv && (
-              <CallBoundary>
-                <Suspense
-                  fallback={<p className="muted">Loading call controls…</p>}
-                >
-                  <OnlineCall room={room} uid={uid} alive={!!me?.alive} />
-                </Suspense>
-              </CallBoundary>
-            )}
             {host && room && room.phase !== "over" && (
               <button
                 className="text-button"

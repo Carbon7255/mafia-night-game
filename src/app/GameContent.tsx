@@ -168,7 +168,7 @@ export function GameContent({
             )}
             <p className="muted">
               {room.settings.playingStyle === "online"
-                ? "Online · audio & video"
+                ? "Online · external voice chat"
                 : "In Person · devices only"}
             </p>
             <div className="divider" />
@@ -179,7 +179,8 @@ export function GameContent({
               · {room.settings.size} players
             </p>
             <p className="muted">
-              Night {room.settings.night}s · Discussion {room.settings.minDiscussion}–{room.settings.maxDiscussion}s
+              Night {room.settings.night}s · Discussion{" "}
+              {room.settings.minDiscussion}–{room.settings.maxDiscussion}s
             </p>
             {host ? (
               btn(
@@ -251,7 +252,7 @@ export function GameContent({
             ))}
           </div>
         )}
-        {btn("Return home", () => setScreen("home"))}
+        {btn("Return to home", () => void run("leaveFinished"))}
       </section>
     );
   if (room.phase === "reveal")
@@ -415,15 +416,13 @@ export function GameContent({
         <h2>Who’s telling the truth?</h2>
         {priv.silenced && (
           <p className="notice">
-            You are silenced for this entire discussion. You can still vote.{" "}
-            {room.settings.playingStyle === "online"
-              ? "Your microphone is disabled on the media server; camera remains optional."
-              : "Do not speak until voting begins."}
+            You are silenced for this entire discussion. You can still vote. Do
+            not speak until voting begins, including in any external voice chat.
           </p>
         )}
         <p>
           {room.settings.playingStyle === "online"
-            ? "Talk using the call above. "
+            ? "Talk using your preferred voice chat. "
             : "Talk with your friends in person. "}
           Compare stories, ask questions, and watch what goes unsaid.
         </p>

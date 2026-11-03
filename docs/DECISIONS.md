@@ -1,3 +1,12 @@
+# Current update — built-in calls removed
+
+The user requested removal of the non-working call integration. LiveKit client,
+server, controls and packages are removed. Online multiplayer remains available
+with external voice chat. Game actions and room closure never depend on media
+services. Regular hosts can manage their own rooms; global owner privileges stay
+password-protected. Completed rooms support a conditional, idempotent Return Home
+operation. Earlier calling and owner-only hosting notes below are historical.
+
 # Rule decisions
 
 ## Approved Plus v2 — current for new games

@@ -78,7 +78,7 @@ export function GameInfo({
         <div className="lineup-chips">
           {[...counts].map(([r, n]) => (
             <span key={r} className="chip">
-              <RoleArt role={r}/>
+              <RoleArt role={r} />
               {roleLabel(r, room.settings.mode)}
               {n > 1 ? ` ×${n}` : ""}
             </span>
@@ -137,7 +137,7 @@ export function GameInfo({
         <summary>
           <span>
             <strong>The rules at this table</strong>
-            <small>Phases, voting, victory, recovery & calls</small>
+            <small>Phases, voting, victory & recovery</small>
           </span>
           <ChevronDown size={16} />
         </summary>

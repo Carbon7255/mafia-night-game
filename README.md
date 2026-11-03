@@ -11,9 +11,9 @@ rules. Owner access, playing styles, room codes and recovery are preserved.
 Owner access uses a single password across devices. Regular hosts create and
 manage their own rooms without passwords; the owner dashboard can close or
 permanently delete any room. See [owner login and management](docs/OWNER_LOGIN.md).
-In Person never initializes calling. Optional Online calling still requires the
-[free LiveKit setup](docs/OWNER_AND_VIDEO.md); only the hard-capped $0 Build plan
-without a payment method is supported.
+Built-in audio/video calling has been removed. Online multiplayer still works;
+remote players use their preferred external voice chat. No camera/microphone
+permissions or LiveKit credentials are needed.
 
 Free plans have usage limits; this is intended for personal party games, not unlimited public traffic. Keep the accounts on Hobby and Spark. If their quotas are exhausted, service can stop until the quotas reset; do not enable paid overages to resolve this.
 

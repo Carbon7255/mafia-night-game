@@ -89,7 +89,7 @@ const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
     facts: [
       "Select one living Town player for the entire following discussion. The valid submitted effect spends the use at night resolution, even if you die that night.",
       "The target still votes. Silence ends with the discussion and cannot carry to another day.",
-      "Online, the server denies microphone publishing; camera remains optional. In Person, the target privately receives an instruction not to speak.",
+      "The target privately receives an instruction not to speak during the discussion, including in external voice chat.",
       "Know Mafia teammates and roles. Spy can observe your targeting visit.",
     ],
   },
@@ -196,31 +196,127 @@ const briefs: Partial<Record<Role, string>> = {
   Judge: "Let the vote happen. Prevent its final elimination, once.",
   Town: "No special power. Your questions, instincts, and vote matter.",
 };
-export function RoleReference({role,mode,version=2,compact=false}:{role:Role;mode:Mode;version?:number;compact?:boolean}) {
-  const detail=mode==="plus"&&version===2?extra[role]:undefined;
-  return <div className="role-reference">
-    <p className="role-lead">{detail?briefs[role]:roleSummary(role,mode,version)}</p>
-    {detail&&<>
-      <div className="ability-timing"><Clock3 size={17}/><div><small>WHEN YOU ACT</small><strong>{detail.timing}</strong></div></div>
-      <section className="ability-feature"><span className="eyebrow">YOUR MOVE</span><p>{detail.facts[0]}</p></section>
-      <details className="ability-details" open={compact?undefined:true}><summary><span><strong>Interactions & important limits</strong><small>{detail.facts.length-1} things worth knowing</small></span><ChevronDown size={17}/></summary>
-        <div className="ability-notes">{detail.facts.slice(1).map((f,i)=><div className="interaction-note" key={f}><span>{String(i+1).padStart(2,"0")}</span><p>{f}</p></div>)}</div>
-      </details>
-    </>}
-    <div className="reference-footnote"><Shield size={13}/><span>Your choices save until the deadline. Missing actions do nothing. Eliminated players cannot act or vote.</span></div>
-  </div>;
+export function RoleReference({
+  role,
+  mode,
+  version = 2,
+  compact = false,
+}: {
+  role: Role;
+  mode: Mode;
+  version?: number;
+  compact?: boolean;
+}) {
+  const detail = mode === "plus" && version === 2 ? extra[role] : undefined;
+  return (
+    <div className="role-reference">
+      <p className="role-lead">
+        {detail ? briefs[role] : roleSummary(role, mode, version)}
+      </p>
+      {detail && (
+        <>
+          <div className="ability-timing">
+            <Clock3 size={17} />
+            <div>
+              <small>WHEN YOU ACT</small>
+              <strong>{detail.timing}</strong>
+            </div>
+          </div>
+          <section className="ability-feature">
+            <span className="eyebrow">YOUR MOVE</span>
+            <p>{detail.facts[0]}</p>
+          </section>
+          <details
+            className="ability-details"
+            open={compact ? undefined : true}
+          >
+            <summary>
+              <span>
+                <strong>Interactions & important limits</strong>
+                <small>{detail.facts.length - 1} things worth knowing</small>
+              </span>
+              <ChevronDown size={17} />
+            </summary>
+            <div className="ability-notes">
+              {detail.facts.slice(1).map((f, i) => (
+                <div className="interaction-note" key={f}>
+                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  <p>{f}</p>
+                </div>
+              ))}
+            </div>
+          </details>
+        </>
+      )}
+      <div className="reference-footnote">
+        <Shield size={13} />
+        <span>
+          Your choices save until the deadline. Missing actions do nothing.
+          Eliminated players cannot act or vote.
+        </span>
+      </div>
+    </div>
+  );
 }
-export function RoundWalkthrough(){
-  const [step,setStep]=useState(0);
-  const pages=[
-    {type:"night" as const,name:"Night",title:"Make your move in secret.",text:"Your role decides what you can do. Choose a target, confirm, and let the town sleep. Every eligible player acts at the same time.",note:"Change your mind until the deadline. No choice means no action."},
-    {type:"day" as const,name:"Discuss",title:"A new day. A different story.",text:"Read the morning report. Compare claims, ask the awkward question, and decide who you believe. Keep your private results to yourself—or use them carefully.",note:"After the minimum, everyone alive can agree to vote early."},
-    {type:"vote" as const,name:"Vote",title:"Put your instincts to a vote.",text:"Choose another eligible player and confirm. Every living player takes part. A highest tie gets one runoff; a second tie means no elimination.",note:"The timer never invents or skips a missing vote."},
-  ];const page=pages[step];
-  return <section className="round-walkthrough"><div className="section-title"><div><span className="eyebrow">THE GAME IN THREE MOVES</span><h3>One night changes everything.</h3></div></div>
-    <div className="flow-picker">{pages.map((p,i)=><button key={p.type} aria-pressed={step===i} onClick={()=>setStep(i)}><PhasePicture type={p.type}/><span><small>0{i+1}</small>{p.name}</span></button>)}</div>
-    <div className="phase-story"><span className="eyebrow">0{step+1} / {page.name.toUpperCase()}</span><h3>{page.title}</h3><p>{page.text}</p><div className="story-note">{page.note}</div></div>
-  </section>;
+export function RoundWalkthrough() {
+  const [step, setStep] = useState(0);
+  const pages = [
+    {
+      type: "night" as const,
+      name: "Night",
+      title: "Make your move in secret.",
+      text: "Your role decides what you can do. Choose a target, confirm, and let the town sleep. Every eligible player acts at the same time.",
+      note: "Change your mind until the deadline. No choice means no action.",
+    },
+    {
+      type: "day" as const,
+      name: "Discuss",
+      title: "A new day. A different story.",
+      text: "Read the morning report. Compare claims, ask the awkward question, and decide who you believe. Keep your private results to yourself—or use them carefully.",
+      note: "After the minimum, everyone alive can agree to vote early.",
+    },
+    {
+      type: "vote" as const,
+      name: "Vote",
+      title: "Put your instincts to a vote.",
+      text: "Choose another eligible player and confirm. Every living player takes part. A highest tie gets one runoff; a second tie means no elimination.",
+      note: "The timer never invents or skips a missing vote.",
+    },
+  ];
+  const page = pages[step];
+  return (
+    <section className="round-walkthrough">
+      <div className="section-title">
+        <div>
+          <span className="eyebrow">THE GAME IN THREE MOVES</span>
+          <h3>One night changes everything.</h3>
+        </div>
+      </div>
+      <div className="flow-picker">
+        {pages.map((p, i) => (
+          <button
+            key={p.type}
+            aria-pressed={step === i}
+            onClick={() => setStep(i)}
+          >
+            <PhasePicture type={p.type} />
+            <span>
+              <small>0{i + 1}</small>
+              {p.name}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="phase-story">
+        <span className="eyebrow">
+          0{step + 1} / {page.name.toUpperCase()}
+        </span>
+        <h3>{page.title}</h3>
+        <p>{page.text}</p>
+        <div className="story-note">{page.note}</div>
+      </div>
+    </section>
+  );
 }
 export function RuleSections({
   mode,
@@ -306,14 +402,14 @@ export function RuleSections({
     {
       title: "Playing style & privacy",
       sub: online
-        ? "Online · optional audio and video"
+        ? "Online · external voice chat"
         : "In Person · your devices, your table",
       icon: Radio,
       points: [
-        "Playing style is fixed at creation and never changes the rules. In Person never requests camera or microphone access.",
-        "Online calls open only in lobby/discussion. Join with devices off, then enable camera and microphone separately or use audio only. Calls pause in other phases.",
-        "Dead players can watch/listen but cannot transmit. Silenced new-Plus players cannot publish microphone audio during that discussion, even after recovery; camera stays optional. In Person, respect the silence instruction.",
-        "Only the designated owner account can create, configure, start and manage rooms. A private invitation/code grants no administration. Host controls do not reveal others' private roles.",
+        "Playing style is fixed at creation and never changes the rules. The app does not request camera or microphone access.",
+        "For remote games, use your own voice chat. Built-in audio and video calling have been removed.",
+        "Respect private phases and do not discuss hidden information. Eliminated players must not participate in discussion; silenced players must stay silent until voting begins.",
+        "Hosts manage their own rooms. Only the designated owner can access the all-games dashboard and permanently delete games. Host controls do not reveal others' private roles.",
       ],
     },
   ];
@@ -356,9 +452,12 @@ export function Guide({
     [tab, setTab] = useState<"essentials" | "roles">("essentials"),
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("All");
-  const [selectedRole,setSelectedRole]=useState<Role|null>(null);
-  const view=useRef<HTMLDivElement>(null);
-  useEffect(()=>{const sheet=view.current?.closest(".modal");if(sheet)sheet.scrollTo({top:0,behavior:"instant"});},[selectedRole,tab]);
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const view = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sheet = view.current?.closest(".modal");
+    if (sheet) sheet.scrollTo({ top: 0, behavior: "instant" });
+  }, [selectedRole, tab]);
   const activeMode = locked ? initialMode : mode;
   const roles = modeRoles(activeMode, version).filter(
     (r) =>
@@ -367,17 +466,45 @@ export function Guide({
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
   );
-  if(selectedRole)return <div ref={view} className="guide role-detail-page">
-    <button className="text-button back" onClick={()=>setSelectedRole(null)}><ArrowLeft size={16}/>All roles</button>
-    <div className={`role-profile ${team(selectedRole).toLowerCase()}`}><RoleArt role={selectedRole}/><span className="team-label">{team(selectedRole)} TEAM</span><h2>{roleLabel(selectedRole,activeMode)}</h2><span className="role-profile-mode">{activeMode==="plus"?"Mafia Plus":"Classic Mafia"}</span></div>
-    <RoleReference role={selectedRole} mode={activeMode} version={version}/>
-  </div>;
+  if (selectedRole)
+    return (
+      <div ref={view} className="guide role-detail-page">
+        <button
+          className="text-button back"
+          onClick={() => setSelectedRole(null)}
+        >
+          <ArrowLeft size={16} />
+          All roles
+        </button>
+        <div className={`role-profile ${team(selectedRole).toLowerCase()}`}>
+          <RoleArt role={selectedRole} />
+          <span className="team-label">{team(selectedRole)} TEAM</span>
+          <h2>{roleLabel(selectedRole, activeMode)}</h2>
+          <span className="role-profile-mode">
+            {activeMode === "plus" ? "Mafia Plus" : "Classic Mafia"}
+          </span>
+        </div>
+        <RoleReference
+          role={selectedRole}
+          mode={activeMode}
+          version={version}
+        />
+      </div>
+    );
   return (
     <div className="guide" ref={view}>
       <div className="section-intro">
         <span className="eyebrow">THE FIELD GUIDE</span>
-        <h2>Know the game.<br/><em>Own the night.</em></h2>
-        <p>A short introduction. A few useful secrets.<br/>Your complete companion to the table.</p>
+        <h2>
+          Know the game.
+          <br />
+          <em>Own the night.</em>
+        </h2>
+        <p>
+          A short introduction. A few useful secrets.
+          <br />
+          Your complete companion to the table.
+        </p>
       </div>
       {!locked && (
         <div className="segmented" aria-label="Guide game mode">
@@ -415,9 +542,26 @@ export function Guide({
       </div>
       {tab === "essentials" ? (
         <>
-          <RoundWalkthrough/>
-          <section className="objective-cards"><div className="objective town"><RoleArt role="Town"/><span>THE TOWN</span><h3>Find the Mafia.</h3><p>Eliminate every Mafia-aligned player to win together.</p></div><div className="objective mafia"><RoleArt role="Godfather"/><span>THE MAFIA</span><h3>Keep your cover.</h3><p>Match or outnumber the living Town to take the game.</p></div></section>
-          <div className="reference-title"><span className="eyebrow">WHEN YOU NEED THE DETAILS</span><h3>The finer points.</h3><p>Tap a chapter. Keep the rest for later.</p></div>
+          <RoundWalkthrough />
+          <section className="objective-cards">
+            <div className="objective town">
+              <RoleArt role="Town" />
+              <span>THE TOWN</span>
+              <h3>Find the Mafia.</h3>
+              <p>Eliminate every Mafia-aligned player to win together.</p>
+            </div>
+            <div className="objective mafia">
+              <RoleArt role="Godfather" />
+              <span>THE MAFIA</span>
+              <h3>Keep your cover.</h3>
+              <p>Match or outnumber the living Town to take the game.</p>
+            </div>
+          </section>
+          <div className="reference-title">
+            <span className="eyebrow">WHEN YOU NEED THE DETAILS</span>
+            <h3>The finer points.</h3>
+            <p>Tap a chapter. Keep the rest for later.</p>
+          </div>
           <RuleSections mode={activeMode} version={version} online={online} />
         </>
       ) : (
@@ -444,9 +588,21 @@ export function Guide({
             ))}
           </div>
           <div className="role-library illustrated-library">
-            {roles.map((r)=><button key={r} className={`role-cover ${team(r).toLowerCase()}`} onClick={()=>setSelectedRole(r)}>
-              <RoleArt role={r}/><span className="team-label">{team(r)} TEAM</span><h3>{roleLabel(r,activeMode)}</h3><span className="role-cover-cta">Discover the role<ArrowUpRight size={13}/></span>
-            </button>)}
+            {roles.map((r) => (
+              <button
+                key={r}
+                className={`role-cover ${team(r).toLowerCase()}`}
+                onClick={() => setSelectedRole(r)}
+              >
+                <RoleArt role={r} />
+                <span className="team-label">{team(r)} TEAM</span>
+                <h3>{roleLabel(r, activeMode)}</h3>
+                <span className="role-cover-cta">
+                  Discover the role
+                  <ArrowUpRight size={13} />
+                </span>
+              </button>
+            ))}
           </div>
           {roles.length === 0 && (
             <p className="empty-state">
