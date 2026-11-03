@@ -1,3 +1,11 @@
+# Current update — external calls only
+
+The user removed the Jitsi integration. All calls now happen outside Mafia Night.
+Keep Online multiplayer and voluntary silence/elimination reminders; do not load
+meeting SDKs, embeds, provider scripts or device permissions. Voting results,
+Mafia grouping, dead-player role views and room lifecycle are unchanged. Previous
+calling notes below are historical.
+
 # Current update — optional simple Jitsi calls
 
 The user explicitly authorizes voluntary muting. Online rooms offer the free

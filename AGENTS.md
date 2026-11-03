@@ -4,12 +4,10 @@
   global owner administration. Password-only login uses server scrypt and Firebase
   custom-token session generations. Guests may host/manage only their own room;
   guest recovery never grants global ownership. Owner passwords never enter Git.
-- The user now authorizes simple optional Jitsi calls in Online rooms. Muting is
-  voluntary: show private silence/elimination reminders; do not enforce media
-  permissions or couple any game command/room closure to the call. In Person
-  never loads Jitsi. Keep the public service free; no credentials or paid plans.
-  App owner/host status does not grant Jitsi moderator privileges. Do not restore
-  LiveKit. Game rules, recovery and owner authorization remain unchanged.
+- The user removed all in-game calls. Do not load Jitsi, LiveKit, meeting embeds
+  or device permissions. Online multiplayer remains available with external
+  calling. Keep private silence/elimination reminders and every existing game
+  rule, vote result, spectator toggle, recovery and owner control intact.
 
 - Update the existing app incrementally. Do not rebuild its architecture or restore
   browser-authoritative services. New Plus games use rulesVersion 2; preserve

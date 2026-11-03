@@ -6,11 +6,9 @@ designates one permanent Firebase account. The API checks token revocation and
 owner UID for administrative operations; a recovered seat never confers owner
 authorization. The legacy-named `mediaLocks/{code}` collection is now used only
 for close/delete lifecycle leases. Both playing styles use the same transactional
-game service without media dependencies. Optional Jitsi calls are a client-only
-embed loaded after Join Call, with no backend media permissions or API keys.
-An opaque meeting name uses the existing random immutable host seat so it is
-stable through recovery and not guessable from the six-character room code.
-The call receives a display name, never Firebase tokens, roles or credentials.
+game service without media dependencies. All in-game calling has been removed.
+No Jitsi scripts, meeting embeds, video SDKs or device permissions are loaded.
+Online players use their preferred external call application.
 
 The React/TypeScript/Vite frontend and `POST /api/game` are deployed together on Vercel. Firebase Spark provides anonymous Authentication and standard Firestore. There are no Firebase Functions, Cloud Tasks, cron jobs, Blaze dependencies, or always-on processes.
 
@@ -54,8 +52,8 @@ shared/classic.ts keeps Classic collective targeting unchanged.
 
 The Silencer rule is unchanged: the target receives a private instruction not to
 speak during discussion, including in external voice chat. Microphone muting is voluntary, with private reminders for silenced/eliminated
-players. Jitsi meeting moderators can use native controls; game-owner status does
-not confer a Jitsi moderator role. Legacy media commands remain rejected.
+players. External-call muting is the players' responsibility. Legacy media
+commands remain rejected.
 Completed players can leave through leaveFinished, which conditionally clears only
 their matching active-room index. Closing and ending rooms require no media API.
 

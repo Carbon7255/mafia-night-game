@@ -168,7 +168,7 @@ export function GameContent({
             )}
             <p className="muted">
               {room.settings.playingStyle === "online"
-                ? "Online · optional group call"
+                ? "Online · external voice chat"
                 : "In Person · devices only"}
             </p>
             <div className="divider" />
@@ -277,7 +277,8 @@ export function GameContent({
         <h2>You are eliminated.</h2>
         <p>
           You remain part of the room and win with your team. Watch the current
-          phase and public history.
+          phase and public history. Stay muted in your external call and do not
+          share revealed roles with living players.
         </p>
         <p>{room.result}</p>
         {playerList()}
@@ -433,13 +434,12 @@ export function GameContent({
         {priv.silenced && (
           <p className="notice">
             You are silenced for this entire discussion. You can still vote. Do
-            not speak until voting begins, including in the group call or
-            external voice chat.
+            not speak until voting begins, including in your external call.
           </p>
         )}
         <p>
           {room.settings.playingStyle === "online"
-            ? "Use the group call above or your preferred voice chat. "
+            ? "Use your preferred external call app to talk. "
             : "Talk with your friends in person. "}
           Compare stories, ask questions, and watch what goes unsaid.
         </p>

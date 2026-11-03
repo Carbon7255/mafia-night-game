@@ -11,9 +11,9 @@ recovery credential.
 
 The host starts a full, valid room. Everyone privately views/hides their role.
 The synchronized cycle is role reveal → night → morning → discussion → voting →
-results → next night. In Person uses conversation at the table; Online offers an
-optional Jitsi group call or your preferred external voice chat. Muting is the
-player's responsibility; Jitsi meeting moderators may mute using native controls.
+results → next night. In Person uses conversation at the table; Online uses
+your preferred external call app. There is no in-game calling. Muting in the
+external call is the player's responsibility.
 Respect private phases, silence and elimination rules in that conversation.
 Playing style stays fixed and does not change any game mechanics.
 
@@ -99,7 +99,7 @@ effect applies for the entire following discussion, even if Silencer dies that
 night. It never restricts voting and resets for later days. The player privately
 receives the instruction not to speak, including in external voice chat.
 The app displays a private reminder; keeping muted is the player's responsibility,
-in both the optional Jitsi call and external voice chat.
+in external voice chat.
 
 **Fixer.** Once per game, irrevocably select a living voter's cancellation during
 Voting before that round closes. Their actual vote is still required/confirmed,

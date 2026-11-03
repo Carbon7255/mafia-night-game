@@ -14,11 +14,10 @@ privately in real time. Owner access, room codes and recovery are preserved.
 Owner access uses a single password across devices. Regular hosts create and
 manage their own rooms without passwords; the owner dashboard can close or
 permanently delete any room. See [owner login and management](docs/OWNER_LOGIN.md).
-Online rooms include an optional free Jitsi group call. Players manage their own
-microphones; silenced and eliminated players receive private reminders to stay
-muted. The meeting starter signs in to Jitsi; other players can join as guests.
-No API keys, LiveKit configuration, or paid services are required. In Person
-never loads the call. Calls never block gameplay or room closure.
+Online multiplayer uses your preferred external call app. In-game video/audio
+calling has been removed; Mafia Night never loads a meeting service or requests
+camera/microphone access. Silenced and eliminated players must stay muted in
+their external call.
 
 Free plans have usage limits; this is intended for personal party games, not unlimited public traffic. Keep the accounts on Hobby and Spark. If their quotas are exhausted, service can stop until the quotas reset; do not enable paid overages to resolve this.
 

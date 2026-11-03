@@ -1,3 +1,21 @@
+# External calling only — November 2, 2026
+
+Removed the optional Jitsi embed, provider script loader, call controls, call CSS
+and obsolete call tests at the user's request. Online multiplayer uses an external
+call app; the game never requests microphone/camera access. Silence and elimination
+reminders remain. No backend, Firestore rules, game mechanics, credentials or
+billing settings changed. Voting results, private Mafia partitions, Classic draft
+choices, the dead-player role toggle, owner access and room exits are preserved.
+
+Verification: all 116 remaining unit/UI/privacy checks and the production build
+pass. Source checks confirm no Jitsi imports, call widgets or meeting script URLs
+remain in the application. The previous backend/emulator checks remain applicable;
+backend and shared engine files are unchanged by this removal.
+
+Earlier calling implementation notes below are historical.
+
+---
+
 # Voting results, private team lists and dead-player role toggle — November 2, 2026
 
 Implemented the user's visibility update for both modes. Completed rounds store

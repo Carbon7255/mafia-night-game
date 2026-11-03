@@ -97,12 +97,12 @@ export function CreateSetup({
                 }
               >
                 <option value="in-person">In Person</option>
-                <option value="online">Online · optional group call</option>
+                <option value="online">Online · external voice chat</option>
               </select>
             </label>
             <p className="muted">
               {settings.playingStyle === "online"
-                ? "Play remotely with an optional Jitsi group call. Everyone manages their own microphone; the meeting starter signs in to Jitsi."
+                ? "Play remotely using your preferred call app. Mafia Night does not use your microphone or camera."
                 : "Play together using your own devices. No camera or microphone access."}{" "}
               This choice stays fixed for the game.
             </p>

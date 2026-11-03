@@ -403,13 +403,13 @@ export function RuleSections({
     {
       title: "Playing style & privacy",
       sub: online
-        ? "Online · optional group call"
+        ? "Online · external voice chat"
         : "In Person · your devices, your table",
       icon: Radio,
       points: [
-        "Playing style is fixed at creation and never changes the rules. In Person never loads the call. Online asks for device access only when you join Jitsi.",
-        "Online offers an optional Jitsi group call during lobby and discussion. The meeting starter signs in to Jitsi; others can join as guests. Microphone and camera start off.",
-        "Respect private phases and do not discuss hidden information. Eliminated players must stay muted; silenced players must stay muted until voting begins. This is voluntary. Jitsi moderators can mute through the meeting controls; Mafia Night owner status does not automatically grant Jitsi moderation.",
+        "Playing style is fixed at creation and never changes the rules. The app never requests microphone or camera access in either playing style.",
+        "For Online games, use your preferred external call app. Mafia Night provides the game, voting and private actions.",
+        "Respect private phases and do not discuss hidden information. Eliminated players must stay muted; silenced players must stay muted until voting begins. Players are responsible for muting in their external call.",
         "Hosts manage their own rooms. Only the designated owner can access the all-games dashboard and permanently delete games. Host controls do not reveal others' private roles.",
       ],
     },
