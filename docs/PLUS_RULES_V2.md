@@ -1,7 +1,7 @@
 # Current visibility update
 
 Completed voting rounds publish each voter and chosen target once. Plus never
-publishes weights, counts or cancellation markers; Classic includes vote counts.
+publishes weights, counts or secret Fixer cancellation markers; Classic includes vote counts.
 Ongoing ballots stay private. Eliminated players can toggle all roles from their
 own private view; living players never receive those assignments. Mafia lists
 group only already-known allies. Living Plus Godfather sees the two unlabeled
@@ -383,7 +383,8 @@ Ensure these existing abilities remain consistent with the approved rules.
 - Once per game, may choose at night to cancel the following day's vote-out.
 - Voting still takes place.
 - Intended elimination is determined before cancellation.
-- If canceled, no player is eliminated by that vote.
+- If canceled, no player is eliminated by that vote. Normal voter-to-target results remain visible without Plus vote counts or weights.
+- Everyone receives a public announcement that the Judge canceled the vote and nobody is eliminated by voting, including when the final vote is tied. The Judge’s identity remains private.
 - Ability is spent even if there is a tie or no elimination.
 - No random selection if Judge does not act.
 - Judge's ability does not cancel the Godfather's daytime bullet.

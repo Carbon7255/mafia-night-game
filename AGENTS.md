@@ -17,7 +17,7 @@
   one optional inspection in any later discussion of any prior vote elimination.
   Fixer: current round only, no refund on runoff. Game-over role reveal is retained.
 - Resolved rounds now publish one voter→target row per player. Plus never exposes
-  weights, aggregate counts or cancellation flags; Classic shows actual counts.
+  weights, aggregate counts or secret Fixer cancellation flags; Classic shows actual counts.
   Keep ongoing ballots private. Living Godfather sees unlabeled attacker options,
   never an explicit Killer label. Full roles are sent only to eliminated players
   in their own private projection, with a personal reveal toggle. Living Town

@@ -79,7 +79,7 @@ export const legacyDescriptions: Record<(typeof LEGACY_ROLES)[number], string> =
     Journalist:
       "Town. Once per game, activate at night with at least five alive. If you survive, receive three other survivors: one Mafia and two Town, shuffled. No report if composition is impossible.",
     Judge:
-      "Town. Once per game, activate at night to cancel the following day’s final vote elimination. Consumed even if voting has no elimination. Does not block daytime shots.",
+      "Town. Once per game, choose at night to cancel the following day’s final vote elimination. Normal ballot results and a public cancellation announcement are still shown. Consumed even if voting has no elimination. Does not block daytime shots.",
     Bodyguard:
       "Town. Protect one other player and yourself through the following discussion. Each blocked attack consumes one vest. May repeat targets; never sacrifices their life.",
     Town: "Town. No night ability. Discuss, vote, and help eliminate every Mafia-aligned player.",

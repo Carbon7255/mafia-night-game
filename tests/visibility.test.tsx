@@ -255,3 +255,21 @@ it("Godfather's grouped options select opaque option IDs while showing all other
   expect(html.match(/disabled=""/g)).toHaveLength(6);
   expect(html).not.toMatch(/Killer|Hitman/);
 });
+
+it("Judge cancellation is public while normal Plus ballot rows remain visible without counts", () => {
+  const g = fixture("plus", 16);
+  ballots(g);
+  g.judge = true;
+  engine.resolveVotes(g, 2000, () => 0);
+  const room = engine.publicView(g);
+  expect(room.result).toContain("Judge canceled the vote");
+  expect(room.result).toContain("No one is eliminated by voting");
+  expect(g.players.every((p) => p.alive)).toBe(true);
+  const html = renderToStaticMarkup(
+    <VoteResults room={room} rounds={room.voteResults} />,
+  );
+  expect(html).toContain("Who voted for whom");
+  for (const p of g.players) expect(html).toContain(p.name);
+  expect(html).not.toContain("Vote counts");
+  expect(room.voteResults[0].votes).toHaveLength(16);
+});

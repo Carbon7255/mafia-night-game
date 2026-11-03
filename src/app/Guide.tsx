@@ -161,7 +161,7 @@ const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
     timing: "Night · one activation",
     facts: [
       "Optionally activate for the following day's final vote-out. A submitted unconfirmed activation still executes at the deadline.",
-      "Voting and one possible runoff continue normally. The intended victim is shown before elimination is canceled, without identifying you.",
+      "Voting and one possible runoff continue normally. Everyone sees the normal ballot results and a public cancellation announcement: no one is eliminated by voting. Your identity stays private.",
       "Spent even if you die that night, voting ties, or nobody is eliminated. Does not stop the daytime bullet.",
     ],
   },

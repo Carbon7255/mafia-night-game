@@ -824,3 +824,116 @@ describe("approved Plus balance and normal victory", () => {
     expect(g.phase).toBe("over");
   });
 });
+
+describe("Judge nighttime cancellation", () => {
+  it("can save the ability at night, then spend it for exactly one following day", () => {
+    const g = fixture();
+    const judge = player(g, "Judge");
+    act(g, "Judge", null, false);
+    e.resolveNight(g, g.deadline!, seeded());
+    expect(judge.used).toBe(false);
+    voteOut(g, player(g, "Town").id);
+    expect(g.result).not.toContain("Judge canceled");
+    nextNight(g);
+    act(g, "Judge", null, true);
+    e.resolveNight(g, g.deadline!, seeded());
+    expect(judge.used).toBe(true);
+    expect(() =>
+      e.submitNight(
+        g,
+        judge,
+        { target: null, active: true, confirmed: true },
+        g.started + 1,
+      ),
+    ).toThrow();
+    const saved = player(g, "Detective");
+    voteOut(g, saved.id);
+    expect(saved.alive).toBe(true);
+    expect(g.result).toContain("No one is eliminated by voting");
+    nextNight(g);
+    expect(g.judge).toBe(false);
+    expect(e.nightKind(g, judge)).toBe("none");
+    e.resolveNight(g, g.deadline!, seeded());
+    voteOut(g, saved.id);
+    expect(saved.alive).toBe(false);
+  });
+  it("announces cancellation after a tied runoff and retains both normal ballot records", () => {
+    const g = fixture(12);
+    act(g, "Godfather", player(g, "Doctor").id);
+    act(g, "Judge", null, true);
+    e.resolveNight(g, g.deadline!, seeded());
+    const a = player(g, "Godfather"),
+      b = player(g, "Hitman");
+    g.phase = "voting";
+    ballots(g, a.id, b.id, 6);
+    e.resolveVotes(g, 3000, seeded());
+    expect(g.phase).toBe("voting");
+    expect(g.round).toBe(1);
+    ballots(g, a.id, b.id, 6);
+    e.resolveVotes(g, 4000, seeded());
+    expect(g.result).toContain("Judge canceled the vote");
+    expect(g.result).toContain("No one is eliminated by voting");
+    expect(e.publicView(g).result).toBe(g.result);
+    expect(e.publicView(g).voteResults).toHaveLength(2);
+    expect(a.alive && b.alive).toBe(true);
+  });
+  it("does not block an unlocked daytime gun or hide the subsequent cancelled vote results", () => {
+    const g = fixture();
+    act(g, "Judge", null, true);
+    e.resolveNight(g, g.deadline!, seeded());
+    const gf = player(g, "Godfather"),
+      shot = player(g, "Doctor"),
+      candidate = player(g, "Detective");
+    player(g, "Killer").alive = false;
+    gf.bullet = true;
+    expect(e.privateView(g, gf).canShoot).toBe(true);
+    e.shoot(g, gf, shot.id, g.started + 1);
+    expect(shot.alive).toBe(false);
+    expect(g.deaths).toContainEqual({ id: shot.id, day: g.day, cause: "shot" });
+    voteOut(g, candidate.id);
+    expect(candidate.alive).toBe(true);
+    expect(shot.alive).toBe(false);
+    const view = e.publicView(g);
+    expect(view.result).toContain("Judge canceled the vote");
+    expect(view.voteResults[0].votes).toHaveLength(
+      g.players.filter((p) => p.alive).length,
+    );
+    expect(Object.keys(view.voteResults[0]).sort()).toEqual([
+      "day",
+      "round",
+      "votes",
+    ]);
+    expect(view.voteResults[0].votes.some((v) => v.voter === shot.id)).toBe(
+      false,
+    );
+  });
+});
+
+describe("Mayor double votes in every round", () => {
+  it.each([0, 1])(
+    "counts both Mayor units in voting round %i without publishing weights",
+    (round) => {
+      const g = fixture();
+      g.phase = "voting";
+      g.round = round;
+      const a = player(g, "Godfather"),
+        b = player(g, "Hitman");
+      if (round) g.ties = [a.id, b.id];
+      ballots(g, a.id, b.id, 8);
+      const mayor = player(g, "Mayor");
+      const raw = Object.values(g.votes).filter(
+        (v) => v.target === b.id,
+      ).length;
+      expect(raw).toBe(8);
+      expect(g.votes[mayor.id].target).toBe(b.id);
+      e.resolveVotes(g, 3000, seeded());
+      // Eight ordinary choices each side; the Mayor's extra unit decides it.
+      expect(g.phase).toBe("results");
+      expect(b.alive).toBe(false);
+      expect(a.alive).toBe(true);
+      const result = e.publicView(g).voteResults[0];
+      expect(result.votes.filter((v) => v.voter === mayor.id)).toHaveLength(1);
+      expect(Object.keys(result).sort()).toEqual(["day", "round", "votes"]);
+    },
+  );
+});

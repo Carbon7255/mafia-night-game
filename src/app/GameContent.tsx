@@ -309,7 +309,9 @@ export function GameContent({
                 ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
                 : "Choose an anonymous killer. Their identity and target are hidden."
               : priv.kind === "toggle"
-                ? "Activate your ability for the following day, or save it."
+                ? priv.role === "Judge"
+                  ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
+                  : "Activate your ability for the following day, or save it."
                 : room.settings.mode === "classic" && priv.collective.length
                   ? "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
                   : "Select your target. Your choice is private."}
@@ -360,7 +362,9 @@ export function GameContent({
                 });
               }}
             />{" "}
-            Use my ability tonight
+            {priv.role === "Judge"
+              ? "Cancel tomorrow’s vote elimination"
+              : "Use my ability tonight"}
           </label>
         )}
         {priv.kind !== "none" && (
@@ -369,9 +373,13 @@ export function GameContent({
               {btn(
                 priv.action?.confirmed
                   ? "Confirmed · waiting for others"
-                  : !target && priv.kind !== "toggle"
-                    ? "Confirm no action"
-                    : "Confirm action",
+                  : priv.kind === "toggle" && priv.role === "Judge"
+                    ? toggle
+                      ? "Confirm cancellation"
+                      : "Save my ability"
+                    : !target && priv.kind !== "toggle"
+                      ? "Confirm no action"
+                      : "Confirm action",
                 () =>
                   void run("night", {
                     action: {

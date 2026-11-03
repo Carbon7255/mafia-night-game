@@ -1,3 +1,22 @@
+# Judge cancellation and Mayor verification — November 2, 2026
+
+Clarified the Judge's private night control: choose whether to cancel the following
+day's final vote elimination or save the once-per-game use. Ballots and existing
+runoff rules still execute normally. Final public results explicitly announce
+Judge cancellation and no voting elimination, including tied/no-winner outcomes.
+The intended victim is shown when there is one; Judge identity remains private.
+The daytime gun keeps its existing unlock, targeting, timing and protection rules.
+Existing assigned legacy games receive the same announcement wording only.
+
+Mayor already counts twice in both initial voting and runoff; dedicated decisive
+outcome tests now cover both. Plus still publishes only voter-to-target rows,
+never vote counts or weights. Classic rules are unchanged.
+
+Verification: 122 unit/UI/privacy tests, 35 demo Auth/Firestore emulator checks,
+and TypeScript/production build pass.
+
+---
+
 # Consistent interface polish — November 2, 2026
 
 Refined the existing illustrated theme across home, setup, game phases, players,

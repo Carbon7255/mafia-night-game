@@ -490,7 +490,7 @@ export function resolveVotes(
   if (tied.length === 1) {
     const t = byId(g, tied[0])!;
     g.result = g.judge
-      ? `${t.name} would have been eliminated. Judge canceled the elimination.`
+      ? `${t.name} would have been eliminated. Judge canceled the vote. No one is eliminated by voting.`
       : `${t.name} was eliminated by the town.`;
     if (!g.judge) {
       t.alive = false;
@@ -507,7 +507,10 @@ export function resolveVotes(
             hitman.bullet = false;
       }
     }
-  } else g.result = "The tie remains. Nobody is eliminated.";
+  } else
+    g.result = g.judge
+      ? "Judge canceled the vote. No one is eliminated by voting. The final vote had no single winner."
+      : "The tie remains. Nobody is eliminated.";
   g.history.push(g.result);
   if (!checkWin(g, now)) move(g, "results", now, g.settings.results);
 }
