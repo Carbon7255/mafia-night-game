@@ -8,14 +8,12 @@ night, automatic Journalist report, and Silencer/Fixer/Analyst. Existing assigne
 matches keep their pinned rules; Classic retains its independent Regular Mafia
 rules. Owner access, playing styles, room codes and recovery are preserved.
 
-Game creation and administration now require one designated Firebase owner
-account. Guests join anonymously using room codes or invitation links. Choose
-In Person (no camera/microphone access) or Online (optional LiveKit calls in the
-lobby/discussion). Both use the same Classic/Plus rules. Follow
-[owner and free video setup](docs/OWNER_AND_VIDEO.md) before deploying these
-changes, including the Auth Viewer server role required for token-revocation
-checks. Online uses only the hard-capped $0 LiveKit Cloud Build plan without a
-payment method; no upgrades, billing activation, or overages are authorized.
+Owner access uses a single password across devices. Regular hosts create and
+manage their own rooms without passwords; the owner dashboard can close or
+permanently delete any room. See [owner login and management](docs/OWNER_LOGIN.md).
+In Person never initializes calling. Optional Online calling still requires the
+[free LiveKit setup](docs/OWNER_AND_VIDEO.md); only the hard-capped $0 Build plan
+without a payment method is supported.
 
 Free plans have usage limits; this is intended for personal party games, not unlimited public traffic. Keep the accounts on Hobby and Spark. If their quotas are exhausted, service can stop until the quotas reset; do not enable paid overages to resolve this.
 
@@ -28,7 +26,7 @@ The repository includes the API at `api/game.ts`. Vercel deploys it with the fro
 There are two one-time Firebase prerequisites:
 
 1. Enable **Anonymous** under Firebase Console → Authentication → Sign-in method. This gives every browser an authenticated identity; it does not make game secrets public.
-2. Give the Vercel server a private Firebase credential. Prefer a dedicated Google service account with only the **Cloud Datastore User** role on this project. Create a JSON key and add the entire JSON as **FIREBASE_SERVICE_ACCOUNT_JSON** in Vercel → mafia-night-game → Settings → Environment Variables. Add **FIREBASE_PROJECT_ID=mafia-companion-7255**. Store the credential only in Vercel's private environment settings, never in GitHub or chat. Do not prefix server credentials with `VITE_`.
+2. Give the Vercel server a private Firebase credential. Prefer a dedicated Google service account with **Cloud Datastore User** and **Firebase Authentication Viewer** roles on this project. Create a JSON key and add the entire JSON as **FIREBASE_SERVICE_ACCOUNT_JSON** in Vercel → mafia-night-game → Settings → Environment Variables. Add **FIREBASE_PROJECT_ID=mafia-companion-7255**. Store the credential only in Vercel's private environment settings, never in GitHub or chat. Do not prefix server credentials with `VITE_`.
 
 Keep **VITE_USE_EMULATORS=false** in Vercel (or unset it). Public Firebase web settings already default to the existing project. Do not copy `.env.local` to Vercel; it is for local demo emulators only.
 

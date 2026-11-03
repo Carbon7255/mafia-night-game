@@ -87,10 +87,10 @@ it.each(["in-person", "online"] as const)(
     const joined = await call(guest, "join", { code, name: "Guest" });
     await expect(
       call(guest, "closeLobby", { code, version: 0 }),
-    ).rejects.toThrow("owner");
+    ).rejects.toThrow("Host");
     await expect(
       call(owner, "leaveLobby", { code, version: 0 }),
-    ).rejects.toThrow("owner");
+    ).rejects.toThrow("Only guests");
     await call(guest, "leaveLobby", { code, version: 0 });
     expect((await state(code)).players).toHaveLength(1);
     expect(
@@ -174,19 +174,11 @@ it("online lobby closure revokes the call before the lobby state is committed", 
   });
   expect((await state(created.code)).closedLobby).toBe(true);
 });
-it("only the configured permanent owner can administer; display names, flags and codes never authorize", async () => {
+it("host permissions are room-scoped; display names, flags and codes never authorize", async () => {
   const owner = await ownerClient(),
     guest = await client();
   expect((await call(owner, "session")).isOwner).toBe(true);
   expect((await call(guest, "session")).isOwner).toBe(false);
-  await expect(
-    call(guest, "create", {
-      name: "Owner",
-      isOwner: true,
-      uid: owner.uid,
-      settings: defaults,
-    }),
-  ).rejects.toThrow("owner");
   const created = await call(owner, "create", {
     name: "Owner",
     settings: defaults,
@@ -200,7 +192,7 @@ it("only the configured permanent owner can administer; display names, flags and
         uid: owner.uid,
         isOwner: true,
       }),
-    ).rejects.toThrow("owner");
+    ).rejects.toThrow("Host");
   await expect(
     call(guest, "settings", {
       code: created.code,
@@ -706,7 +698,7 @@ it("host-assisted request needs explicit host approval, transfers seat and revok
       seat: joined.seat,
       recoveryRequest: pending.recoveryRequest,
     }),
-  ).rejects.toThrow("owner");
+  ).rejects.toThrow("Host");
   await call(host, "approveRecovery", {
     code,
     seat: joined.seat,
@@ -844,7 +836,7 @@ it("Vercel API rejects absent or forged authentication and ignores client UID cl
   });
   await expect(
     call(intruder, "start", { code: created.code, uid: host.uid, version: 0 }),
-  ).rejects.toThrow("owner");
+  ).rejects.toThrow("no longer control");
 });
 it("heartbeats do not rewrite public/private projections and repeated tabs do not duplicate writes", async () => {
   const user = await ownerClient();
@@ -897,4 +889,204 @@ it("the API reconciles an offline room to the real voting phase without invented
   expect(g.phase).toBe("voting");
   expect(g.started).toBe(expired + 330000);
   expect(g.votes).toEqual({});
+});
+
+it("regular hosts create without owner passwords; global dashboard and delete stay owner-only", async () => {
+  const owner = await ownerClient(),
+    host = await client(),
+    stranger = await client();
+  const a = await call(host, "create", { name: "Host", settings: defaults });
+  const b = await call(stranger, "create", {
+    name: "Other host",
+    settings: defaults,
+  });
+  for (const op of ["listGames", "closeGame", "deleteGame"])
+    await expect(
+      call(host, op, { code: b.code, isOwner: true, uid: owner.uid }),
+    ).rejects.toThrow("owner");
+  await expect(call(stranger, "endGame", { code: a.code })).rejects.toThrow(
+    "host",
+  );
+  await call(host, "endGame", { code: a.code });
+  await call(host, "endGame", { code: a.code });
+  const ended = await state(a.code);
+  expect(ended.closedLobby).toBe(true);
+  expect(ended.deadline).toBeNull();
+  expect(ended.history.filter((h) => h.includes("closed by"))).toHaveLength(1);
+  expect((await state(b.code)).closedLobby).not.toBe(true);
+  expect(
+    (await call(owner, "listGames")).games.some(
+      (g: any) => g.code === a.code && g.status === "Closed",
+    ),
+  ).toBe(true);
+});
+
+it.each(["in-person", "online"] as const)(
+  "%s: owner closes another host's active match, blocks actions/recovery and notifies players",
+  async (playingStyle) => {
+    const owner = await ownerClient(),
+      host = await client(),
+      player = await client();
+    const a = await call(host, "create", {
+      name: "Host",
+      settings: { ...defaults, playingStyle },
+    });
+    const joined = await call(player, "join", { code: a.code, name: "Player" });
+    await db
+      .doc(`gamesV2/${a.code}`)
+      .update({ phase: "night", deadline: Date.now() - 10000, version: 2 });
+    await call(owner, "closeGame", { code: a.code });
+    const closed = await state(a.code);
+    expect(closed.phase).toBe("over");
+    expect(closed.closedBy).toBe("owner");
+    expect(closed.day).toBe(0);
+    expect(closed.actions).toEqual({});
+    expect(closed.votes).toEqual({});
+    const index = (await db.doc(`usersV2/${player.uid}`).get()).data();
+    expect(index.active).toBeNull();
+    expect(index.notice).toContain("closed by the owner");
+    const projection = (await db.doc(`roomsV2/${a.code}`).get()).data();
+    expect(projection.closedLobby).toBe(true);
+    expect(projection.result).toContain("closed by");
+    for (const op of [
+      "night",
+      "vote",
+      "ready",
+      "start",
+      "join",
+      "recover",
+      "mediaToken",
+      "rename",
+    ])
+      await expect(
+        call(player, op, {
+          code: a.code,
+          version: 3,
+          credential: joined.recovery,
+        }),
+      ).rejects.toThrow();
+    await call(host, "heartbeat", { code: a.code });
+    expect((await state(a.code)).version).toBe(closed.version);
+  },
+);
+
+it("permanent deletion removes nested room/game data, retries after failure, and preserves other rooms and accounts", async () => {
+  const owner = await ownerClient(),
+    host = await client(),
+    other = await client();
+  const a = await call(host, "create", { name: "Host", settings: defaults });
+  const b = await call(other, "create", { name: "Other", settings: defaults });
+  await db
+    .doc(`roomsV2/${a.code}/extra/one/nested/two`)
+    .set({ disposable: true });
+  await db.doc(`gamesV2/${a.code}/extra/one`).set({ disposable: true });
+  const { manageGames } = await import("../server/management");
+  const deletion = vi
+    .spyOn(db, "recursiveDelete")
+    .mockRejectedValueOnce(Error("simulated interruption"));
+  await expect(
+    manageGames(db, owner.uid, { op: "deleteGame", code: a.code }),
+  ).rejects.toThrow("interruption");
+  expect((await state(a.code)).deleting).toBe(true);
+  deletion.mockRestore();
+  await call(owner, "deleteGame", { code: a.code });
+  await call(owner, "deleteGame", { code: a.code });
+  for (const path of [
+    `gamesV2/${a.code}`,
+    `roomsV2/${a.code}`,
+    `roomsV2/${a.code}/extra/one/nested/two`,
+    `gamesV2/${a.code}/extra/one`,
+    `roomsV2/${a.code}/private/${host.uid}`,
+    `roomsV2/${a.code}/members/${host.uid}`,
+    `mediaLocks/${a.code}`,
+    `deletionJobs/${a.code}`,
+  ])
+    expect((await db.doc(path).get()).exists).toBe(false);
+  expect((await db.doc(`retiredRooms/${a.code}`).get()).exists).toBe(true);
+  expect((await state(b.code)).host).toBe(b.seat);
+  expect((await db.doc(`usersV2/${other.uid}`).get()).data().active).toBe(
+    b.code,
+  );
+  expect((await db.doc("config/owner").get()).data().uid).toBe(owner.uid);
+  await expect(
+    call(host, "join", { code: a.code, name: "Host" }),
+  ).rejects.toThrow("not found");
+});
+
+it("password-only owner login works in two sessions; incorrect passwords, stale sessions and guest changes are denied", async () => {
+  const { passwordRecord, limitAttempts } =
+    await import("../server/owner-auth");
+  const { getAuth } = await import("firebase-admin/auth");
+  const owner = await ownerClient(),
+    guest = await client();
+  const password = "test-only-" + crypto.randomUUID(),
+    next = "changed-test-" + crypto.randomUUID();
+  await db.doc("config/ownerAuth").set(await passwordRecord(password));
+  async function login(secret: string) {
+    const custom = await call(guest, "ownerLogin", { password: secret });
+    const r = await fetch(
+      "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=fake",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: custom.token, returnSecureToken: true }),
+      },
+    );
+    const j = await r.json();
+    if (!j.idToken) throw Error("Custom login failed");
+    return {
+      uid:
+        j.localId ||
+        JSON.parse(Buffer.from(j.idToken.split(".")[1], "base64url").toString())
+          .sub,
+      token: j.idToken,
+    };
+  }
+  try {
+    await expect(login("incorrect")).rejects.toThrow("Incorrect password");
+    const phone = await login(password),
+      laptop = await login(password);
+    expect(phone.uid).toBe(owner.uid);
+    expect(laptop.uid).toBe(owner.uid);
+    expect((await call(phone, "session")).isOwner).toBe(true);
+    expect((await call(laptop, "listGames")).games).toBeInstanceOf(Array);
+    await expect(
+      call(guest, "changeOwnerPassword", {
+        currentPassword: password,
+        newPassword: next,
+        confirmPassword: next,
+      }),
+    ).rejects.toThrow("Owner");
+    await expect(
+      call(phone, "changeOwnerPassword", {
+        currentPassword: "incorrect",
+        newPassword: next,
+        confirmPassword: next,
+      }),
+    ).rejects.toThrow("incorrect");
+    await expect(
+      call(phone, "changeOwnerPassword", {
+        currentPassword: password,
+        newPassword: next,
+        confirmPassword: "different",
+      }),
+    ).rejects.toThrow("match");
+    await call(phone, "changeOwnerPassword", {
+      currentPassword: password,
+      newPassword: next,
+      confirmPassword: next,
+    });
+    await expect(call(laptop, "listGames")).rejects.toThrow();
+    await expect(call(phone, "session")).rejects.toThrow();
+    await expect(login(password)).rejects.toThrow("Incorrect password");
+    expect((await call(await login(next), "session")).isOwner).toBe(true);
+    const address = crypto.randomUUID();
+    for (let i = 0; i < 10; i++) await limitAttempts(db, address, "test");
+    await expect(limitAttempts(db, address, "test")).rejects.toThrow(
+      "Too many attempts",
+    );
+    expect((await getAuth(admin).getUser(guest.uid)).uid).toBe(guest.uid);
+  } finally {
+    await db.doc("config/ownerAuth").delete();
+  }
 });

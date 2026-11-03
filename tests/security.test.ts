@@ -86,3 +86,44 @@ it("revoking membership invalidates old private access immediately", async () =>
   );
   await assertFails(getDoc(doc(db, "roomsV2", "ABC234", "private", "alice")));
 });
+
+it("password hashes, throttles, deletion jobs and reserved codes cannot be read or modified by browsers", async () => {
+  const db = env.authenticatedContext("alice").firestore();
+  for (const path of [
+    "config/ownerAuth",
+    "ownerAttempts/test",
+    "deletionJobs/ABC234",
+    "retiredRooms/ABC234",
+  ]) {
+    await assertFails(getDoc(doc(db, path)));
+    await assertFails(setDoc(doc(db, path), { isOwner: true }));
+  }
+});
+it("password rotation revokes old owner reads while retaining current-session reads", async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "config/ownerAuth"), {
+      session: "new-session",
+      hash: "private",
+    });
+    await setDoc(doc(c.firestore(), "roomsV2/ABC234/members/alice"), {
+      seat: "a",
+    });
+  });
+  try {
+    const old = env
+      .authenticatedContext("alice", { ownerSession: "old-session" })
+      .firestore();
+    const current = env
+      .authenticatedContext("alice", { ownerSession: "new-session" })
+      .firestore();
+    await assertFails(getDoc(doc(old, "roomsV2/ABC234/private/alice")));
+    await assertFails(getDoc(doc(old, "usersV2/alice")));
+    await assertSucceeds(getDoc(doc(current, "roomsV2/ABC234/private/alice")));
+    await assertFails(getDoc(doc(current, "config/ownerAuth")));
+  } finally {
+    const { deleteDoc } = await import("firebase/firestore");
+    await env.withSecurityRulesDisabled((c) =>
+      deleteDoc(doc(c.firestore(), "config/ownerAuth")),
+    );
+  }
+});

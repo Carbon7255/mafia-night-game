@@ -1,3 +1,11 @@
+# Current owner login
+
+Owner access now uses one password, without email. Regular guests may host their
+own rooms. Follow [OWNER_LOGIN.md](OWNER_LOGIN.md) for current setup, password
+changes, dashboard management, and administrator recovery. The email/owner-only
+host instructions below describe the earlier implementation and are superseded.
+The LiveKit setup section still applies.
+
 # Private owner and free online calling
 
 Mafia Night has one designated owner. All other players join private rooms with

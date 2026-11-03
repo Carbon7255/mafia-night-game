@@ -33,49 +33,58 @@ export function Home({
   function choose(mode: Settings["mode"]) {
     setSettings({ ...defaults, mode, lineup: recommended(8, mode) });
     setStep(0);
-    setScreen(isOwner ? "create" : "rules");
+    setScreen("create");
   }
   return (
     <div className="home-layout">
       <section className="hero">
         <div className="hero-visual">
-          <img src="/art/mafia-night-editorial.jpg" alt="Stylish guests keeping secrets in a warmly lit moonlit town" width="1536" height="1024" fetchPriority="high" />
-          <div className="poster-label"><span>A NIGHT OF BEAUTIFUL DECEPTION</span><Moon size={17}/></div>
+          <img
+            src="/art/mafia-night-editorial.jpg"
+            alt="Stylish guests keeping secrets in a warmly lit moonlit town"
+            width="1536"
+            height="1024"
+            fetchPriority="high"
+          />
+          <div className="poster-label">
+            <span>A NIGHT OF BEAUTIFUL DECEPTION</span>
+            <Moon size={17} />
+          </div>
         </div>
         <div className="hero-copy">
-        <div className="eyebrow">
-          <span className="status-dot" /> YOUR PEOPLE. YOUR PRIVATE GAME.
-        </div>
-        <h1>
-          Good company.
-          <br />
-          <em>Great alibis.</em>
-        </h1>
-        <p>
-          A familiar face. A secret role. An evening of second guesses. Bring your friends. Trust your instincts.
-        </p>
-        <div className="hero-actions">
-          {isOwner &&
-            btn("Host a game", () => {
+          <div className="eyebrow">
+            <span className="status-dot" /> YOUR PEOPLE. YOUR PRIVATE GAME.
+          </div>
+          <h1>
+            Good company.
+            <br />
+            <em>Great alibis.</em>
+          </h1>
+          <p>
+            A familiar face. A secret role. An evening of second guesses. Bring
+            your friends. Trust your instincts.
+          </p>
+          <div className="hero-actions">
+            {btn("Host a game", () => {
               setStep(0);
               setScreen("create");
             })}
-          {btn("Join a private game", () => setScreen("join"), isOwner)}
-        </div>
-        <div className="hero-facts">
-          <span>
-            <Users size={14} />
-            8–16 friends
-          </span>
-          <span>
-            <Shield size={14} />
-            Invite only
-          </span>
-          <span>
-            <Moon size={14} />
-            In person or online
-          </span>
-        </div>
+            {btn("Join a private game", () => setScreen("join"), isOwner)}
+          </div>
+          <div className="hero-facts">
+            <span>
+              <Users size={14} />
+              8–16 friends
+            </span>
+            <span>
+              <Shield size={14} />
+              Invite only
+            </span>
+            <span>
+              <Moon size={14} />
+              In person or online
+            </span>
+          </div>
         </div>
       </section>
       <div className="home-side">
@@ -119,7 +128,8 @@ export function Home({
                 <span className="tag">THE SIGNATURE EXPERIENCE</span>
                 <h3>Mafia Plus</h3>
                 <p>
-                  Hidden powers. Unexpected alliances. Every choice has a consequence.
+                  Hidden powers. Unexpected alliances. Every choice has a
+                  consequence.
                 </p>
                 <span className="mode-meta">
                   15 ROLES <span>8–16 PLAYERS</span>
@@ -133,7 +143,8 @@ export function Home({
                 <span className="tag">THE ORIGINAL MIND GAME</span>
                 <h3>Classic Mafia</h3>
                 <p>
-                  Five timeless roles. A battle of words, intuition, and a convincing story.
+                  Five timeless roles. A battle of words, intuition, and a
+                  convincing story.
                 </p>
                 <span className="mode-meta">
                   5 ROLES <span>8–16 PLAYERS</span>

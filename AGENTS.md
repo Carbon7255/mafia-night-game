@@ -1,7 +1,9 @@
 # Development conventions
 
 - Exactly one permanent Firebase account is designated by `config/owner` for
-  room administration. Guests never gain administration through recovery.
+  global owner administration. Password-only login uses server scrypt and Firebase
+  custom-token session generations. Guests may host/manage only their own room;
+  guest recovery never grants global ownership. Owner passwords never enter Git.
 - Both playing styles use the same game engine. In Person must never initialize
   LiveKit or request devices. Online uses only LiveKit Cloud's free, hard-capped
   Build plan without a payment method. Never activate billing/paid overages.

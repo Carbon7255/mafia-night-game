@@ -1,3 +1,33 @@
+# Password-only owner access and room management — November 2, 2026
+
+Implemented password-only owner access using server-side scrypt verification and
+Firebase custom-token sessions tied to the administratively designated UID.
+Settings changes require the current password and atomically rotate the session
+generation; API and Firestore reads reject all previous owner sessions. Verified
+administrator setup stores only a salted hash; no owner password or server key
+is in source control. The existing server already has Datastore User and Firebase
+Authentication Viewer; no additional role grant was required.
+
+Added mobile Active Games / Closed Games / Settings, allowlisted paginated
+metadata, confirmation dialogs, atomic owner closure of any room, room-scoped
+host ending, player notifications, terminal action/recovery guards, and recursive
+retryable deletion with index cleanup and code reservations. Regular guests may
+create/manage their own rooms without the owner password. Game rules and the
+existing Plus/Classic engines were preserved. No paid services were enabled.
+
+Verification: 115 unit/policy tests, 34 demo Auth/Firestore emulator checks, and
+production TypeScript/Vite build pass. Rules dry-run compilation passes. Tests
+cover password login from independent sessions, incorrect passwords, password
+changes and old-session denial, host/owner/player authorization, active closure,
+reconnection denial, nested cleanup, partial-deletion retry, other-room isolation,
+and existing multiplayer/roles/victory. Build retains bundle-size advisories.
+Physical phone/computer visual testing is not available in this session.
+
+Current instructions: docs/OWNER_LOGIN.md. The chronological notes below record
+earlier behavior and are superseded where they differ.
+
+---
+
 # Deployment and verification status
 
 ## Approved Mafia Plus v2 — implemented locally, November 2, 2026

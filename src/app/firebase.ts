@@ -5,7 +5,7 @@ import {
   indexedDBLocalPersistence,
   signInAnonymously,
   connectAuthEmulator,
-  signInWithEmailAndPassword,
+  signInWithCustomToken,
   signOut,
   type User,
 } from "firebase/auth";
@@ -92,9 +92,17 @@ export async function command(data: Record<string, unknown>) {
 }
 export let clockOffset = 0;
 
-export async function signInOwner(email: string, password: string) {
+export async function signInOwner(password: string) {
   await setPersistence(auth, indexedDBLocalPersistence);
-  const result = await signInWithEmailAndPassword(auth, email.trim(), password);
+  const response = await fetch("/api/game", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ op: "ownerLogin", password }),
+  });
+  const body = await response.json();
+  if (!response.ok || body.error)
+    throw Error(body.error?.message || "Could not log in.");
+  const result = await signInWithCustomToken(auth, body.result.token);
   identityPromise = Promise.resolve(result.user);
   return result.user;
 }

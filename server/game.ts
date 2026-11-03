@@ -15,7 +15,7 @@ import {
   type Action,
 } from "../shared/model.js";
 import * as engine from "../shared/engine.js";
-import { ownerUid, requireOwner } from "./owner.js";
+import { ownerUid } from "./owner.js";
 import {
   callOpen,
   closeMedia,
@@ -60,12 +60,6 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
   const owner = await ownerUid(db);
   if (data?.op === "session")
     return { isOwner: !!owner && uid === owner, serverNow: Date.now() };
-  if (
-    ["create", "start", "approveRecovery", "emergency", "closeLobby"].includes(
-      data?.op,
-    )
-  )
-    requireOwner(uid, owner);
   if (data?.op === "create") return executeLocked(db, uid, data, owner);
   const code = parseCode(data?.code);
   const ref = db.doc(`gamesV2/${code}`);
@@ -108,7 +102,9 @@ export async function executeCommand(db: Firestore, uid: string, data: any) {
     )?.[0];
     assert(seat, "Invalid recovery credential.");
     assert(
-      seat !== initial.host || uid === owner,
+      seat !== initial.host ||
+        initial.players.find((p) => p.id === initial.host)?.uid !== owner ||
+        uid === owner,
       "Sign in as the owner to recover the owner seat.",
     );
   }
@@ -246,7 +242,6 @@ async function executeLocked(
       let indexUid = uid;
       const receipt = `${uid}:${d.requestId}`;
       if (op === "create") {
-        requireOwner(uid, owner);
         if (user?.lastCreate?.requestId === d.requestId)
           return { code: user!.lastCreate.code, serverNow: now };
         if (user?.active) {
@@ -256,7 +251,11 @@ async function executeLocked(
             "Rejoin your active room before creating another.",
           );
         }
-        assert(!snap.exists, "Room code collision. Please retry.");
+        const retired = await tx.get(db.doc(`retiredRooms/${c}`));
+        assert(
+          !snap.exists && !retired.exists,
+          "Room code collision. Please retry.",
+        );
         const p = newPlayer(seat, uid, "Player", now);
         engine.rename(
           { players: [] } as unknown as Game,
@@ -274,10 +273,8 @@ async function executeLocked(
         assert(g, "Room not found.");
         let p = g.players.find((p) => p.uid === uid);
         if (g.receipts?.[receipt]) return result;
-        assert(
-          !g.closedLobby || op === "heartbeat",
-          "This lobby has closed. Join a new room.",
-        );
+        if (g.closedLobby && op === "heartbeat" && p) return result;
+        assert(!g.closedLobby, "This game has closed. Join a new room.");
         // Authentication is checked before advancing or mutating existing state.
         if (op === "join") {
           if (!p) {
@@ -324,7 +321,7 @@ async function executeLocked(
           );
           p = g.players.find((x) => x.id === entry[0])!;
           assert(
-            p.id !== g.host || uid === owner,
+            p.id !== g.host || p.uid !== owner || uid === owner,
             "Sign in as the owner to recover the owner seat.",
           );
           revoked = p.uid;
@@ -370,19 +367,21 @@ async function executeLocked(
             );
           switch (op) {
             case "closeLobby":
-              requireOwner(uid, owner);
+              assert(g.host === p.id, "Host only.");
               assert(
                 g.phase === "lobby" && g.host === p.id,
                 "Only an unstarted lobby can be closed.",
               );
               g.closedLobby = true;
+              g.closedAt = now;
+              g.closedBy = uid === owner ? "owner" : "host";
               g.phase = "over";
               g.version++;
               g.started = now;
               g.deadline = null;
               g.finalDeadline = null;
               g.winner = null;
-              g.result = "The owner closed this lobby.";
+              g.result = `The ${g.closedBy} closed this lobby.`;
               g.history.push(g.result);
               g.credentials = {};
               g.requests = {};
@@ -410,7 +409,7 @@ async function executeLocked(
               result.recovery = credential;
               break;
             case "start":
-              requireOwner(uid, owner);
+              assert(g.host === p.id, "Host only.");
               engine.start(g, p.id, now, random);
               break;
             case "ready":
@@ -441,14 +440,13 @@ async function executeLocked(
               engine.inspectElimination(g, p, String(d.target));
               break;
             case "emergency":
-              requireOwner(uid, owner);
+              assert(g.host === p.id, "Host only.");
               engine.requestEmergency(g, p, now);
               break;
             case "approveEmergency":
               engine.approveEmergency(g, p, now, random);
               break;
             case "approveRecovery": {
-              requireOwner(uid, owner);
               assert(g.host === p.id, "Host only.");
               const r = g.requests[d.recoveryRequest];
               assert(
@@ -458,7 +456,7 @@ async function executeLocked(
               const t = g.players.find((x) => x.id === d.seat);
               assert(t, "Seat not found.");
               assert(
-                t.id !== g.host || r.uid === owner,
+                t.id !== g.host || t.uid !== owner || r.uid === owner,
                 "Owner administration cannot transfer to a guest.",
               );
               const recipient = await tx.get(db.doc(`usersV2/${r.uid}`));
@@ -543,6 +541,7 @@ async function executeLocked(
             db.doc(`usersV2/${p.uid}`),
             {
               active: c,
+              notice: null,
               seat: p.id,
               ...(op === "create"
                 ? { lastCreate: { requestId: d.requestId, code: c } }

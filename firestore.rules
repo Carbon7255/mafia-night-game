@@ -1,5 +1,7 @@
 rules_version = '2';
 // Server-authored data model (no client creates/updates/deletes are allowed):
+// config/ownerAuth: server-only salted hash and session generation; never readable.
+// ownerAttempts, deletionJobs, retiredRooms: server-only throttles/cleanup/reservations.
 // config/owner: { uid: string }, one permanent Firebase account, Console-only.
 // gamesV2/{code}: complete Game + credentials/receipts/recovery requests; private.
 // roomsV2/{code}: allowlisted phase/settings/player/history projection (engine.ts).
@@ -10,8 +12,14 @@ rules_version = '2';
 // Browser queries are single-document gets/listeners; collection lists are denied.
 service cloud.firestore {
  match /databases/{database}/documents {
-  function signedIn() { return request.auth != null; }
-  function member(code) { return signedIn() && exists(/databases/$(database)/documents/roomsV2/$(code)/members/$(request.auth.uid)); }
+  function signedIn() {
+   return request.auth != null &&
+    (!exists(/databases/$(database)/documents/config/owner) ||
+     request.auth.uid != get(/databases/$(database)/documents/config/owner).data.uid ||
+     !exists(/databases/$(database)/documents/config/ownerAuth) ||
+     ("ownerSession" in request.auth.token && request.auth.token.ownerSession == get(/databases/$(database)/documents/config/ownerAuth).data.session));
+  }
+  function member(code) { return signedIn() && exists(/databases/$(database)/documents/roomsV2/$(code)) && exists(/databases/$(database)/documents/roomsV2/$(code)/members/$(request.auth.uid)); }
   function owner() { return signedIn() && request.auth.uid == get(/databases/$(database)/documents/config/owner).data.uid; }
   // Browser administration writes are denied even for the owner: all game
   // mutations must pass the authenticated, owner-authorized API.

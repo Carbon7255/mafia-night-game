@@ -58,6 +58,7 @@ import { PlayerList } from "./PlayerList";
 import { Guide, RoleReference } from "./Guide";
 import { GameInfo } from "./GameInfo";
 import { Dialog } from "./Dialog";
+import { OwnerDashboard } from "./OwnerDashboard";
 import { RoleArt } from "./RoleArt";
 const OnlineCall = lazy(() => import("./OnlineCall"));
 class CallBoundary extends Component<
@@ -112,7 +113,6 @@ export default function App() {
   const latestPhase = useRef("");
   const [uid, setUid] = useState(""),
     [isOwner, setIsOwner] = useState(false),
-    [ownerEmail, setOwnerEmail] = useState(""),
     [ownerPassword, setOwnerPassword] = useState(""),
     [screen, setScreen] = useState<Screen>("home"),
     [panel, setPanel] = useState<Panel>(null),
@@ -147,10 +147,13 @@ export default function App() {
     [needsProfile, setNeedsProfile] = useState(
       !localStorage.getItem("mn.name"),
     );
-  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [screen, screen === "game" ? room?.version : undefined]);
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [screen, screen === "game" ? room?.version : undefined]);
   latestPhase.current = room?.phase || "";
   useEffect(() => {
     if (new URLSearchParams(location.search).has("room")) setScreen("join");
+    if (new URLSearchParams(location.search).has("owner")) setScreen("owner");
   }, []);
   useEffect(() => {
     setIsOwner(false);
@@ -197,6 +200,7 @@ export default function App() {
       doc(db, "usersV2", uid),
       (snap) => {
         const c = snap.data()?.active || "";
+        if (snap.data()?.notice) setError(snap.data()!.notice);
         setActive(c);
         if (c && restored.current !== c) {
           setCode(c);
@@ -223,6 +227,13 @@ export default function App() {
       doc(db, "roomsV2", active),
       { includeMetadataChanges: true },
       (snap) => {
+        if (!snap.exists()) {
+          setRoom(null);
+          setPriv(null);
+          setActive("");
+          setScreen("home");
+          setError("This game is no longer available.");
+        }
         if (snap.exists()) {
           setRoom(snap.data() as Room);
           setConnected(!snap.metadata.fromCache);
@@ -291,7 +302,7 @@ export default function App() {
     room?.phase,
   ]);
   const me = room?.players.find((p) => p.id === priv?.id),
-    host = isOwner && room?.host === me?.id;
+    host = room?.host === me?.id;
   const seconds = Math.max(
     0,
     Math.ceil(((room?.finalDeadline ?? room?.deadline ?? now) - now) / 1000),
@@ -370,10 +381,17 @@ export default function App() {
     if (!r) return <p>Roles will be assigned when the game starts.</p>;
     return (
       <>
-        <div className="private-heading"><KeyRound size={13}/><span>FOR YOUR EYES ONLY</span></div>
+        <div className="private-heading">
+          <KeyRound size={13} />
+          <span>FOR YOUR EYES ONLY</span>
+        </div>
         <div className={`role-badge ${team(r) === "Mafia" ? "red" : "blue"}`}>
-          <RoleArt role={r}/>
-          <div className="role-identity-copy"><span>{team(r)} team</span><h2>{label(r, room?.settings.mode || "plus")}</h2><small>Your identity. Your advantage.</small></div>
+          <RoleArt role={r} />
+          <div className="role-identity-copy">
+            <span>{team(r)} team</span>
+            <h2>{label(r, room?.settings.mode || "plus")}</h2>
+            <small>Your identity. Your advantage.</small>
+          </div>
         </div>
         {room?.settings.mode === "plus" && (
           <p className="private">
@@ -561,6 +579,22 @@ export default function App() {
                 </Suspense>
               </CallBoundary>
             )}
+            {host && room && room.phase !== "over" && (
+              <button
+                className="text-button"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `End Room ${room.code}? This will close the game for everyone. It cannot continue.`,
+                    )
+                  )
+                    void run("endGame");
+                }}
+              >
+                End Game
+              </button>
+            )}
             <GameContent
               {...{
                 setError,
@@ -626,19 +660,17 @@ export default function App() {
             </button>
             {screen === "owner" ? (
               <section className="card">
-                <h1>Owner sign-in.</h1>
-                <p>Only the account designated during setup can host games.</p>
+                <h1>{isOwner ? "Owner Access" : "Owner Login"}</h1>
+                <p>Private owner access.</p>
                 {isOwner ? (
                   <>
-                    <p>You are signed in as the owner.</p>
-                    {btn(
-                      "Sign out",
-                      () =>
-                        void signOutOwner()
-                          .then(() => setScreen("home"))
-                          .catch((e) => setError(e.message)),
-                      true,
-                    )}
+                    <OwnerDashboard
+                      onLogout={async () => {
+                        await signOutOwner();
+                        setIsOwner(false);
+                        setScreen("home");
+                      }}
+                    />
                   </>
                 ) : (
                   <form
@@ -646,7 +678,7 @@ export default function App() {
                       e.preventDefault();
                       setBusy(true);
                       setError("");
-                      void signInOwner(ownerEmail, ownerPassword)
+                      void signInOwner(ownerPassword)
                         .then(async () => {
                           const session = await command({ op: "session" });
                           if (!session.isOwner)
@@ -654,7 +686,7 @@ export default function App() {
                               "This account is not the designated owner.",
                             );
                           setIsOwner(true);
-                          setScreen("home");
+                          setScreen("owner");
                         })
                         .catch((e) => setError(e.message))
                         .finally(() => {
@@ -663,16 +695,6 @@ export default function App() {
                         });
                     }}
                   >
-                    <label>
-                      Email
-                      <input
-                        type="email"
-                        autoComplete="username"
-                        value={ownerEmail}
-                        onChange={(e) => setOwnerEmail(e.target.value)}
-                        required
-                      />
-                    </label>
                     <label>
                       Password
                       <input
@@ -689,7 +711,7 @@ export default function App() {
                   </form>
                 )}
               </section>
-            ) : screen === "create" && isOwner ? (
+            ) : screen === "create" ? (
               <CreateSetup
                 {...{
                   step,
@@ -916,7 +938,7 @@ export default function App() {
         )}
       </nav>
 
-      {needsProfile && !recovery && (
+      {needsProfile && !recovery && screen !== "owner" && (
         <Dialog label="Welcome to Mafia Night">
           <div className="eyebrow">WELCOME TO THE TABLE</div>
           <h2 id="welcome-heading">What should we call you?</h2>
@@ -934,6 +956,9 @@ export default function App() {
             />
           </label>
           {btn("Save my profile", () => void saveName(), false, !name.trim())}
+          <button className="text-button" onClick={() => setScreen("owner")}>
+            Owner Access
+          </button>
         </Dialog>
       )}
       {recovery && (

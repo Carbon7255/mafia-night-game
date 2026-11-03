@@ -1,6 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { adminServices } from "../server/admin.js";
 import { executeCommand } from "../server/game.js";
+import {
+  ownerLogin,
+  changeOwnerPassword,
+  checkOwnerSession,
+} from "../server/owner-auth.js";
+import { manageGames } from "../server/management.js";
 import { GameError } from "../server/errors.js";
 type ApiRequest = IncomingMessage & { body?: unknown };
 export default async function handler(req: ApiRequest, res: ServerResponse) {
@@ -14,22 +20,6 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   }
   let status = 400;
   try {
-    const authorization = req.headers.authorization;
-    if (!authorization?.startsWith("Bearer "))
-      throw new GameError("unauthenticated", "Sign in before playing.");
-    const { auth, db } = adminServices();
-    let uid: string;
-    let anonymous = true;
-    try {
-      const identity = await auth.verifyIdToken(authorization.slice(7), true);
-      uid = identity.uid;
-      anonymous = identity.firebase?.sign_in_provider === "anonymous";
-    } catch {
-      throw new GameError(
-        "unauthenticated",
-        "Your sign-in expired. Reconnect and try again.",
-      );
-    }
     let body = req.body;
     if (body === undefined) {
       let raw = "";
@@ -48,22 +38,44 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
     )
       throw new GameError("invalid-argument", "Invalid request.");
     const op = (body as { op?: string }).op;
-    if (
-      anonymous &&
-      [
-        "create",
-        "start",
-        "approveRecovery",
-        "emergency",
-        "closeLobby",
-      ].includes(op || "")
+    const { auth, db } = adminServices();
+    const address = String(
+      req.headers["x-vercel-forwarded-for"] ||
+        req.socket?.remoteAddress ||
+        "unknown",
     )
-      throw new GameError(
-        "permission-denied",
-        "Sign in with the designated owner account to manage games.",
-      );
-    const result = await executeCommand(db, uid, body);
-    if (op === "session" && anonymous) result.isOwner = false;
+      .split(",")[0]
+      .trim();
+    let result: any;
+    if (op === "ownerLogin") {
+      result = await ownerLogin(db, auth, (body as any).password, address);
+    } else {
+      const authorization = req.headers.authorization;
+      if (!authorization?.startsWith("Bearer "))
+        throw new GameError("unauthenticated", "Sign in before playing.");
+      let identity;
+      try {
+        identity = await auth.verifyIdToken(authorization.slice(7), true);
+      } catch {
+        throw new GameError(
+          "unauthenticated",
+          "Your sign-in expired. Reconnect and try again.",
+        );
+      }
+      await checkOwnerSession(db, identity);
+      if (op === "changeOwnerPassword")
+        result = await changeOwnerPassword(db, identity, body, address);
+      else if (
+        ["listGames", "closeGame", "deleteGame", "endGame"].includes(op || "")
+      )
+        result = await manageGames(db, identity.uid, body);
+      else result = await executeCommand(db, identity.uid, body);
+      if (
+        op === "session" &&
+        identity.firebase?.sign_in_provider === "anonymous"
+      )
+        result.isOwner = false;
+    }
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ result }));
     return;
@@ -72,11 +84,13 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
       "The game server could not complete this request. Please try again.";
     if (error instanceof GameError) {
       status =
-        error.code === "unauthenticated"
-          ? 401
-          : error.code === "permission-denied"
-            ? 403
-            : 400;
+        error.code === "resource-exhausted"
+          ? 429
+          : error.code === "unauthenticated"
+            ? 401
+            : error.code === "permission-denied"
+              ? 403
+              : 400;
       message = error.message;
     } else if (
       error instanceof Error &&
