@@ -80,6 +80,16 @@ const phaseNames: Record<string, string> = {
   results: "The verdict",
   over: "Game over",
 };
+const phaseHints: Record<string, string> = {
+  lobby: "Your people. Your private table.",
+  reveal: "Your identity stays between us.",
+  night: "Make your move before the town wakes.",
+  morning: "A new day. A different story.",
+  discussion: "Compare stories. Follow your instincts.",
+  voting: "Every choice matters. Every living player votes.",
+  results: "The town has spoken.",
+  over: "One story ends. Another night awaits.",
+};
 export default function App() {
   const restored = useRef("");
   const latestPhase = useRef("");
@@ -117,12 +127,14 @@ export default function App() {
     [toggle, setToggle] = useState(false),
     [showRole, setShowRole] = useState(false),
     [showAllRoles, setShowAllRoles] = useState(false),
+    [endGameOpen, setEndGameOpen] = useState(false),
     [needsProfile, setNeedsProfile] = useState(
       !localStorage.getItem("mn.name"),
     );
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [screen, screen === "game" ? room?.version : undefined]);
+  useEffect(() => setEndGameOpen(false), [active]);
   latestPhase.current = room?.phase || "";
   useEffect(() => {
     if (new URLSearchParams(location.search).has("room")) setScreen("join");
@@ -456,7 +468,11 @@ export default function App() {
   );
 
   return (
-    <div className="app" data-phase={screen === "game" ? room?.phase : "home"}>
+    <div
+      className="app"
+      data-screen={screen}
+      data-phase={screen === "game" ? room?.phase : "home"}
+    >
       <header>
         <button
           className="brand"
@@ -491,6 +507,9 @@ export default function App() {
             </button>
           ) : (
             <button
+              aria-label={
+                name ? `Open profile for ${name}` : "Open your profile"
+              }
               className="profile-button"
               onClick={() => setScreen("profile")}
             >
@@ -524,12 +543,17 @@ export default function App() {
             <div className="game-heading">
               <div>
                 <div className="eyebrow">
-                  {room?.settings.mode === "classic"
-                    ? "CLASSIC MAFIA"
-                    : "MAFIA PLUS"}{" "}
-                  <span>ROOM {active}</span>
+                  <span className="mode-pill">
+                    {room?.settings.mode === "classic"
+                      ? "Classic Mafia"
+                      : "Mafia Plus"}
+                  </span>
+                  <span className="room-tag">ROOM {active}</span>
                 </div>
                 <h1>{phaseNames[room?.phase || "lobby"]}</h1>
+                <p className="phase-caption">
+                  {phaseHints[room?.phase || "lobby"]}
+                </p>
               </div>
               {room?.deadline && room.phase !== "over" && (
                 <div className={`timer ${seconds <= 5 ? "urgent" : ""}`}>
@@ -582,20 +606,15 @@ export default function App() {
                 </section>
               )}
             {host && room && room.phase !== "over" && (
-              <button
-                className="text-button"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      `End Room ${room.code}? This will close the game for everyone. It cannot continue.`,
-                    )
-                  )
-                    void run("endGame");
-                }}
-              >
-                End Game
-              </button>
+              <div className="game-tools">
+                <button
+                  className="text-button end-game-button"
+                  disabled={busy}
+                  onClick={() => setEndGameOpen(true)}
+                >
+                  <LogOut size={15} /> End game
+                </button>
+              </div>
             )}
             <GameContent
               {...{
@@ -661,9 +680,14 @@ export default function App() {
               <ArrowLeft size={16} /> Back
             </button>
             {screen === "owner" ? (
-              <section className="card">
-                <h1>{isOwner ? "Owner Access" : "Owner Login"}</h1>
-                <p>Private owner access.</p>
+              <section className="card owner-access">
+                <span className="eyebrow">YOUR PRIVATE TABLE</span>
+                <h1>{isOwner ? "Owner Dashboard" : "Owner access."}</h1>
+                <p>
+                  {isOwner
+                    ? "Your rooms, all in one place."
+                    : "Enter your password to manage your rooms."}
+                </p>
                 {isOwner ? (
                   <>
                     <OwnerDashboard
@@ -940,6 +964,33 @@ export default function App() {
         )}
       </nav>
 
+      {endGameOpen && room && host && room.phase !== "over" && (
+        <Dialog
+          label="End this game?"
+          onClose={() => !busy && setEndGameOpen(false)}
+        >
+          <LogOut className="dialog-symbol" size={28} />
+          <span className="eyebrow">CLOSE THE TABLE</span>
+          <h2>End this game?</h2>
+          <p>
+            This closes Room <strong>{room.code}</strong> for everyone. The game
+            cannot continue. Its record will remain in Closed Games.
+          </p>
+          {error && (
+            <p className="notice" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="actions">
+            {btn("Keep playing", () => setEndGameOpen(false), true)}
+            {btn("End game", () => {
+              void run("endGame").then((result) => {
+                if (result) setEndGameOpen(false);
+              });
+            })}
+          </div>
+        </Dialog>
+      )}
       {needsProfile && !recovery && screen !== "owner" && (
         <Dialog label="Welcome to Mafia Night">
           <div className="eyebrow">WELCOME TO THE TABLE</div>

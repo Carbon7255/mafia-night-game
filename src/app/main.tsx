@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./style.css";
 import "./editorial.css";
+import "./polish.css";
 class Boundary extends React.Component<
   { children: React.ReactNode },
   { error: boolean }

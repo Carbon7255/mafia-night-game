@@ -1,3 +1,18 @@
+# Consistent interface polish — November 2, 2026
+
+Refined the existing illustrated theme across home, setup, game phases, players,
+voting results, guide, profile and owner management. Improved typography, control
+sizes, focus states, mobile spacing, named setup steps, ballot rows and dashboard
+cards. Host End Game now uses the existing accessible in-app confirmation dialog.
+The same backend operation, game rules, role visibility and permissions remain.
+No calls, services, dependencies or billing changes were introduced.
+
+Verification: 116 tests pass; TypeScript and production build pass. Browser access
+is disabled in Work settings, so rendered mobile visual checks were unavailable.
+See UI_DESIGN.md for scope. Earlier implementation records below are historical.
+
+---
+
 # External calling only — November 2, 2026
 
 Removed the optional Jitsi embed, provider script loader, call controls, call CSS

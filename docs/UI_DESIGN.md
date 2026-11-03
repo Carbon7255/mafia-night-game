@@ -23,9 +23,23 @@ Generation prompt:
 
 > Use case: illustration-story. Asset: original editorial hero illustration for Mafia Night, a premium mobile social-deduction party game. Create a polished landscape illustration (about 3:2) with the visual sophistication of a beautifully printed contemporary board-game cover. A charming moonlit European town, warm glowing windows, three anonymous stylish guests in evening clothes in foreground, one holding a theatrical half-mask beside their face, secretive but inviting, no scary expressions. Oversized luminous cream moon, sculptural cypress and rooftops, subtle art-deco geometry and crisp layered paper-cut forms, delicate grain like premium screenprint. Refined midnight ink/navy and rich petrol teal, warm parchment, muted terracotta coral, small antique gold highlights. Strong graphic silhouettes, beautiful light/dark contrast and depth, tasteful sophisticated colorful details, no muddy monochrome. Composition must read beautifully as a small mobile card, faces stylized, no realistic identifiable people. NO text, letters, logos, numbers, UI, borders, weapons, blood, watermarks. Render a complete finished illustration, not a UI mockup.
 
+## Consistent polish pass — November 2, 2026
+
+The final presentation layer in src/app/polish.css retains the illustrated ivory,
+navy, coral and gold theme. Home, setup, gameplay, results, the guide, profile and
+owner screens share spacing, typography, fields, buttons and focus states. Named
+setup steps, wrapped player names, clearer ballot rows, owner status badges and
+empty states improve scanning. Host End Game uses the existing accessible Dialog
+with the same server operation. Small screens use single-column player cards;
+reduced motion and safe-area spacing are supported.
+
+No game rules, private projections, authentication, Firestore rules or backend
+operations changed. Plus results still omit vote counts; Classic retains them.
+In-game calls remain removed.
+
 ## Verification status
 
-113 unit/policy tests and the production build passed before the user's request
-to stop testing. No further tests were run after that request. New lobby emulator
-cases are included but have not been run; final gameplay acceptance is left to
-the user as requested. No paid service or billing configuration was added.
+All 116 existing tests and the TypeScript/production build pass for this revision.
+Browser access is disabled in Work settings, so rendered visual QA and physical
+phone testing were not performed. Responsive styles were reviewed in source.
+No paid service or billing configuration was added.

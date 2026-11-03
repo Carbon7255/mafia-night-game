@@ -86,8 +86,10 @@ export function PlayerList({
                   )}
                 </span>
                 <span className="player-name">
-                  {p.name}{" "}
-                  {p.id === me?.id && <small className="you-tag">YOU</small>}
+                  <span className="player-title">
+                    {p.name}
+                    {p.id === me?.id && <small className="you-tag">YOU</small>}
+                  </span>
                   <small>
                     {!p.alive
                       ? "Eliminated"

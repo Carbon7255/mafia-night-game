@@ -78,11 +78,11 @@ export function OwnerDashboard({
   );
   return (
     <div className="owner-dashboard">
-      <h2>Owner Dashboard</h2>
       <div className="owner-tabs" role="group" aria-label="Dashboard sections">
         {["Active Games", "Closed Games", "Settings"].map((t) => (
           <button
             key={t}
+            aria-pressed={tab === t}
             className={tab === t ? "" : "secondary"}
             onClick={() => setTab(t)}
           >
@@ -187,11 +187,30 @@ export function OwnerDashboard({
           </button>
           {busy && <p role="status">Loading…</p>}
           {!busy && !visible.length && (
-            <p>No {tab.toLowerCase()} on this page.</p>
+            <div className="dashboard-empty">
+              <span className="empty-moon" aria-hidden="true">
+                ☾
+              </span>
+              <h3>No {tab.toLowerCase()} here.</h3>
+              <p>
+                Games will appear in this section as you create or close them.
+                Use Load more if there are older pages.
+              </p>
+            </div>
           )}
           {visible.map((g) => (
             <article className="card owner-game" key={g.code}>
-              <h3>Room {g.code}</h3>
+              <div className="owner-game-heading">
+                <h3>
+                  <span>Room</span> <code>{g.code}</code>
+                </h3>
+                <span
+                  className="room-status"
+                  data-status={g.status.toLowerCase()}
+                >
+                  {g.status}
+                </span>
+              </div>
               <dl>
                 <dt>Host</dt>
                 <dd>{g.host}</dd>
@@ -200,7 +219,7 @@ export function OwnerDashboard({
                 <dt>Phase</dt>
                 <dd>
                   {g.phase}
-                  {g.day ? ` · Round ${g.day}` : ""}
+                  {g.day ? ` · Day ${g.day}` : ""}
                 </dd>
                 <dt>Created</dt>
                 <dd>{new Date(g.created).toLocaleString()}</dd>
@@ -210,8 +229,6 @@ export function OwnerDashboard({
                     <dd>{new Date(g.closedAt).toLocaleString()}</dd>
                   </>
                 )}
-                <dt>Status</dt>
-                <dd>{g.status}</dd>
               </dl>
               <div className="owner-actions">
                 {g.status === "Active" && (

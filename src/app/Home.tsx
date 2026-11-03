@@ -69,7 +69,7 @@ export function Home({
               setStep(0);
               setScreen("create");
             })}
-            {btn("Join a private game", () => setScreen("join"), isOwner)}
+            {btn("Join a game", () => setScreen("join"), isOwner)}
           </div>
           <div className="hero-facts">
             <span>
