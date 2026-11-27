@@ -22,7 +22,7 @@ const living = (g: Game) => g.players.filter((p) => p.alive);
 const byId = (g: Game, id: string) => g.players.find((p) => p.id === id);
 const role = (g: Game, r: Role) => living(g).find((p) => p.role === r);
 export const updatedPlus = (g: Game) =>
-  g.settings.mode === "plus" && g.rulesVersion === 2;
+  g.settings.mode === "plus" && (g.rulesVersion === 2 || g.rulesVersion === 3);
 function need(ok: unknown, msg: string): asserts ok {
   if (!ok) throw Error(msg);
 }
@@ -158,11 +158,14 @@ export function start(g: Game, actor: string, now: number, rand: Random) {
     g.players.length === g.settings.size,
     "Wait for the full configured lineup.",
   );
-  need(!validateSettings(g.settings).length, "Invalid settings.");
+  need(
+    !validateSettings(g.settings, g.rulesVersion).length,
+    "Invalid settings.",
+  );
   const deck = shuffle(
     g.settings.custom
       ? g.settings.lineup
-      : recommended(g.settings.size, g.settings.mode),
+      : recommended(g.settings.size, g.settings.mode, g.rulesVersion),
     rand,
   );
   g.players.forEach((p, i) => {

@@ -2,7 +2,12 @@
 
 A fresh Mafia Plus and Classic Mafia game for 8–16 friends. The web app and trusted game API run on **Vercel Hobby**. Player identities and persistent game state use **Firebase Spark**. No Blaze upgrade, Firebase Cloud Functions, Cloud Tasks, paid scheduler, or billing account is required by this code.
 
-New Mafia Plus matches implement the approved [v2 rule changes](docs/GAME_RULES.md):
+New Mafia Plus matches use [v3 simplified Mafia teams](docs/PLUS_RULES_V3.md):
+exactly one Godfather and one Killer. Accountant, Silencer and Fixer are removed
+from new lineups and their seats become Town. The daytime bullet, vest and other
+roles remain unchanged; the proposed Godfather sacrifice is not implemented.
+
+Saved Mafia Plus v2 matches retain the approved [v2 rule changes](docs/PLUS_RULES_V2.md):
 one Killer, named but unlabeled attacker choices after the direct Godfather first
 night, automatic Journalist report, and Silencer/Fixer/Analyst. Existing assigned
 matches keep their pinned rules; Classic retains its independent Regular Mafia

@@ -1,5 +1,12 @@
 # Current visibility update
 
+New rooms now store rulesVersion 3. Plus v3 uses the v2 phase/action engine with
+a restricted role allowlist: Godfather and Killer are its only Mafia roles.
+The server validates custom and recommended lineups against the stored version
+when starting a room. Saved v2 rooms retain their roles and engine behavior;
+unversioned rooms still use legacy-engine.ts. Never rewrite assigned roles on
+reconnect. See PLUS_RULES_V3.md for the deliberately limited change.
+
 Completed voting rounds publish each voter and chosen target once. Plus never
 publishes weights, counts or cancellation markers; Classic includes vote counts.
 Ongoing ballots stay private. Eliminated players can toggle all roles from their

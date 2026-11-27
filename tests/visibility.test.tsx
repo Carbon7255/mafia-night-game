@@ -12,7 +12,7 @@ import { playerGroups } from "../src/app/playerGroups";
 import { PlayerList } from "../src/app/PlayerList";
 import { VoteResults } from "../src/app/VoteResults";
 function fixture(mode: "plus" | "classic" = "plus", n = 8): Game {
-  const lineup = recommended(n, mode);
+  const lineup = recommended(n, mode, 2);
   const g = newGame(
     "ABC234",
     newPlayer("0", "u0", "Player 0", 1000),
@@ -23,6 +23,7 @@ function fixture(mode: "plus" | "classic" = "plus", n = 8): Game {
     ...newPlayer(String(i), `u${i}`, `Player ${i}`, 1000),
     role,
   }));
+  g.rulesVersion = 2;
   g.phase = "night";
   g.day = 1;
   g.started = 1000;

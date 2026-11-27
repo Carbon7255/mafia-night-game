@@ -168,6 +168,16 @@ earlier behavior and are superseded where they differ.
 
 # Deployment and verification status
 
+## November 27 — simplified Mafia team
+
+New Plus rooms now use v3: one Godfather and one Killer, with Accountant,
+Silencer and Fixer removed from recommended/custom lineups. Their seats become
+Town. Existing v2 and unversioned rooms keep their pinned behavior; Classic,
+the current daytime bullet, vest and other powers are unchanged. No sacrifice
+shot or Killer rename was implemented. Setup and role guides follow the room
+version. The production build passes. Automated tests were not run at the user's
+request; new cases and pinned historical regression fixtures are included.
+
 ## Approved Mafia Plus v2 — implemented locally, November 2, 2026
 
 | Phase | Files/systems | Result |

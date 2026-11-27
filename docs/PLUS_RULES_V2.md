@@ -1,5 +1,8 @@
 # Current visibility update
 
+Saved v2 rooms retain these rules. New rooms use [PLUS_RULES_V3.md](PLUS_RULES_V3.md),
+which removes Accountant, Silencer and Fixer while retaining the other powers.
+
 Completed voting rounds publish each voter and chosen target once. Plus never
 publishes weights, counts or secret Fixer cancellation markers; Classic includes vote counts.
 Ongoing ballots stay private. Eliminated players can toggle all roles from their

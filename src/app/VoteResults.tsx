@@ -28,8 +28,11 @@ export function VoteResults({
       </p>
       {room.settings.mode === "plus" && (
         <p className="ballot-privacy">
-          Ordered by visible ballot choices. Secret weights and cancellations
-          stay hidden; the verdict determines elimination.
+          Ordered by visible ballot choices.{" "}
+          {room.rulesVersion === 3
+            ? "Secret weights stay hidden"
+            : "Secret weights and cancellations stay hidden"}
+          ; the verdict determines elimination.
         </p>
       )}
       {rounds

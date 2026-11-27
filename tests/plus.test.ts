@@ -3,14 +3,22 @@ import {
   defaults,
   newGame,
   newPlayer,
-  recommended,
-  validateSettings,
+  recommended as currentRecommended,
+  validateSettings as currentValidateSettings,
   team,
   investigation,
   type Game,
   type Role,
 } from "../shared/model";
 import * as e from "../shared/engine";
+// Retain v2 regression coverage for already-persisted rooms.
+const recommended = (
+  n: number,
+  mode: "plus" | "classic" = "plus",
+  version = 2,
+) => currentRecommended(n, mode, version);
+const validateSettings = (s: Parameters<typeof currentValidateSettings>[0]) =>
+  currentValidateSettings(s, 2);
 const expected: Record<number, Role[]> = {
   8: [
     "Godfather",
@@ -159,6 +167,7 @@ function fixture(n = 16) {
     bullet: r === "Hitman",
     vests: r === "Bodyguard" ? 1 : 0,
   }));
+  g.rulesVersion = 2;
   g.phase = "reveal";
   g.deadline = 2000;
   e.advance(g, 2000, seeded());

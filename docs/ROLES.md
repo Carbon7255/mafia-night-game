@@ -1,5 +1,10 @@
 # Roles
 
+New Plus rooms use the [v3 allowlist](PLUS_RULES_V3.md): Godfather and Killer
+are the only Mafia-aligned roles; Accountant, Silencer and Fixer are unavailable.
+Their definitions below remain for saved v2/legacy matches. Other powers and
+Classic are unchanged. Completed voter/target choices are now public to all.
+
 The authoritative role registry, descriptions, recommended lineups and alignment/investigation functions are in `shared/model.ts`; role powers and validation are in `shared/engine.ts`. Classic collective killing is isolated in `shared/classic.ts`. Mode-specific descriptions appear in the rules UI.
 
 | Role | True team | Detective appearance | New Plus ability |

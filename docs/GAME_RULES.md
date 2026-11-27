@@ -1,5 +1,12 @@
 # Game rules
 
+New Mafia Plus rooms use [v3 simplified Mafia teams](PLUS_RULES_V3.md): exactly
+one Godfather and one Killer at every size, with Accountant, Silencer and Fixer
+removed. Their seats become Town. Godfather's daytime bullet and Bodyguard's
+vest are unchanged; there is no sacrifice shot. The v2 role descriptions below
+apply to saved v2 rooms; use the linked v3 lineup for new rooms. Classic is
+unchanged. Create a fresh room to use v3 rather than altering an existing match.
+
 ## Shared play
 
 A host creates a private room for 8–16 players, chooses its
@@ -27,7 +34,7 @@ share this knowledge with living players. Town wins when all Mafia are dead; Maf
 majority. Normal checks run after night resolution and final daytime voting.
 New Plus's secret daytime bullet does not trigger a separate immediate check.
 
-## Mafia Plus
+## Mafia Plus v2 — saved rooms
 
 New games use the approved [Plus rules v2](PLUS_RULES_V2.md). Each recommended
 lineup has one Killer; Regular Mafia is retained only for Classic/legacy games.

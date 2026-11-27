@@ -107,12 +107,20 @@ export const descriptions: Record<Role, string> = {
   Doctor:
     "Town. Protect one living player, including yourself, from the night attack. Never repeat consecutive targets. Cannot stop the daytime bullet or restore a vest.",
 };
-export function modeRoles(mode: Mode, version = 2): readonly Role[] {
+export const CURRENT_RULES_VERSION = 3;
+export function modeRoles(
+  mode: Mode,
+  version = CURRENT_RULES_VERSION,
+): readonly Role[] {
   return mode === "classic"
     ? ["Godfather", "Mafia", "Detective", "Doctor", "Town"]
     : version === 1
       ? LEGACY_ROLES
-      : ROLES.filter((r) => r !== "Mafia");
+      : ROLES.filter(
+          (r) =>
+            r !== "Mafia" &&
+            (version === 2 || !["Accountant", "Silencer", "Fixer"].includes(r)),
+        );
 }
 export const team = (r: Role): Team =>
   ["Godfather", "Mafia", "Killer", "Accountant", "Silencer", "Fixer"].includes(
@@ -125,7 +133,7 @@ export const investigation = (r: Role): Team =>
 export function recommended(
   n: number,
   mode: Mode = "plus",
-  version = 2,
+  version = CURRENT_RULES_VERSION,
 ): Role[] {
   if (n < 8 || n > 16 || !Number.isInteger(n))
     throw Error("Choose 8–16 players.");
@@ -139,11 +147,13 @@ export function recommended(
       ...Array(n - mafia - 2).fill("Town"),
     ];
   }
-  if (version === 2) {
+  if (version >= 2) {
     const bad: Role[] = ["Godfather", "Killer"];
-    if (n >= 10) bad.push("Accountant");
-    if (n >= 12) bad.push("Silencer");
-    if (n >= 15) bad.push("Fixer");
+    if (version === 2) {
+      if (n >= 10) bad.push("Accountant");
+      if (n >= 12) bad.push("Silencer");
+      if (n >= 15) bad.push("Fixer");
+    }
     const good: Role[] = [
       "Hitman",
       "Detective",
@@ -182,7 +192,10 @@ export function recommended(
     ...Array(n - bad.length - specials.length).fill("Town"),
   ];
 }
-export function validateSettings(s: Settings, version = 2): string[] {
+export function validateSettings(
+  s: Settings,
+  version = CURRENT_RULES_VERSION,
+): string[] {
   const e: string[] = [];
   if (!["plus", "classic"].includes(s.mode)) e.push("Invalid mode.");
   if (!["in-person", "online"].includes(s.playingStyle))
@@ -203,7 +216,7 @@ export function validateSettings(s: Settings, version = 2): string[] {
     e.push("Maximum discussion must be at least the minimum.");
   if (!Number.isInteger(s.vests) || s.vests < 1 || s.vests > 10)
     e.push("Choose 1–10 vests.");
-  if (s.mode === "plus" && version === 2 && s.vests !== 1)
+  if (s.mode === "plus" && version >= 2 && s.vests !== 1)
     e.push("Mafia Plus Bodyguard has exactly one personal vest.");
   const roles = s.custom
     ? s.lineup
@@ -218,13 +231,19 @@ export function validateSettings(s: Settings, version = 2): string[] {
     e.push("A role is not available in this mode/rules version.");
   if (
     s.mode === "plus" &&
-    version === 2 &&
+    version >= 2 &&
     roles.filter((r) => r === "Killer").length !== 1
   )
     e.push("Mafia Plus requires exactly one Killer.");
   if (
     s.mode === "plus" &&
-    version === 2 &&
+    version >= 3 &&
+    roles.filter((r) => r === "Godfather").length !== 1
+  )
+    e.push("Mafia Plus requires exactly one Godfather.");
+  if (
+    s.mode === "plus" &&
+    version >= 2 &&
     roles.includes("Journalist") &&
     !roles.includes("Godfather")
   )
@@ -248,10 +267,10 @@ export function validateSettings(s: Settings, version = 2): string[] {
     s.mode === "plus" &&
     roles.includes("Hitman") &&
     (!roles.includes("Godfather") ||
-      !roles.includes(version === 2 ? "Killer" : "Mafia"))
+      !roles.includes(version >= 2 ? "Killer" : "Mafia"))
   )
     e.push(
-      `Hitman needs Godfather and ${version === 2 ? "Killer" : "regular Mafia"}.`,
+      `Hitman needs Godfather and ${version >= 2 ? "Killer" : "regular Mafia"}.`,
     );
   return e;
 }
@@ -290,7 +309,7 @@ export interface Game {
   deleting?: boolean;
   // Missing on persisted games using the previous Plus rules. Never relabel
   // an assigned legacy role or reinterpret an in-flight action during recovery.
-  rulesVersion?: 2;
+  rulesVersion?: 2 | 3;
   attackerPair?: string[];
   godfatherKnown?: string[];
   silenced?: string | null;
@@ -367,7 +386,7 @@ export function newGame(
   const errors = validateSettings(settings);
   if (errors.length) throw Error(errors.join(" "));
   return {
-    rulesVersion: 2,
+    rulesVersion: CURRENT_RULES_VERSION,
     attackerPair: [],
     godfatherKnown: [],
     silenced: null,

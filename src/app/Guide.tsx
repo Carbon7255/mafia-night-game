@@ -41,12 +41,25 @@ const classic: Partial<Record<Role, string>> = {
     "Protect one living player per night, including yourself. You cannot protect the same player on consecutive nights. Blocks the Mafia's night attack; missing actions do nothing.",
   Town: "You have no night power. Listen, compare stories, and vote. Eliminate every Mafia-aligned player to win with Town.",
 };
-export function roleSummary(r: Role, mode: Mode, version = 2) {
+const simplifiedDescriptions: Partial<Record<Role, string>> = {
+  Godfather:
+    "Mafia. Appears Town to Detective. Night 1: attack directly, excluding the unlabeled Killer/Hitman pair. From Night 2 choose an unlabeled attacker without seeing their role or target. Take over directly if Killer dies. Killer's death unlocks your existing secret daytime bullet; firing it does not kill you. You cannot directly target Hitman.",
+  Killer:
+    "Mafia. Know Godfather. No attack on Night 1. From Night 2, submit a Town target; attack if selected by Godfather, or use the fallback when Godfather is dead. Can kill Hitman. Completed voting choices remain available without secret weights.",
+  Detective:
+    "Town. Investigate one living player per night. Godfather appears Town; Killer and Hitman appear Mafia; other Town roles appear Town. Results are private.",
+  Spy: "Town. Observe one player's submitted visit, even if the attack was not selected. There is no visit concealment. Judge and Journalist visit nobody.",
+  Mayor:
+    "Town. Your confirmed vote counts twice in both rounds. Your role and double weight stay hidden. There is no vote cancellation ability.",
+};
+export function roleSummary(r: Role, mode: Mode, version = 3) {
   return mode === "classic"
     ? classic[r] || ""
     : version === 1
       ? legacyDescriptions[r as keyof typeof legacyDescriptions] || ""
-      : descriptions[r];
+      : version >= 3
+        ? (simplifiedDescriptions[r] ?? descriptions[r])
+        : descriptions[r];
 }
 const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
   Godfather: {
@@ -197,6 +210,49 @@ const briefs: Partial<Record<Role, string>> = {
   Judge: "Let the vote happen. Prevent its final elimination, once.",
   Town: "No special power. Your questions, instincts, and vote matter.",
 };
+const simplifiedExtra: typeof extra = {
+  Godfather: {
+    timing: extra.Godfather!.timing,
+    facts: [
+      "Night 1 is your direct attack. The shuffled Killer/Hitman pair cannot be targeted. Godfather and Killer are the only Mafia-aligned roles.",
+      "From Night 2, with Killer alive, choose an eligible attacker name without seeing their role or target. Only their submitted attack executes. The pair stays unlabeled.",
+      "Killer's death starts your direct takeover the next night and unlocks one secret bullet for a subsequent morning/discussion. Self and Hitman are ineligible.",
+      "Doctor and Judge cannot stop the daytime bullet. Applicable Bodyguard protection can. The shot is spent even if blocked and does not kill you. Victory is checked at normal night/final-vote resolution.",
+    ],
+  },
+  Killer: {
+    timing: extra.Killer!.timing,
+    facts: [
+      extra.Killer!.facts[0],
+      "Know Godfather. Completed voting choices are visible to everyone; Mayor's weight stays hidden.",
+      extra.Killer!.facts[2],
+    ],
+  },
+  Detective: {
+    timing: extra.Detective!.timing,
+    facts: [
+      extra.Detective!.facts[0],
+      "Godfather appears Town; Hitman and Killer appear Mafia. Other Town roles appear Town.",
+      extra.Detective!.facts[2],
+    ],
+  },
+  Spy: {
+    timing: extra.Spy!.timing,
+    facts: [
+      extra.Spy!.facts[0],
+      "Godfather visits the direct victim on Night 1 or the chosen attacker from Night 2. There is no Accountant to conceal visits.",
+      "Judge and Journalist visit nobody. Receive one private result if you survive, even if the watched player dies. No bonus watch.",
+    ],
+  },
+  Mayor: {
+    timing: extra.Mayor!.timing,
+    facts: [
+      extra.Mayor!.facts[0],
+      "There is no Fixer cancellation. You must still confirm your vote in each round.",
+      "Completed vote records never label your double weight. No night action.",
+    ],
+  },
+};
 // Presentation only: keep the complete original rules, split into readable
 // sentences without dropping timing, exceptions or limits.
 const ruleBullets = (text: string) =>
@@ -204,7 +260,7 @@ const ruleBullets = (text: string) =>
 export function RoleReference({
   role,
   mode,
-  version = 2,
+  version = 3,
   compact = false,
 }: {
   role: Role;
@@ -212,11 +268,20 @@ export function RoleReference({
   version?: number;
   compact?: boolean;
 }) {
-  const detail = mode === "plus" && version === 2 ? extra[role] : undefined;
+  const detail =
+    mode === "plus" && version >= 2
+      ? version >= 3
+        ? (simplifiedExtra[role] ?? extra[role])
+        : extra[role]
+      : undefined;
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
       {detail ? (
-        <p className="role-lead">{briefs[role]}</p>
+        <p className="role-lead">
+          {version >= 3 && role === "Killer"
+            ? "Carry out the chosen attack. Keep Godfather’s identity secret."
+            : briefs[role]}
+        </p>
       ) : (
         <section className="role-rule-block">
           <span className="eyebrow">YOUR ROLE AT A GLANCE</span>
@@ -329,14 +394,15 @@ export function RoundWalkthrough() {
 }
 export function RuleSections({
   mode,
-  version = 2,
+  version = 3,
   online = false,
 }: {
   mode: Mode;
   version?: number;
   online?: boolean;
 }) {
-  const modern = mode === "plus" && version === 2;
+  const modern = mode === "plus" && version >= 2;
+  const supportingMafia = mode === "plus" && version === 2;
   const sections = [
     {
       title: "The rhythm of the game",
@@ -344,6 +410,11 @@ export function RuleSections({
       icon: Moon,
       points: [
         "The owner starts a full, valid 8–16-player room. Roles are assigned once. Reveal lasts until everyone is ready or 20 seconds have passed.",
+        ...(mode === "plus" && version >= 3
+          ? [
+              "Exactly one Godfather and one Killer at every player count. All other roles are Town. Accountant, Silencer and Fixer are not available.",
+            ]
+          : []),
         "Eligible players act simultaneously at night. Morning delivers outcomes and private results. Discuss, confirm votes, view results, and repeat until a team wins.",
         "One highest-total tie starts one runoff among tied candidates. A second tie eliminates nobody. Everyone's screen follows the same phase.",
       ],
@@ -365,7 +436,7 @@ export function RuleSections({
       points: [
         "The owner configures minimum/maximum discussion lengths. Early voting is unavailable before the minimum.",
         "Afterwards, all living players must agree to advance early; agreement may be withdrawn while discussion is open. The maximum ends discussion automatically.",
-        ...(modern
+        ...(supportingMafia
           ? [
               "Silence lasts for the entire applicable discussion but never removes voting rights. An unlocked secret Godfather bullet can be fired during a subsequent morning/discussion.",
             ]
@@ -381,7 +452,7 @@ export function RuleSections({
         "The voting target timer never closes an incomplete vote. A runoff restricts candidates to the tied highest; every living player votes again. Completed rounds show each voter and target.",
         "After the timer, the owner may request emergency resolution for unconfirmed voters missing over 60 seconds. Every other living voter must be connected within 30 seconds and approve. A returning missing player cancels the request. Unavailable votes are logged, never fabricated.",
         mode === "plus"
-          ? `Plus results hide weights, counts and cancellation markers. Mayor has double weight in both rounds; Judge can cancel the final elimination.${modern ? " Fixer can secretly cancel a voter's full weight in the current round, without removing their confirmation duty." : ""}`
+          ? `Plus results hide weights and counts. Mayor has double weight in both rounds; Judge can cancel the final elimination.${supportingMafia ? " Fixer can secretly cancel a voter's full weight in the current round, without removing their confirmation duty." : ""}`
           : "Classic votes each count once and result screens include counts. No Mayor, Judge or Fixer powers.",
       ],
     },
@@ -417,7 +488,7 @@ export function RuleSections({
       points: [
         "Playing style is fixed at creation and never changes the rules. The app never requests microphone or camera access in either playing style.",
         "For Online games, use your preferred external call app. Mafia Night provides the game, voting and private actions.",
-        "Respect private phases and do not discuss hidden information. Eliminated players must stay muted; silenced players must stay muted until voting begins. Players are responsible for muting in their external call.",
+        `Respect private phases and do not discuss hidden information. Eliminated players must stay muted.${supportingMafia ? " Silenced players must stay muted until voting begins." : ""} Players are responsible for muting in their external call.`,
         "Hosts manage their own rooms. Only the designated owner can access the all-games dashboard and permanently delete games. Host controls do not reveal others' private roles.",
       ],
     },
@@ -448,7 +519,7 @@ export function RuleSections({
 }
 export function Guide({
   mode: initialMode = "plus",
-  version = 2,
+  version = 3,
   locked = false,
   online = false,
 }: {

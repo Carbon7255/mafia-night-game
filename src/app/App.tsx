@@ -389,7 +389,7 @@ export default function App() {
               ? `${priv.vests} ${priv.vests === 1 ? "vest" : "vests"} remaining.`
               : r === "Hitman"
                 ? priv.bullet
-                  ? `Your bullet is available while Godfather and ${room?.rulesVersion === 2 ? "Killer" : "regular Mafia"} are alive.`
+                  ? `Your bullet is available while Godfather and ${(room?.rulesVersion ?? 1) >= 2 ? "Killer" : "regular Mafia"} are alive.`
                   : "Your attack ability is no longer available."
                 : r === "Godfather"
                   ? priv.bullet
@@ -398,7 +398,7 @@ export default function App() {
                       ? "Daytime bullet spent."
                       : "Daytime bullet locked until Killer dies."
                   : ["Judge", "Silencer", "Fixer", "Analyst"].includes(r) ||
-                      (r === "Journalist" && room?.rulesVersion !== 2)
+                      (r === "Journalist" && (room?.rulesVersion ?? 1) < 2)
                     ? priv.used
                       ? "One-use ability spent."
                       : "One-use ability available."
@@ -451,7 +451,7 @@ export default function App() {
     return (
       <Guide
         mode={inGame ? room.settings.mode : settings.mode}
-        version={inGame ? (room.rulesVersion ?? 1) : 2}
+        version={inGame ? (room.rulesVersion ?? 1) : 3}
         locked={inGame}
         online={inGame && room.settings.playingStyle === "online"}
       />

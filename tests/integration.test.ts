@@ -225,7 +225,7 @@ it.each(["plus", "classic"] as const)(
   },
 );
 it.each(["in-person", "online"] as const)(
-  "%s: sixteen-player approved Plus actions, private projections, one-use recovery and Analyst inspection",
+  "%s: preserved v2 Plus actions, private projections, one-use recovery and Analyst inspection",
   async (playingStyle) => {
     const clients = [
       await ownerClient(),
@@ -237,6 +237,8 @@ it.each(["in-person", "online"] as const)(
       settings: { ...defaults, size: 16, playingStyle, minDiscussion: 1 },
     });
     const code = made.code;
+    // An existing v2 lobby keeps its original roles after the v3 rollout.
+    await db.doc(`gamesV2/${code}`).update({ rulesVersion: 2 });
     const credentials = new Map<string, string>([[host.uid, made.recovery]]);
     for (let i = 1; i < clients.length; i++) {
       const joined = await call(clients[i], "join", {
@@ -1080,17 +1082,15 @@ it.each(["plus", "classic"] as const)(
     const version = g.version + 1,
       deadline = Date.now() + 90000,
       actions = structuredClone(g.actions);
-    await db
-      .doc(`gamesV2/${code}`)
-      .update({
-        players: g.players,
-        phase: "voting",
-        day: 1,
-        version,
-        deadline,
-        votes: {},
-        projectionVersion: 0,
-      });
+    await db.doc(`gamesV2/${code}`).update({
+      players: g.players,
+      phase: "voting",
+      day: 1,
+      version,
+      deadline,
+      votes: {},
+      projectionVersion: 0,
+    });
     // Simulate an existing private projection from before this release.
     await db
       .doc(`roomsV2/${code}/private/${victim.uid}`)

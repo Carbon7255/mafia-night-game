@@ -1,0 +1,91 @@
+import { expect, it } from "vitest";
+import {
+  defaults,
+  newGame,
+  newPlayer,
+  recommended,
+  validateSettings,
+  modeRoles,
+  team,
+  type Role,
+} from "../shared/model";
+import * as engine from "../shared/engine";
+const random = (n: number) => n - 1;
+function fixture() {
+  const g = newGame(
+    "ABC234",
+    newPlayer("0", "u0", "P0", 1000),
+    { ...defaults, size: 16 },
+    1000,
+  );
+  g.players = recommended(16).map((_, i) =>
+    newPlayer(String(i), `u${i}`, `P${i}`, 1000),
+  );
+  engine.start(g, g.host, 1000, random);
+  engine.advance(g, g.deadline!, random);
+  return g;
+}
+it.each([8, 9, 10, 11, 12, 13, 14, 15, 16])(
+  "new Plus games have only Godfather and Killer at %i players",
+  (size) => {
+    const lineup = recommended(size);
+    const previous = recommended(size, "plus", 2);
+    expect(lineup).toHaveLength(size);
+    expect(lineup.filter((r) => team(r) === "Mafia")).toEqual([
+      "Godfather",
+      "Killer",
+    ]);
+    expect(lineup.filter((r) => team(r) === "Town" && r !== "Town")).toEqual(
+      previous.filter((r) => team(r) === "Town" && r !== "Town"),
+    );
+    expect(lineup.filter((r) => r === "Town")).toHaveLength(
+      size -
+        2 -
+        previous.filter((r) => team(r) === "Town" && r !== "Town").length,
+    );
+    expect(validateSettings({ ...defaults, size, lineup })).toEqual([]);
+  },
+);
+it.each(["Accountant", "Silencer", "Fixer", "Mafia"] as Role[])(
+  "new custom Plus games reject %s",
+  (removed) => {
+    const lineup = recommended(16);
+    lineup[lineup.indexOf("Town")] = removed;
+    expect(modeRoles("plus")).not.toContain(removed);
+    expect(
+      validateSettings({ ...defaults, size: 16, custom: true, lineup }),
+    ).not.toEqual([]);
+  },
+);
+it("Godfather's existing shot is not converted into a sacrifice and Bodyguard can still block it", () => {
+  const g = fixture();
+  expect(g.rulesVersion).toBe(3);
+  const gf = g.players.find((p) => p.role === "Godfather")!;
+  const killer = g.players.find((p) => p.role === "Killer")!;
+  const hitman = g.players.find((p) => p.role === "Hitman")!;
+  expect(engine.nightKind(g, killer)).toBe("none");
+  expect(engine.privateView(g, gf).hiddenPair.slice().sort()).toEqual(
+    [killer.id, hitman.id].sort(),
+  );
+  killer.alive = false;
+  g.phase = "discussion";
+  gf.bullet = true;
+  const guard = g.players.find((p) => p.role === "Bodyguard")!;
+  const target = g.players.find((p) => p.role === "Doctor")!;
+  guard.guard = target.id;
+  expect(engine.privateView(g, gf).canShoot).toBe(true);
+  engine.shoot(g, gf, target.id, 2000);
+  expect(gf.alive).toBe(true);
+  expect(target.alive).toBe(true);
+  expect(guard.vests).toBe(0);
+  expect(gf.bullet).toBe(false);
+});
+it("v2 roles and Classic lineups remain available to their existing engines", () => {
+  expect(modeRoles("plus", 2)).toEqual(
+    expect.arrayContaining(["Accountant", "Silencer", "Fixer"]),
+  );
+  for (let size = 8; size <= 16; size++)
+    expect(recommended(size, "classic")).toEqual(
+      recommended(size, "classic", 2),
+    );
+});

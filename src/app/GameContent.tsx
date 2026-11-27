@@ -84,7 +84,7 @@ export function GameContent({
       <div className="danger-box">
         <h3>Daytime bullet</h3>
         <p>
-          {room.rulesVersion === 2
+          {(room.rulesVersion ?? 1) >= 2
             ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
             : "Shooting publicly reveals Godfather."}
         </p>
@@ -305,7 +305,7 @@ export function GameContent({
           {priv.kind === "none"
             ? "You have no available night action. Watch the countdown while the town sleeps."
             : priv.kind === "select"
-              ? room.rulesVersion === 2
+              ? (room.rulesVersion ?? 1) >= 2
                 ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
                 : "Choose an anonymous killer. Their identity and target are hidden."
               : priv.kind === "toggle"

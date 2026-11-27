@@ -10,10 +10,13 @@
   rule, vote result, spectator toggle, recovery and owner control intact.
 
 - Update the existing app incrementally. Do not rebuild its architecture or restore
-  browser-authoritative services. New Plus games use rulesVersion 2; preserve
+  browser-authoritative services. New Plus games use rulesVersion 3; preserve
   unversioned assigned matches through shared/legacy-engine.ts, without relabeling
-  seats or resetting actions/timers. Classic keeps its independent Mafia role.
-- Current Plus rules are in docs/PLUS_RULES_V2.md and docs/GAME_RULES.md. Analyst:
+  seats or resetting actions/timers. Existing v2 games stay pinned to v2.
+  Classic keeps its independent Mafia role. Plus v3 has exactly one Godfather
+  and one Killer; Accountant, Silencer and Fixer are unavailable and their seats
+  become Town. Keep the daytime bullet and vest unchanged; no sacrifice shot.
+- Current Plus rules are in docs/PLUS_RULES_V3.md and docs/GAME_RULES.md. Analyst:
   one optional inspection in any later discussion of any prior vote elimination.
   Fixer: current round only, no refund on runoff. Game-over role reveal is retained.
 - Resolved rounds now publish one voter→target row per player. Plus never exposes

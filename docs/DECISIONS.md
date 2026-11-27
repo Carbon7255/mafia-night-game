@@ -1,5 +1,14 @@
 # Current update — external calls only
 
+## November 27 — simplify the Mafia team first
+
+New Plus rooms use rulesVersion 3: exactly one Godfather and one Killer, with
+Accountant, Silencer and Fixer removed from both recommended/custom lineups.
+Replace their recommended seats with Ordinary Town. Do not implement the
+discussed Godfather sacrifice shot or rename Killer in this step. Keep the
+existing bullet, vest, Town powers and Classic rules. Existing v2/unversioned
+rooms keep their pinned behavior. See PLUS_RULES_V3.md.
+
 The user removed the Jitsi integration. All calls now happen outside Mafia Night.
 Keep Online multiplayer and voluntary silence/elimination reminders; do not load
 meeting SDKs, embeds, provider scripts or device permissions. Voting results,
