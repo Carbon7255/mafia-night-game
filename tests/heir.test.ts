@@ -92,7 +92,7 @@ it("Heir can inherit on a later day, keeps spent powers spent, and never inherit
 it("Mafia deaths do not trigger Heir; an Ordinary Town first victim grants no power", () => {
   const g = fixture(),
     heir = person(g, "Heir"),
-    killer = person(g, "Killer"),
+    killer = person(g, "Mafia"),
     town = person(g, "Town");
   voteOut(g, killer.id);
   expect(heir.role).toBe("Heir");

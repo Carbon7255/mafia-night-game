@@ -19,7 +19,9 @@ const label = (r: Role, mode: string) =>
       ? "Civilian"
       : "Ordinary Town"
     : r === "Mafia"
-      ? "Regular Mafia"
+      ? mode === "classic"
+        ? "Regular Mafia"
+        : "Mafia"
       : r;
 interface Props {
   setError: (v: string) => void;
@@ -85,7 +87,7 @@ export function GameContent({
         <h3>Daytime bullet</h3>
         <p>
           {(room.rulesVersion ?? 1) >= 4
-            ? "Available from Day 2 during discussion, even while Killer is alive. One secret shot. Bodyguard can block it."
+            ? "Available from Day 2 during discussion, regardless of teammate deaths. One secret shot. Bodyguard can block it."
             : (room.rulesVersion ?? 1) >= 2
               ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
               : "Shooting publicly reveals Godfather."}

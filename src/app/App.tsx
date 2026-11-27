@@ -69,7 +69,9 @@ const label = (r: Role, mode: string) =>
       ? "Civilian"
       : "Ordinary Town"
     : r === "Mafia"
-      ? "Regular Mafia"
+      ? mode === "classic"
+        ? "Regular Mafia"
+        : "Mafia"
       : r;
 const phaseNames: Record<string, string> = {
   lobby: "At the table",
@@ -489,7 +491,7 @@ export default function App() {
     return (
       <Guide
         mode={inGame ? room.settings.mode : settings.mode}
-        version={inGame ? (room.rulesVersion ?? 1) : 5}
+        version={inGame ? (room.rulesVersion ?? 1) : 6}
         locked={inGame}
         online={inGame && room.settings.playingStyle === "online"}
       />

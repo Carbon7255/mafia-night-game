@@ -85,6 +85,14 @@ it("an equal highest tie is random rather than decided by Godfather", () => {
   expect(g.deaths).toHaveLength(1);
 });
 it("team sizes include the final 14-player and 16-player corrections", () => {
+  for (let size = 8; size <= 16; size++) {
+    const roles = recommended(size);
+    expect(roles).not.toContain("Killer");
+    expect(roles.filter((r) => r === "Godfather")).toHaveLength(1);
+    expect(roles.filter((r) => r === "Mafia")).toHaveLength(
+      [2, 2, 3, 3, 4, 4, 5, 5, 6][size - 8] - 1,
+    );
+  }
   expect(recommended(14).filter((r) => team(r) === "Mafia")).toHaveLength(5);
   expect(recommended(16).filter((r) => team(r) === "Mafia")).toHaveLength(6);
   const lineup = recommended(16);
@@ -93,6 +101,13 @@ it("team sizes include the final 14-player and 16-player corrections", () => {
     validateSettings({ ...defaults, size: 16, custom: true, lineup }),
   ).not.toEqual([]);
   expect(modeRoles("plus")).toContain("Mafia");
+  expect(modeRoles("plus")).not.toContain("Killer");
+  const invalid = recommended(16);
+  invalid[invalid.indexOf("Mafia")] = "Killer";
+  expect(
+    validateSettings({ ...defaults, size: 16, custom: true, lineup: invalid }),
+  ).not.toEqual([]);
+  expect(recommended(16, "plus", 5)).toContain("Killer");
   expect(modeRoles("plus", 4)).not.toContain("Mafia");
   expect(
     recommended(16, "plus", 4).filter((r) => team(r) === "Mafia"),

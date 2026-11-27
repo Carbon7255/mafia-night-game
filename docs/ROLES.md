@@ -1,5 +1,10 @@
 # Roles
 
+Current new v6 rooms have **Godfather and Mafia** as their only Mafia-aligned
+role types. Killer was renamed Mafia and is not a separate seat or selectable
+role. The total Mafia counts and collective night mechanics are unchanged.
+Historical descriptions below apply only to saved versions. See PLUS_RULES_V6.md.
+
 New v5 rooms add regular Mafia to the scaled team sizes in [v5](PLUS_RULES_V5.md).
 Godfather, Killer and regular Mafia all join the collective night choice from
 Night 1. Living Mafia share draft targets and confirmations; Godfather neither

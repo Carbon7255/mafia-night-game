@@ -1,7 +1,7 @@
 # CODEX MASTER PROMPT — BUILD MAFIA NIGHT
 
 Historical original requirements. For new Mafia Plus matches the later approved
-[PLUS_RULES_V5.md](PLUS_RULES_V5.md) and confirmed decisions in DECISIONS.md
+[PLUS_RULES_V6.md](PLUS_RULES_V6.md) and confirmed decisions in DECISIONS.md
 supersede conflicting rules here. The existing free-only Vercel API, owner access,
 playing styles and recovery architecture are retained; this is an update, not a
 new build.

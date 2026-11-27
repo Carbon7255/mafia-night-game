@@ -28,7 +28,9 @@ export const roleLabel = (r: Role, mode: Mode) =>
       ? "Civilian"
       : "Ordinary Town"
     : r === "Mafia"
-      ? "Regular Mafia"
+      ? mode === "classic"
+        ? "Regular Mafia"
+        : "Mafia"
       : r;
 const classic: Partial<Record<Role, string>> = {
   Godfather:
@@ -71,7 +73,9 @@ const scaledDescriptions: Partial<Record<Role, string>> = {
   Detective:
     "Town. Investigate one living player each night. Godfather appears Town; Killer, regular Mafia and Heir appear Mafia. Heir keeps appearing Mafia after inheritance. Receive the private result if you survive.",
 };
-export function roleSummary(r: Role, mode: Mode, version = 5) {
+export function roleSummary(r: Role, mode: Mode, version = 6) {
+  if (mode === "plus" && version >= 6 && r === "Detective")
+    return "Town. Investigate one living player each night. Godfather appears Town; Mafia and Heir appear Mafia. Heir keeps appearing Mafia after inheriting. Receive the private result if you survive.";
   if (mode === "plus" && version >= 5 && scaledDescriptions[r])
     return scaledDescriptions[r]!;
   if (mode === "plus" && version >= 4 && heirRulesDescriptions[r])
@@ -381,7 +385,7 @@ const ruleBullets = (text: string) =>
 export function RoleReference({
   role,
   mode,
-  version = 5,
+  version = 6,
   compact = false,
 }: {
   role: Role;
@@ -399,10 +403,24 @@ export function RoleReference({
     mode === "plus" && version >= 4
       ? (heirExtra[role] ?? baseDetail)
       : baseDetail;
-  const detail =
+  const scaledDetail =
     mode === "plus" && version >= 5
       ? (scaledExtra[role] ?? heirDetail)
       : heirDetail;
+  const detail =
+    mode === "plus" && version >= 6 && scaledDetail
+      ? {
+          ...scaledDetail,
+          facts: scaledDetail.facts.map((fact) =>
+            fact
+              .replace(/Killer, regular Mafia/g, "Mafia")
+              .replace(
+                /even while Killer is alive/g,
+                "regardless of teammate deaths",
+              ),
+          ),
+        }
+      : scaledDetail;
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
       {detail ? (
@@ -525,7 +543,7 @@ export function RoundWalkthrough() {
 }
 export function RuleSections({
   mode,
-  version = 5,
+  version = 6,
   online = false,
 }: {
   mode: Mode;
@@ -544,7 +562,7 @@ export function RuleSections({
         ...(mode === "plus" && version >= 3
           ? [
               version >= 5
-                ? "Mafia team sizes: 8–9 players → 2 Mafia; 10–11 → 3; 12–13 → 4; 14–15 → 5; 16 → 6. One Godfather, one Killer and the remaining Mafia seats are regular Mafia. Accountant, Silencer and Fixer are unavailable."
+                ? `Mafia team sizes: 8–9 players → 2 Mafia; 10–11 → 3; 12–13 → 4; 14–15 → 5; 16 → 6. ${version >= 6 ? "One Godfather; every other Mafia seat is Mafia. No separate Killer role." : "One Godfather, one Killer and the remaining Mafia seats are regular Mafia."} Accountant, Silencer and Fixer are unavailable.`
                 : "Exactly one Godfather and one Killer at every player count. All other roles are Town. Accountant, Silencer and Fixer are not available.",
             ]
           : []),
@@ -576,7 +594,7 @@ export function RuleSections({
           : []),
         ...(mode === "plus" && version >= 4
           ? [
-              "Godfather's one-use daytime bullet is available from Day 2 during discussion only, even while Killer is alive. It is unavailable in morning, night and voting. The normal vest/protection rules still apply.",
+              "Godfather's one-use daytime bullet is available from Day 2 during discussion only, regardless of teammate deaths. It is unavailable in morning, night and voting. The normal vest/protection rules still apply.",
             ]
           : []),
       ],
@@ -657,7 +675,7 @@ export function RuleSections({
 }
 export function Guide({
   mode: initialMode = "plus",
-  version = 5,
+  version = 6,
   locked = false,
   online = false,
 }: {

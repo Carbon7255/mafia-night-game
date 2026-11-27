@@ -2,9 +2,10 @@
 
 A fresh Mafia Plus and Classic Mafia game for 8–16 friends. The web app and trusted game API run on **Vercel Hobby**. Player identities and persistent game state use **Firebase Spark**. No Blaze upgrade, Firebase Cloud Functions, Cloud Tasks, paid scheduler, or billing account is required by this code.
 
-New Mafia Plus matches use [v5 scaled teams and collective night choices](docs/PLUS_RULES_V5.md):
+New Mafia Plus matches use [v6 Mafia roles and collective night choices](docs/PLUS_RULES_V6.md):
 2 Mafia at 8–9 players, 3 at 10–11, 4 at 12–13, 5 at 14–15, and 6 at 16.
-Each team has one Godfather, one Killer and additional regular Mafia. All living
+Each team has one Godfather and the remaining Mafia seats are named Mafia;
+there is no separate Killer role. All living
 Mafia collectively choose one night kill from Night 1, with real-time teammate
 choices; Godfather does not select an attacker or break ties.
 Accountant, Silencer and Fixer are removed

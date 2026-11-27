@@ -1,5 +1,10 @@
 # Game rules
 
+Current new rooms use [v6](PLUS_RULES_V6.md), correcting the separate Killer role:
+exactly one Godfather, with every other Mafia-aligned seat named Mafia. The
+approved team totals and collective night choice remain unchanged. Historical
+versions below apply only to saved rooms; create a fresh room for the correction.
+
 New rooms now use [v5](PLUS_RULES_V5.md). Mafia/Town totals are 2/6, 2/7,
 3/7, 3/8, 4/8, 4/9, **5/9**, 5/10 and **6/10** for 8 through 16 players.
 One Godfather and one Killer remain; additional Mafia seats use regular Mafia.

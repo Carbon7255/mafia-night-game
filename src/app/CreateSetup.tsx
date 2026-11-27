@@ -14,7 +14,9 @@ const label = (r: Role, mode: string) =>
       ? "Civilian"
       : "Ordinary Town"
     : r === "Mafia"
-      ? "Regular Mafia"
+      ? mode === "classic"
+        ? "Regular Mafia"
+        : "Mafia"
       : r;
 interface Props {
   step: number;

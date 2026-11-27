@@ -22,7 +22,7 @@ const living = (g: Game) => g.players.filter((p) => p.alive);
 const byId = (g: Game, id: string) => g.players.find((p) => p.id === id);
 const role = (g: Game, r: Role) => living(g).find((p) => p.role === r);
 export const updatedPlus = (g: Game) =>
-  g.settings.mode === "plus" && [2, 3, 4, 5].includes(g.rulesVersion ?? 1);
+  g.settings.mode === "plus" && [2, 3, 4, 5, 6].includes(g.rulesVersion ?? 1);
 const isAttacker = (g: Game, p: Player) =>
   p.role === "Killer" || ((g.rulesVersion ?? 1) >= 5 && p.role === "Mafia");
 const attackers = (g: Game) => living(g).filter((p) => isAttacker(g, p));

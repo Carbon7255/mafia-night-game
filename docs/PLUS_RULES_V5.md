@@ -1,5 +1,8 @@
 # Mafia Plus v5 — scaled teams and collective night choice
 
+Saved v5 rooms retain this schema. New rooms use [v6](PLUS_RULES_V6.md), which
+corrects the separate Killer seat to Mafia without changing team totals.
+
 Applies to new rooms. Saved v4/v3/v2/unversioned rooms retain their roles,
 night mechanics, deadlines and recovery state. Classic remains unchanged.
 

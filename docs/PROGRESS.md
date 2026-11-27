@@ -1,5 +1,13 @@
 # Judge cancellation and Mayor verification — November 2, 2026
 
+## November 27 — v6 Killer rename correction
+
+Removed the unintended distinct Killer role from new Plus lineups and custom
+configuration. Exactly one Godfather; remaining Mafia-aligned seats are Mafia.
+Team totals, collective night choice, Heir and Day 2 bullet remain unchanged.
+Saved versions retain their pinned roles. Build verification only; automated
+tests remain skipped at the user's request.
+
 ## November 27 — v5 team corrections and collective night choice
 
 Implemented final Plus team totals: 8=2M/6T, 9=2M/7T, 10=3M/7T, 11=3M/8T,

@@ -109,7 +109,7 @@ export const descriptions: Record<Role, string> = {
   Doctor:
     "Town. Protect one living player, including yourself, from the night attack. Never repeat consecutive targets. Cannot stop the daytime bullet or restore a vest.",
 };
-export const CURRENT_RULES_VERSION = 5;
+export const CURRENT_RULES_VERSION = 6;
 export function plusMafiaCount(size: number) {
   return size === 16 ? 6 : size >= 14 ? 5 : size >= 12 ? 4 : size >= 10 ? 3 : 2;
 }
@@ -124,6 +124,7 @@ export function modeRoles(
       : ROLES.filter(
           (r) =>
             (version >= 5 || r !== "Mafia") &&
+            (version < 6 || r !== "Killer") &&
             (version >= 4 ? r !== "Hitman" : r !== "Heir") &&
             (version === 2 || !["Accountant", "Silencer", "Fixer"].includes(r)),
         );
@@ -158,8 +159,11 @@ export function recommended(
     ];
   }
   if (version >= 2) {
-    const bad: Role[] = ["Godfather", "Killer"];
-    if (version >= 5)
+    const bad: Role[] =
+      version >= 6
+        ? ["Godfather", ...Array<Role>(plusMafiaCount(n) - 1).fill("Mafia")]
+        : ["Godfather", "Killer"];
+    if (version === 5)
       bad.push(...Array<Role>(plusMafiaCount(n) - 2).fill("Mafia"));
     if (version === 2) {
       if (n >= 10) bad.push("Accountant");
@@ -244,6 +248,7 @@ export function validateSettings(
   if (
     s.mode === "plus" &&
     version >= 2 &&
+    version < 6 &&
     roles.filter((r) => r === "Killer").length !== 1
   )
     e.push("Mafia Plus requires exactly one Killer.");
@@ -335,7 +340,7 @@ export interface Game {
   deleting?: boolean;
   // Missing on persisted games using the previous Plus rules. Never relabel
   // an assigned legacy role or reinterpret an in-flight action during recovery.
-  rulesVersion?: 2 | 3 | 4 | 5;
+  rulesVersion?: 2 | 3 | 4 | 5 | 6;
   attackerPair?: string[];
   godfatherKnown?: string[];
   silenced?: string | null;

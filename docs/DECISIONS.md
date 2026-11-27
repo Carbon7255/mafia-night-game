@@ -1,5 +1,14 @@
 # Current update — external calls only
 
+## November 27 — correct Killer rename
+
+The user clarified that Killer was to be renamed Mafia, not retained beside
+regular Mafia. V6 has exactly one Godfather and all other Mafia seats are Mafia.
+Exclude Killer from recommended/custom new games and the current role library.
+Keep agreed team counts, collective night choice from Night 1, random ties,
+Heir and Day 2 discussion bullet. Do not reintroduce Killer as a separate new
+role. Historical Killer code remains only for saved v5 and earlier matches.
+
 ## November 27 — corrected team sizes and collective night kill
 
 The user confirmed regular Mafia fill the extra seats and corrected the final

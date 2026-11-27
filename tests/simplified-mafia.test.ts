@@ -11,7 +11,7 @@ import {
 } from "../shared/model";
 import * as engine from "../shared/engine";
 const random = (n: number) => n - 1;
-function fixture(version: 4 | 5 = 5) {
+function fixture(version: 4 | 5 | 6 = 6) {
   const g = newGame(
     "ABC234",
     newPlayer("0", "u0", "P0", 1000),
@@ -35,8 +35,8 @@ it.each([8, 9, 10, 11, 12, 13, 14, 15, 16])(
     const count = [2, 2, 3, 3, 4, 4, 5, 5, 6][size - 8];
     expect(lineup.filter((r) => team(r) === "Mafia")).toHaveLength(count);
     expect(lineup.filter((r) => r === "Godfather")).toHaveLength(1);
-    expect(lineup.filter((r) => r === "Killer")).toHaveLength(1);
-    expect(lineup.filter((r) => r === "Mafia")).toHaveLength(count - 2);
+    expect(lineup).not.toContain("Killer");
+    expect(lineup.filter((r) => r === "Mafia")).toHaveLength(count - 1);
     expect(lineup.filter((r) => team(r) === "Town" && r !== "Town")).toEqual(
       previous
         .filter((r) => team(r) === "Town" && r !== "Town")
@@ -50,7 +50,7 @@ it.each([8, 9, 10, 11, 12, 13, 14, 15, 16])(
     expect(validateSettings({ ...defaults, size, lineup })).toEqual([]);
   },
 );
-it.each(["Accountant", "Silencer", "Fixer", "Hitman"] as Role[])(
+it.each(["Accountant", "Silencer", "Fixer", "Hitman", "Killer"] as Role[])(
   "new custom Plus games reject %s",
   (removed) => {
     const lineup = recommended(16);
@@ -63,9 +63,9 @@ it.each(["Accountant", "Silencer", "Fixer", "Hitman"] as Role[])(
 );
 it("Godfather's existing shot is not converted into a sacrifice and Bodyguard can still block it", () => {
   const g = fixture();
-  expect(g.rulesVersion).toBe(5);
+  expect(g.rulesVersion).toBe(6);
   const gf = g.players.find((p) => p.role === "Godfather")!;
-  const killer = g.players.find((p) => p.role === "Killer")!;
+  const killer = g.players.find((p) => p.role === "Mafia")!;
   expect(engine.nightKind(g, killer)).toBe("target");
   expect(engine.privateView(g, gf).hiddenPair).toEqual([]);
   killer.alive = false;
@@ -82,10 +82,10 @@ it("Godfather's existing shot is not converted into a sacrifice and Bodyguard ca
   expect(guard.vests).toBe(0);
   expect(gf.bullet).toBe(false);
 });
-it("new Godfather shots unlock on Day 2 discussion without requiring Killer's death", () => {
+it("new Godfather shots unlock on Day 2 discussion without requiring a teammate's death", () => {
   const g = fixture();
   const gf = g.players.find((p) => p.role === "Godfather")!;
-  const killer = g.players.find((p) => p.role === "Killer")!;
+  const killer = g.players.find((p) => p.role === "Mafia")!;
   const target = g.players.find((p) => p.role === "Doctor")!;
   expect(gf.bullet).toBe(true);
   g.phase = "discussion";
