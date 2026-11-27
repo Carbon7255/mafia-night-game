@@ -592,25 +592,7 @@ export function GameContent({
       <div className="eyebrow">
         {room.phase === "morning" ? `MORNING ${room.day}` : "PUBLIC VERDICT"}
       </div>
-      <h2>{room.result}</h2>
-      {room.rulesVersion === 2 &&
-        room.phase === "morning" &&
-        room.day === 1 &&
-        priv.role === "Godfather" && (
-          <div className="private notice">
-            <h3>Your private Morning 1 teammate reveal</h3>
-            {priv.teammateRoles?.length ? (
-              priv.teammateRoles.map((t) => (
-                <p key={t.id}>
-                  {names([t.id])} · {t.role}
-                </p>
-              ))
-            ) : (
-              <p>No surviving non-Killer Mafia teammates to reveal.</p>
-            )}
-            <p>The original attacker pair remains unlabeled.</p>
-          </div>
-        )}
+      <h2>{room.phase === "morning" ? "At the table" : room.result}</h2>
       {room.phase === "morning" && shotControl()}
       <p>The next phase begins automatically.</p>
       {playerList()}

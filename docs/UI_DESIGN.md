@@ -1,5 +1,24 @@
 # Illustrated mobile interface
 
+## November 27 — results and role readability
+
+Resolved ballots are grouped by target with voters beside that target. Targets
+are sorted by visible ballot frequency; ties sort by name. The leading groups
+share the same styling, without implying that their target was eliminated.
+Plus uses only the existing public records: no weighted totals or secret Fixer
+effects are exposed. Classic includes its existing counts beside each target.
+
+Morning and discussion now display the public outcome and the player's own
+morning update directly in the main game view. Personal reports and Godfather's
+Morning 1 teammate reveal come exclusively from the existing own-seat private
+projection. All roles see a briefing, with an explicit empty state when no new
+private report was earned. Earlier reports remain available in report history.
+No extra private-document reads or backend/rules changes are introduced.
+
+Role cards present all action/interaction facts as sentence-sized bullet lists,
+with timing and known-teammate sections. No gameplay or balance changes.
+The production build passes; automated tests were not run per user preference.
+
 The interface uses warm ivory, midnight ink, muted coral, teal and gold. Mobile
 navigation stays at the bottom; larger screens gain wider grids and a split hero.
 Role information is presented as illustrated cards, a short action summary,

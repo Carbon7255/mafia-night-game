@@ -47,6 +47,7 @@ import { GameContent } from "./GameContent";
 import { Home } from "./Home";
 import { CreateSetup } from "./CreateSetup";
 import { VoteResults } from "./VoteResults";
+import { MorningBriefing } from "./MorningBriefing";
 import { PlayerList } from "./PlayerList";
 import { Guide, RoleReference } from "./Guide";
 import { GameInfo } from "./GameInfo";
@@ -405,12 +406,17 @@ export default function App() {
           </p>
         )}
         {priv?.teammateRoles?.length > 0 ? (
-          <p className="private">
-            Known Mafia:{" "}
-            {priv.teammateRoles
-              .map((t) => `${names([t.id])} (${label(t.role, "plus")})`)
-              .join(" · ")}
-          </p>
+          <section className="known-team">
+            <span className="eyebrow">YOUR KNOWN TEAMMATES</span>
+            <ul>
+              {priv.teammateRoles.map((t) => (
+                <li key={t.id}>
+                  <strong>{names([t.id])}</strong>
+                  <span>{label(t.role, "plus")}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         ) : (
           priv?.teammates.length > 0 && (
             <p className="private">Known Mafia: {names(priv.teammates)}</p>
@@ -616,6 +622,7 @@ export default function App() {
                 </button>
               </div>
             )}
+            {room && priv && <MorningBriefing room={room} priv={priv} />}
             <GameContent
               {...{
                 setError,
@@ -643,7 +650,7 @@ export default function App() {
             />
             {priv && room?.phase !== "lobby" && (
               <details className="card private-reports">
-                <summary>My private results ({priv.reports.length})</summary>
+                <summary>Your report history ({priv.reports.length})</summary>
                 {priv.reports.length ? (
                   priv.reports.map((r, i) => (
                     <p key={i}>

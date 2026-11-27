@@ -197,6 +197,10 @@ const briefs: Partial<Record<Role, string>> = {
   Judge: "Let the vote happen. Prevent its final elimination, once.",
   Town: "No special power. Your questions, instincts, and vote matter.",
 };
+// Presentation only: keep the complete original rules, split into readable
+// sentences without dropping timing, exceptions or limits.
+const ruleBullets = (text: string) =>
+  text.split(/(?<=[.!?])\s+(?=[A-Z])|;\s+/).filter(Boolean);
 export function RoleReference({
   role,
   mode,
@@ -210,10 +214,19 @@ export function RoleReference({
 }) {
   const detail = mode === "plus" && version === 2 ? extra[role] : undefined;
   return (
-    <div className="role-reference">
-      <p className="role-lead">
-        {detail ? briefs[role] : roleSummary(role, mode, version)}
-      </p>
+    <div className={`role-reference ${compact ? "compact" : ""}`}>
+      {detail ? (
+        <p className="role-lead">{briefs[role]}</p>
+      ) : (
+        <section className="role-rule-block">
+          <span className="eyebrow">YOUR ROLE AT A GLANCE</span>
+          <ul className="role-bullets">
+            {ruleBullets(roleSummary(role, mode, version)).map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {detail && (
         <>
           <div className="ability-timing">
@@ -225,28 +238,23 @@ export function RoleReference({
           </div>
           <section className="ability-feature">
             <span className="eyebrow">YOUR MOVE</span>
-            <p>{detail.facts[0]}</p>
-          </section>
-          <details
-            className="ability-details"
-            open={compact ? undefined : true}
-          >
-            <summary>
-              <span>
-                <strong>Interactions & important limits</strong>
-                <small>{detail.facts.length - 1} things worth knowing</small>
-              </span>
-              <ChevronDown size={17} />
-            </summary>
-            <div className="ability-notes">
-              {detail.facts.slice(1).map((f, i) => (
-                <div className="interaction-note" key={f}>
-                  <span>{String(i + 1).padStart(2, "0")}</span>
-                  <p>{f}</p>
-                </div>
+            <ul className="role-bullets">
+              {ruleBullets(detail.facts[0]).map((text) => (
+                <li key={text}>{text}</li>
               ))}
-            </div>
-          </details>
+            </ul>
+          </section>
+          <section className="role-rule-block">
+            <span className="eyebrow">KEEP IN MIND</span>
+            <ul className="role-bullets">
+              {detail.facts
+                .slice(1)
+                .flatMap(ruleBullets)
+                .map((text) => (
+                  <li key={text}>{text}</li>
+                ))}
+            </ul>
+          </section>
         </>
       )}
       <div className="reference-footnote">
