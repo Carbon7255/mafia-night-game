@@ -22,9 +22,45 @@ const living = (g: Game) => g.players.filter((p) => p.alive);
 const byId = (g: Game, id: string) => g.players.find((p) => p.id === id);
 const role = (g: Game, r: Role) => living(g).find((p) => p.role === r);
 export const updatedPlus = (g: Game) =>
-  g.settings.mode === "plus" && (g.rulesVersion === 2 || g.rulesVersion === 3);
+  g.settings.mode === "plus" && [2, 3, 4].includes(g.rulesVersion ?? 1);
+const shotPhaseAllowed = (g: Game) =>
+  g.rulesVersion === 4
+    ? g.day >= 2 && g.phase === "discussion"
+    : ["morning", "discussion"].includes(g.phase);
+const shotUnlocked = (g: Game) =>
+  g.rulesVersion === 4
+    ? g.day >= 2
+    : g.players.some((p) => p.role === "Killer" && !p.alive);
 function need(ok: unknown, msg: string): asserts ok {
   if (!ok) throw Error(msg);
+}
+function inheritTownPower(g: Game, fallen: Player) {
+  if (
+    g.rulesVersion !== 4 ||
+    team(fallen.role) !== "Town" ||
+    fallen.originalRole === "Heir" ||
+    fallen.role === "Heir" ||
+    g.firstTownDeath
+  )
+    return;
+  g.firstTownDeath = fallen.id;
+  const heir = living(g).find(
+    (p) => p.originalRole === "Heir" || p.role === "Heir",
+  );
+  if (!heir || heir.inheritedFrom) return;
+  heir.originalRole = "Heir";
+  heir.inheritedFrom = fallen.id;
+  heir.role = fallen.role;
+  heir.used = fallen.used;
+  heir.bullet = fallen.bullet;
+  heir.vests = fallen.vests;
+  heir.lastProtected = fallen.lastProtected;
+  // Do not copy the fallen player's choices, reports or active protection.
+  heir.guard = null;
+  (g.reports[heir.id] ??= []).push({
+    night: g.day,
+    text: `You inherited ${fallen.name}'s ${fallen.role} powers. Remaining uses and limits carry over; their private reports do not.`,
+  });
 }
 function move(g: Game, phase: Phase, now: number, seconds?: number) {
   g.phase = phase;
@@ -170,8 +206,10 @@ export function start(g: Game, actor: string, now: number, rand: Random) {
   );
   g.players.forEach((p, i) => {
     p.role = deck[i];
+    if (p.role === "Heir") p.originalRole = "Heir";
     p.vests = p.role === "Bodyguard" ? 1 : 0;
-    p.bullet = p.role === "Hitman";
+    p.bullet =
+      p.role === "Hitman" || (g.rulesVersion === 4 && p.role === "Godfather");
   });
   move(g, "reveal", now, 20);
   g.history.push("Roles assigned privately.");
@@ -304,7 +342,7 @@ export function resolveNight(g: Game, now: number, rand: Random) {
     const a = g.actions[p.id];
     if (p.role === "Detective" && a?.target) {
       const t = byId(g, a.target)!;
-      report(p, `${t.name}: ${investigation(t.role)}.`);
+      report(p, `${t.name}: ${investigation(t.originalRole ?? t.role)}.`);
     }
     if (p.role === "Spy" && a?.target) {
       const t = byId(g, a.target)!;
@@ -335,8 +373,17 @@ export function resolveNight(g: Game, now: number, rand: Random) {
           team(p.role) === "Mafia" && !["Godfather", "Killer"].includes(p.role),
       )
       .map((p) => p.id);
+  // The inherited role starts after this night's actions/reports. It never
+  // retroactively grants an action or copies the deceased player's result.
+  for (const death of (g.deaths ?? []).filter(
+    (d) => d.day === g.day && d.cause === "night",
+  )) {
+    const fallen = byId(g, death.id);
+    if (fallen) inheritTownPower(g, fallen);
+  }
   const godfather = role(g, "Godfather");
   if (
+    g.rulesVersion !== 4 &&
     godfather &&
     g.players.some((p) => p.role === "Killer" && !p.alive) &&
     !godfather.used
@@ -352,17 +399,14 @@ export function shoot(g: Game, p: Player, target: string, now: number) {
   if (!updatedPlus(g)) return legacy.shoot(g, p, target, now);
   need(
     g.settings.mode === "plus" &&
-      ["morning", "discussion"].includes(g.phase) &&
+      shotPhaseAllowed(g) &&
       p.alive &&
       p.role === "Godfather" &&
       p.bullet &&
       !p.used,
     "Shot unavailable.",
   );
-  need(
-    g.players.some((x) => x.role === "Killer" && !x.alive),
-    "Daytime shot has not unlocked.",
-  );
+  need(shotUnlocked(g), "Daytime shot has not unlocked.");
   const t = byId(g, target);
   need(t?.alive && t.id !== p.id && t.role !== "Hitman", "Invalid target.");
   p.bullet = false;
@@ -372,6 +416,7 @@ export function shoot(g: Game, p: Player, target: string, now: number) {
     t.alive = false;
     (g.deaths ??= []).push({ id: t.id, day: g.day, cause: "shot" });
     g.history.push(`${t.name} died from a daytime shot.`);
+    inheritTownPower(g, t);
   }
   g.skip = g.skip.filter((id) => byId(g, id)?.alive);
   // Keep the existing normal night/vote resolution checks. Never resolve
@@ -501,13 +546,15 @@ export function resolveVotes(
         (g.deaths ??= []).push({ id: t.id, day: g.day, cause: "vote" });
         if (t.role === "Killer") {
           const godfather = role(g, "Godfather");
-          if (godfather && !godfather.used) godfather.bullet = true;
+          if (g.rulesVersion !== 4 && godfather && !godfather.used)
+            godfather.bullet = true;
           for (const hitman of g.players.filter((p) => p.role === "Hitman"))
             hitman.bullet = false;
         }
         if (t.role === "Godfather")
           for (const hitman of g.players.filter((p) => p.role === "Hitman"))
             hitman.bullet = false;
+        inheritTownPower(g, t);
       }
     }
   } else
@@ -653,7 +700,9 @@ export function publicView(g: Game) {
       id: p.id,
       name: p.name,
       alive: p.alive,
-      ...(g.phase === "over" && !g.closedLobby ? { role: p.role } : {}),
+      ...(g.phase === "over" && !g.closedLobby
+        ? { role: p.originalRole ?? p.role }
+        : {}),
     })),
     history:
       g.settings.mode === "plus"
@@ -703,6 +752,9 @@ export function privateView(g: Game, p: Player) {
       fixerTarget: null as string | null,
       analystTargets: [] as string[],
       silenced: false,
+      heir: false,
+      inheritedRole: null as Role | null,
+      inheritedFrom: null as string | null,
     };
   }
   const visible =
@@ -714,16 +766,20 @@ export function privateView(g: Game, p: Player) {
           ? g.players.filter((x) => x.id !== p.id && team(x.role) === "Mafia")
           : [];
   const canShoot =
-    ["morning", "discussion"].includes(g.phase) &&
+    shotPhaseAllowed(g) &&
     p.alive &&
     p.role === "Godfather" &&
     !p.used &&
     p.bullet &&
-    g.players.some((x) => x.role === "Killer" && !x.alive);
+    shotUnlocked(g);
   return {
     spectatorRoles: spectatorRoles(g, p),
     id: p.id,
     role: g.phase === "lobby" ? null : p.role,
+    heir:
+      g.phase !== "lobby" && (p.originalRole === "Heir" || p.role === "Heir"),
+    inheritedRole: p.inheritedFrom ? p.role : null,
+    inheritedFrom: p.inheritedFrom ?? null,
     bullet: p.bullet,
     used: p.used,
     vests: p.vests,

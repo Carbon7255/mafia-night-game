@@ -52,7 +52,18 @@ const simplifiedDescriptions: Partial<Record<Role, string>> = {
   Mayor:
     "Town. Your confirmed vote counts twice in both rounds. Your role and double weight stay hidden. There is no vote cancellation ability.",
 };
-export function roleSummary(r: Role, mode: Mode, version = 3) {
+const heirRulesDescriptions: Partial<Record<Role, string>> = {
+  Godfather:
+    "Mafia. Appears Town to Detective. Night 1: attack directly without targeting Killer. From Night 2 select Killer's submitted attack without seeing the target, or take over directly if Killer dies. One secret daytime bullet unlocks from Day 2, during discussion only. Killer does not need to die. Firing does not kill you.",
+  Killer:
+    "Mafia. Know Godfather. No Night 1 action. From Night 2 submit one Town target; attack if selected by Godfather, or use the fallback after Godfather dies. There is no Hitman or hidden attacker gamble.",
+  Detective:
+    "Town. Investigate one living player each night. Godfather appears Town; Killer and Heir appear Mafia. Heir keeps appearing Mafia after inheriting. Other Town players appear Town.",
+  Heir: descriptions.Heir,
+};
+export function roleSummary(r: Role, mode: Mode, version = 4) {
+  if (mode === "plus" && version >= 4 && heirRulesDescriptions[r])
+    return heirRulesDescriptions[r]!;
   return mode === "classic"
     ? classic[r] || ""
     : version === 1
@@ -187,6 +198,7 @@ const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
   },
 };
 const briefs: Partial<Record<Role, string>> = {
+  Heir: "Carry on a fallen teammate’s work. Detective will always suspect you.",
   Godfather:
     "Lead the Mafia without knowing every ally. You appear Town to Detective.",
   Killer:
@@ -253,6 +265,58 @@ const simplifiedExtra: typeof extra = {
     ],
   },
 };
+const heirExtra: typeof extra = {
+  Godfather: {
+    timing: "Night · discussion bullet from Day 2",
+    facts: [
+      "Night 1: attack directly. Self and Killer are ineligible. From Night 2 select Killer to execute their submitted attack; you cannot see their target.",
+      "If Killer dies, your direct night takeover starts the next night. Hitman is removed, so there is no second hidden attacker.",
+      "Your one secret bullet unlocks from Day 2 during discussion only, even while Killer is alive. It is unavailable during morning, night and voting.",
+      "Bodyguard can block the shot; Doctor and Judge cannot. The bullet is spent even if blocked. You survive firing. Normal night/final-vote victory checks remain.",
+    ],
+  },
+  Killer: {
+    timing: "Night 2 onward",
+    facts: [
+      "No action on Night 1. From Night 2 submit one living Town target. Attack if Godfather selects you, or if Godfather is dead.",
+      "You know Godfather. Heir is a normal eligible Town target. Completed ballot choices remain visible without secret weights.",
+    ],
+  },
+  Detective: {
+    timing: extra.Detective!.timing,
+    facts: [
+      extra.Detective!.facts[0],
+      "Godfather appears Town. Killer and Heir appear Mafia. Heir always appears Mafia, including after inheritance. Other Town players appear Town.",
+      extra.Detective!.facts[2],
+    ],
+  },
+  Journalist: {
+    timing: extra.Journalist!.timing,
+    facts: [
+      "Survive Night 1 to receive three shuffled names: living Godfather and two other living true Town players. You are excluded; Heir can be included.",
+      extra.Journalist!.facts[1],
+      extra.Journalist!.facts[2],
+    ],
+  },
+  Analyst: {
+    timing: extra.Analyst!.timing,
+    facts: [
+      "While alive, optionally inspect any prior actual daytime vote elimination. Learn true Mafia/Town alignment, never the exact role. Heir returns Town even after inheriting.",
+      extra.Analyst!.facts[1],
+      extra.Analyst!.facts[2],
+    ],
+  },
+  Heir: {
+    timing: "First Town teammate death · automatic · once",
+    facts: [
+      "While alive, inherit the role of the first Town teammate killed, on any day or night. This is automatic; you cannot choose a different fallen player or inherit again.",
+      "Keep your Town alignment and permanently appear Mafia to Detective. Analyst sees Town. You can be killed normally; you have no Hitman bullet or immunity.",
+      "Only the remaining powers transfer. Spent uses stay spent, an intact vest transfers, and Doctor's previous target restriction carries over. No private reports, old choices or active protection are copied.",
+      "Your new power starts after the death resolves. No retroactive night action or missed Morning 1 report. If Ordinary Town dies first, you gain no special power. If you die before inheriting, you gain nothing.",
+      "Your inherited role and its instructions appear only on your own screen. Other players receive no public inheritance announcement.",
+    ],
+  },
+};
 // Presentation only: keep the complete original rules, split into readable
 // sentences without dropping timing, exceptions or limits.
 const ruleBullets = (text: string) =>
@@ -260,7 +324,7 @@ const ruleBullets = (text: string) =>
 export function RoleReference({
   role,
   mode,
-  version = 3,
+  version = 4,
   compact = false,
 }: {
   role: Role;
@@ -268,12 +332,16 @@ export function RoleReference({
   version?: number;
   compact?: boolean;
 }) {
-  const detail =
+  const baseDetail =
     mode === "plus" && version >= 2
       ? version >= 3
         ? (simplifiedExtra[role] ?? extra[role])
         : extra[role]
       : undefined;
+  const detail =
+    mode === "plus" && version >= 4
+      ? (heirExtra[role] ?? baseDetail)
+      : baseDetail;
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
       {detail ? (
@@ -394,7 +462,7 @@ export function RoundWalkthrough() {
 }
 export function RuleSections({
   mode,
-  version = 3,
+  version = 4,
   online = false,
 }: {
   mode: Mode;
@@ -441,6 +509,11 @@ export function RuleSections({
               "Silence lasts for the entire applicable discussion but never removes voting rights. An unlocked secret Godfather bullet can be fired during a subsequent morning/discussion.",
             ]
           : []),
+        ...(mode === "plus" && version >= 4
+          ? [
+              "Godfather's one-use daytime bullet is available from Day 2 during discussion only, even while Killer is alive. It is unavailable in morning, night and voting. The normal vest/protection rules still apply.",
+            ]
+          : []),
       ],
     },
     {
@@ -461,7 +534,7 @@ export function RuleSections({
       sub: "One team wins together",
       icon: Trophy,
       points: [
-        `Town wins when all Mafia-aligned players are dead. Mafia wins when living Mafia equals or exceeds living Town.${mode === "plus" ? " Hitman's true team is Town." : ""}`,
+        `Town wins when all Mafia-aligned players are dead. Mafia wins when living Mafia equals or exceeds living Town.${mode === "plus" ? (version >= 4 ? " Heir is Town even when Detective sees Mafia." : " Hitman's true team is Town.") : ""}`,
         modern
           ? "Normal victory checks run after night and final-vote resolution. The secret daytime bullet has no special immediate check. There are no forced extra rounds."
           : "Victory follows existing attack/elimination resolution points. Classic has no daytime gun.",
@@ -519,7 +592,7 @@ export function RuleSections({
 }
 export function Guide({
   mode: initialMode = "plus",
-  version = 3,
+  version = 4,
   locked = false,
   online = false,
 }: {

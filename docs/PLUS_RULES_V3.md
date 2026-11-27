@@ -1,5 +1,8 @@
 # Mafia Plus v3 — simplify the Mafia team
 
+Saved v3 rooms retain these rules. New rooms use [v4](PLUS_RULES_V4.md), replacing
+Hitman with Heir and changing the daytime bullet unlock to Day 2 discussion.
+
 This change applies only to newly created rooms. Existing rooms keep their
 stored v2 or unversioned rules, roles, actions, timers and recovery state.
 Classic Mafia is unchanged.

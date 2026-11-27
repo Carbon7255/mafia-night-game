@@ -45,7 +45,7 @@ export function spectatorRoles(
   viewer: Player,
 ): { id: string; role: Role }[] {
   return !viewer.alive && g.phase !== "lobby" && !g.closedLobby
-    ? g.players.map((p) => ({ id: p.id, role: p.role }))
+    ? g.players.map((p) => ({ id: p.id, role: p.originalRole ?? p.role }))
     : [];
 }
 export function classicChoices(g: Game, viewer: Player) {

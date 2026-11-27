@@ -84,9 +84,11 @@ export function GameContent({
       <div className="danger-box">
         <h3>Daytime bullet</h3>
         <p>
-          {(room.rulesVersion ?? 1) >= 2
-            ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
-            : "Shooting publicly reveals Godfather."}
+          {room.rulesVersion === 4
+            ? "Available from Day 2 during discussion, even while Killer is alive. One secret shot. Bodyguard can block it."
+            : (room.rulesVersion ?? 1) >= 2
+              ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
+              : "Shooting publicly reveals Godfather."}
         </p>
         <select
           value={abilityTarget}
@@ -295,19 +297,26 @@ export function GameContent({
         </h2>
         {!!priv.hiddenPair?.length && (
           <div className="private notice">
-            Hidden attacker pair: {names(priv.hiddenPair)}. The names are
-            unlabeled.
+            {room.rulesVersion === 4
+              ? "Night attacker: "
+              : "Hidden attacker pair: "}
+            {names(priv.hiddenPair)}.
+            {room.rulesVersion !== 4 && " The names are unlabeled."}
             {room.day === 1 &&
-              " Tonight you attack directly. Neither of these players can be your target."}
+              (room.rulesVersion === 4
+                ? " Tonight you attack directly. Your teammate cannot be your target."
+                : " Tonight you attack directly. Neither of these players can be your target.")}
           </div>
         )}
         <p>
           {priv.kind === "none"
             ? "You have no available night action. Watch the countdown while the town sleeps."
             : priv.kind === "select"
-              ? (room.rulesVersion ?? 1) >= 2
-                ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
-                : "Choose an anonymous killer. Their identity and target are hidden."
+              ? room.rulesVersion === 4
+                ? "Select Killer to execute their submitted night attack. You cannot see their target."
+                : (room.rulesVersion ?? 1) >= 2
+                  ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
+                  : "Choose an anonymous killer. Their identity and target are hidden."
               : priv.kind === "toggle"
                 ? priv.role === "Judge"
                   ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."

@@ -367,8 +367,8 @@ export default function App() {
       .map((id) => room?.players.find((p) => p.id === id)?.name || id)
       .join(", ");
   function roleContent() {
-    const r = priv?.role;
-    if (!r) return <p>Roles will be assigned when the game starts.</p>;
+    const r = priv?.heir ? "Heir" : priv?.role;
+    if (!priv || !r) return <p>Roles will be assigned when the game starts.</p>;
     return (
       <>
         <div className="private-heading">
@@ -385,24 +385,34 @@ export default function App() {
         </div>
         {room?.settings.mode === "plus" && (
           <p className="private">
-            {r === "Bodyguard"
-              ? `${priv.vests} ${priv.vests === 1 ? "vest" : "vests"} remaining.`
-              : r === "Hitman"
-                ? priv.bullet
-                  ? `Your bullet is available while Godfather and ${(room?.rulesVersion ?? 1) >= 2 ? "Killer" : "regular Mafia"} are alive.`
-                  : "Your attack ability is no longer available."
-                : r === "Godfather"
+            {r === "Heir"
+              ? priv.inheritedRole
+                ? `Inherited power: ${label(priv.inheritedRole, "plus")}. You still appear Mafia to Detective.`
+                : "Waiting for the first Town teammate to die. You appear Mafia to Detective."
+              : r === "Bodyguard"
+                ? `${priv.vests} ${priv.vests === 1 ? "vest" : "vests"} remaining.`
+                : r === "Hitman"
                   ? priv.bullet
-                    ? "Daytime bullet unspent."
-                    : priv.used
-                      ? "Daytime bullet spent."
-                      : "Daytime bullet locked until Killer dies."
-                  : ["Judge", "Silencer", "Fixer", "Analyst"].includes(r) ||
-                      (r === "Journalist" && (room?.rulesVersion ?? 1) < 2)
-                    ? priv.used
-                      ? "One-use ability spent."
-                      : "One-use ability available."
-                    : "Your ability state is saved with your seat."}
+                    ? `Your bullet is available while Godfather and ${(room?.rulesVersion ?? 1) >= 2 ? "Killer" : "regular Mafia"} are alive.`
+                    : "Your attack ability is no longer available."
+                  : r === "Godfather"
+                    ? room.rulesVersion === 4 &&
+                      !priv.used &&
+                      (room.day < 2 ||
+                        room.phase === "reveal" ||
+                        room.phase === "lobby")
+                      ? "Your daytime bullet unlocks during discussion on Day 2."
+                      : priv.bullet
+                        ? "Daytime bullet unspent."
+                        : priv.used
+                          ? "Daytime bullet spent."
+                          : "Daytime bullet locked until Killer dies."
+                    : ["Judge", "Silencer", "Fixer", "Analyst"].includes(r) ||
+                        (r === "Journalist" && (room?.rulesVersion ?? 1) < 2)
+                      ? priv.used
+                        ? "One-use ability spent."
+                        : "One-use ability available."
+                      : "Your ability state is saved with your seat."}
           </p>
         )}
         {priv?.teammateRoles?.length > 0 ? (
@@ -433,6 +443,34 @@ export default function App() {
           mode={room?.settings.mode ?? "plus"}
           version={room?.rulesVersion ?? 1}
         />
+        {priv.heir && priv.inheritedRole && (
+          <section className="role-rule-block">
+            <span className="eyebrow">YOUR INHERITED POWER</span>
+            <h3>{label(priv.inheritedRole, "plus")}</h3>
+            <p className="muted">
+              From {names([priv.inheritedFrom!])}. Remaining uses carry over;
+              private reports do not.
+            </p>
+            {["Judge", "Analyst", "Journalist"].includes(
+              priv.inheritedRole,
+            ) && (
+              <p>
+                {priv.used
+                  ? "One-use power already spent."
+                  : "One-use power not yet spent; its original timing still applies."}
+              </p>
+            )}
+            {priv.inheritedRole === "Bodyguard" && (
+              <p>{priv.vests} vest remaining.</p>
+            )}
+            <RoleReference
+              compact
+              role={priv.inheritedRole}
+              mode="plus"
+              version={room?.rulesVersion ?? 4}
+            />
+          </section>
+        )}
         <p className="muted">
           Keep your identity to yourself. Close this card before showing your
           screen.
@@ -451,7 +489,7 @@ export default function App() {
     return (
       <Guide
         mode={inGame ? room.settings.mode : settings.mode}
-        version={inGame ? (room.rulesVersion ?? 1) : 3}
+        version={inGame ? (room.rulesVersion ?? 1) : 4}
         locked={inGame}
         online={inGame && room.settings.playingStyle === "online"}
       />
@@ -623,6 +661,28 @@ export default function App() {
               </div>
             )}
             {room && priv && <MorningBriefing room={room} priv={priv} />}
+            {priv?.heir &&
+              priv.inheritedRole &&
+              room &&
+              !["lobby", "over"].includes(room.phase) && (
+                <section className="card personal-effect">
+                  <span className="eyebrow">
+                    <KeyRound size={12} /> ONLY YOU · INHERITANCE
+                  </span>
+                  <h3>You inherited {label(priv.inheritedRole, "plus")}.</h3>
+                  <p>
+                    {names([priv.inheritedFrom!])} was the first Town teammate
+                    killed. You receive their remaining powers, not their
+                    private reports. You still appear Mafia to Detective.
+                  </p>
+                  <button
+                    className="text-button"
+                    onClick={() => setPanel("role")}
+                  >
+                    Read your inherited ability <ArrowRight size={14} />
+                  </button>
+                </section>
+              )}
             <GameContent
               {...{
                 setError,

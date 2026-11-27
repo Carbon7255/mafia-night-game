@@ -1,5 +1,15 @@
 # Current visibility update
 
+New v4 rooms add `originalRole: "Heir"` and `inheritedFrom` to Heir's server
+seat when applicable. `role` becomes the inherited effective Town power, while
+Detective and game-over/spectator identity use the original Heir identity. The
+server's `firstTownDeath` records the first eligible casualty and prevents any
+later inheritance. Only Heir's own private view receives inheritance fields
+and the new report; no other living player or public projection receives them.
+Uses, vest and Doctor repeat restriction transfer; private reports/actions and
+active protection do not. New rooms also pin the Day 2 discussion shot rule.
+Earlier versions retain their old fields and behavior. See PLUS_RULES_V4.md.
+
 New rooms now store rulesVersion 3. Plus v3 uses the v2 phase/action engine with
 a restricted role allowlist: Godfather and Killer are its only Mafia roles.
 The server validates custom and recommended lineups against the stored version

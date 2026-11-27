@@ -1,11 +1,15 @@
 # Game rules
 
-New Mafia Plus rooms use [v3 simplified Mafia teams](PLUS_RULES_V3.md): exactly
+New Mafia Plus rooms use [v4 rules](PLUS_RULES_V4.md): exactly
 one Godfather and one Killer at every size, with Accountant, Silencer and Fixer
-removed. Their seats become Town. Godfather's daytime bullet and Bodyguard's
-vest are unchanged; there is no sacrifice shot. The v2 role descriptions below
-apply to saved v2 rooms; use the linked v3 lineup for new rooms. Classic is
-unchanged. Create a fresh room to use v3 rather than altering an existing match.
+removed. Their seats become Town. Heir replaces Hitman and inherits the first
+killed Town teammate's remaining powers on any day/night, without their reports.
+Heir stays Town and always appears Mafia to Detective, including after inheriting.
+Godfather's bullet unlocks from Day 2 during discussion regardless of Killer's
+life state. Bodyguard's vest is unchanged; there is no sacrifice shot. Saved v3
+rooms retain their original bullet timing and Hitman. The v2 role descriptions below
+apply to saved v2 rooms; use the linked v4 lineup for new rooms. Classic is
+unchanged. Create a fresh room to use v4 rather than altering an existing match.
 
 ## Shared play
 

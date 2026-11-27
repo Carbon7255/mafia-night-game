@@ -1,5 +1,11 @@
 # Roles
 
+New v4 rooms replace Hitman with **Heir** (Town, always Mafia to Detective).
+While alive, Heir inherits the first killed Town teammate's remaining powers,
+on any day/night, without their private reports. Godfather's daytime shot now
+unlocks Day 2 discussion, independently of Killer's death. Saved versions retain
+their roles and timing. See [v4](PLUS_RULES_V4.md) for exact inheritance rules.
+
 New Plus rooms use the [v3 allowlist](PLUS_RULES_V3.md): Godfather and Killer
 are the only Mafia-aligned roles; Accountant, Silencer and Fixer are unavailable.
 Their definitions below remain for saved v2/legacy matches. Other powers and

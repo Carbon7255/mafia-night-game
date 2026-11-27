@@ -18,6 +18,7 @@ export const ROLES = [
   "Silencer",
   "Fixer",
   "Analyst",
+  "Heir",
 ] as const;
 export type Role = (typeof ROLES)[number];
 export type Team = "Mafia" | "Town";
@@ -86,6 +87,7 @@ export const legacyDescriptions: Record<(typeof LEGACY_ROLES)[number], string> =
   };
 export const descriptions: Record<Role, string> = {
   ...legacyDescriptions,
+  Heir: "Town. Always appears Mafia to Detective. If alive, inherit the first Town teammate's role when they die, on any day or night. Receive only their remaining powers, never their reports. Ordinary Town grants no special power. You can be killed normally.",
   Godfather:
     "Mafia, appearing Town to Detective. Night 1: attack directly, excluding the unlabeled Killer/Hitman pair. Morning 1 reveals surviving non-Killer teammates. From Night 2 choose an unlabeled attacker; take over if Killer dies. Killer's death unlocks one secret daytime shot. You cannot directly attack Hitman. Victory is checked at normal night/vote resolution, not immediately on a shot.",
   Killer:
@@ -107,7 +109,7 @@ export const descriptions: Record<Role, string> = {
   Doctor:
     "Town. Protect one living player, including yourself, from the night attack. Never repeat consecutive targets. Cannot stop the daytime bullet or restore a vest.",
 };
-export const CURRENT_RULES_VERSION = 3;
+export const CURRENT_RULES_VERSION = 4;
 export function modeRoles(
   mode: Mode,
   version = CURRENT_RULES_VERSION,
@@ -119,6 +121,7 @@ export function modeRoles(
       : ROLES.filter(
           (r) =>
             r !== "Mafia" &&
+            (version >= 4 ? r !== "Hitman" : r !== "Heir") &&
             (version === 2 || !["Accountant", "Silencer", "Fixer"].includes(r)),
         );
 }
@@ -129,7 +132,11 @@ export const team = (r: Role): Team =>
     ? "Mafia"
     : "Town";
 export const investigation = (r: Role): Team =>
-  r === "Hitman" ? "Mafia" : r === "Godfather" ? "Town" : team(r);
+  r === "Hitman" || r === "Heir"
+    ? "Mafia"
+    : r === "Godfather"
+      ? "Town"
+      : team(r);
 export function recommended(
   n: number,
   mode: Mode = "plus",
@@ -155,7 +162,7 @@ export function recommended(
       if (n >= 15) bad.push("Fixer");
     }
     const good: Role[] = [
-      "Hitman",
+      version >= 4 ? "Heir" : "Hitman",
       "Detective",
       "Doctor",
       "Spy",
@@ -275,6 +282,8 @@ export function validateSettings(
   return e;
 }
 export interface Player {
+  originalRole?: "Heir";
+  inheritedFrom?: string;
   id: string;
   name: string;
   uid: string;
@@ -303,13 +312,14 @@ export interface Emergency {
   created: number;
 }
 export interface Game {
+  firstTownDeath?: string;
   closedLobby?: boolean;
   closedAt?: number;
   closedBy?: "owner" | "host";
   deleting?: boolean;
   // Missing on persisted games using the previous Plus rules. Never relabel
   // an assigned legacy role or reinterpret an in-flight action during recovery.
-  rulesVersion?: 2 | 3;
+  rulesVersion?: 2 | 3 | 4;
   attackerPair?: string[];
   godfatherKnown?: string[];
   silenced?: string | null;

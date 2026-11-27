@@ -1,5 +1,19 @@
 # Current update — external calls only
 
+## November 27 — Heir and Day 2 bullet
+
+New v4 rooms replace Hitman with Town Heir. The user confirmed inheritance from
+the first killed Town teammate on any day/night, keeping Detective's Mafia
+appearance permanently and copying only remaining powers, not private reports.
+No retroactive actions, report replay or second inheritance. Ordinary Town
+can be the first victim, granting no special power. Only the living Heir learns
+the inherited role. Retain original Heir identity for investigative/spectator
+purposes while the engine applies the inherited Town power.
+
+Godfather's daytime shot is available from Day 2 discussion without requiring
+Killer's death. The sacrifice shot remains unapproved/unimplemented. Saved v3
+and older rooms retain previous unlock/timing/roles. See PLUS_RULES_V4.md.
+
 ## November 27 — simplify the Mafia team first
 
 New Plus rooms use rulesVersion 3: exactly one Godfather and one Killer, with

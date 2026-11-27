@@ -22,7 +22,7 @@ export function playerGroups(
     priv.hiddenPair?.length
   ) {
     first = priv.hiddenPair;
-    label = "Your two options";
+    label = room.rulesVersion === 4 ? "Your attacker" : "Your two options";
     remainder = "Other players";
   } else if (
     priv.role &&

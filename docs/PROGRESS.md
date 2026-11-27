@@ -1,5 +1,17 @@
 # Judge cancellation and Mayor verification — November 2, 2026
 
+## November 27 — v4 Heir and Day 2 discussion shot
+
+Implemented new-room v4 rules: Heir replaces Hitman, always appears Mafia to
+Detective, and automatically inherits the first killed Town teammate's remaining
+powers on any day/night. Reports/old actions/active protection are not copied.
+Spent powers remain spent; no second inheritance or retroactive night action.
+The inherited ability and notice use only the player's own private projection.
+Godfather's one-use bullet unlocks from Day 2 discussion, even with Killer alive.
+The proposed sacrifice is not implemented. Earlier versions retain their rules;
+Classic is unchanged. TypeScript/production build passes. Automated tests were
+not run per user preference; inheritance/privacy/resource/timing cases are added.
+
 Clarified the Judge's private night control: choose whether to cancel the following
 day's final vote elimination or save the once-per-game use. Ballots and existing
 runoff rules still execute normally. Final public results explicitly announce
