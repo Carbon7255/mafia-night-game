@@ -1,5 +1,10 @@
 # Roles
 
+V7 Godfather has a sacrifice shot: from Day 2 discussion, fire once and die
+immediately whether the target dies or Bodyguard blocks. Protection does not
+save Godfather from the cost. Victory follows the full combined resolution.
+This supersedes earlier non-sacrifice descriptions for new rooms only.
+
 Current new v6 rooms have **Godfather and Mafia** as their only Mafia-aligned
 role types. Killer was renamed Mafia and is not a separate seat or selectable
 role. The total Mafia counts and collective night mechanics are unchanged.

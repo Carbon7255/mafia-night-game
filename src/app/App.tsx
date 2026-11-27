@@ -405,7 +405,9 @@ export default function App() {
                         room.phase === "lobby")
                       ? "Your daytime bullet unlocks during discussion on Day 2."
                       : priv.bullet
-                        ? "Daytime bullet unspent."
+                        ? (room.rulesVersion ?? 1) >= 7
+                          ? "Bullet unspent. Firing costs your life."
+                          : "Daytime bullet unspent."
                         : priv.used
                           ? "Daytime bullet spent."
                           : "Daytime bullet locked until Killer dies."
@@ -491,7 +493,7 @@ export default function App() {
     return (
       <Guide
         mode={inGame ? room.settings.mode : settings.mode}
-        version={inGame ? (room.rulesVersion ?? 1) : 6}
+        version={inGame ? (room.rulesVersion ?? 1) : 7}
         locked={inGame}
         online={inGame && room.settings.playingStyle === "online"}
       />

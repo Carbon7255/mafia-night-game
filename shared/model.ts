@@ -109,7 +109,7 @@ export const descriptions: Record<Role, string> = {
   Doctor:
     "Town. Protect one living player, including yourself, from the night attack. Never repeat consecutive targets. Cannot stop the daytime bullet or restore a vest.",
 };
-export const CURRENT_RULES_VERSION = 6;
+export const CURRENT_RULES_VERSION = 7;
 export function plusMafiaCount(size: number) {
   return size === 16 ? 6 : size >= 14 ? 5 : size >= 12 ? 4 : size >= 10 ? 3 : 2;
 }
@@ -340,12 +340,16 @@ export interface Game {
   deleting?: boolean;
   // Missing on persisted games using the previous Plus rules. Never relabel
   // an assigned legacy role or reinterpret an in-flight action during recovery.
-  rulesVersion?: 2 | 3 | 4 | 5 | 6;
+  rulesVersion?: 2 | 3 | 4 | 5 | 6 | 7;
   attackerPair?: string[];
   godfatherKnown?: string[];
   silenced?: string | null;
   fixerTarget?: string | null;
-  deaths?: { id: string; day: number; cause: "night" | "shot" | "vote" }[];
+  deaths?: {
+    id: string;
+    day: number;
+    cause: "night" | "shot" | "vote" | "sacrifice";
+  }[];
   voteIntel?: Record<string, VoteRound[]>;
   voteResults?: VoteRound[];
   code: string;

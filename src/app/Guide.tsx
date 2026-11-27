@@ -73,7 +73,9 @@ const scaledDescriptions: Partial<Record<Role, string>> = {
   Detective:
     "Town. Investigate one living player each night. Godfather appears Town; Killer, regular Mafia and Heir appear Mafia. Heir keeps appearing Mafia after inheritance. Receive the private result if you survive.",
 };
-export function roleSummary(r: Role, mode: Mode, version = 6) {
+export function roleSummary(r: Role, mode: Mode, version = 7) {
+  if (mode === "plus" && version >= 7 && r === "Godfather")
+    return "Mafia. Join the collective night kill choice and appear Town to Detective. From Day 2 discussion, you may fire one sacrifice shot. You die immediately even if Bodyguard blocks the shot. Doctor and Judge cannot stop it. Victory is checked after the target outcome and your death both resolve.";
   if (mode === "plus" && version >= 6 && r === "Detective")
     return "Town. Investigate one living player each night. Godfather appears Town; Mafia and Heir appear Mafia. Heir keeps appearing Mafia after inheriting. Receive the private result if you survive.";
   if (mode === "plus" && version >= 5 && scaledDescriptions[r])
@@ -385,7 +387,7 @@ const ruleBullets = (text: string) =>
 export function RoleReference({
   role,
   mode,
-  version = 6,
+  version = 7,
   compact = false,
 }: {
   role: Role;
@@ -407,7 +409,7 @@ export function RoleReference({
     mode === "plus" && version >= 5
       ? (scaledExtra[role] ?? heirDetail)
       : heirDetail;
-  const detail =
+  const renamedDetail =
     mode === "plus" && version >= 6 && scaledDetail
       ? {
           ...scaledDetail,
@@ -421,6 +423,19 @@ export function RoleReference({
           ),
         }
       : scaledDetail;
+  const detail =
+    mode === "plus" && version >= 7 && role === "Godfather" && renamedDetail
+      ? {
+          ...renamedDetail,
+          timing: "Night · sacrifice shot from Day 2 discussion",
+          facts: [
+            ...renamedDetail.facts
+              .slice(0, -1)
+              .map((fact) => fact.replace("secret bullet", "daytime bullet")),
+            "Firing kills you immediately, whether the target dies or Bodyguard blocks the shot. Doctor, Judge and Bodyguard cannot prevent your sacrifice. The target's applicable vest protection still works. Victory is checked only after the shot and your death resolve.",
+          ],
+        }
+      : renamedDetail;
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
       {detail ? (
@@ -543,7 +558,7 @@ export function RoundWalkthrough() {
 }
 export function RuleSections({
   mode,
-  version = 6,
+  version = 7,
   online = false,
 }: {
   mode: Mode;
@@ -619,7 +634,9 @@ export function RuleSections({
       points: [
         `Town wins when all Mafia-aligned players are dead. Mafia wins when living Mafia equals or exceeds living Town.${mode === "plus" ? (version >= 4 ? " Heir is Town even when Detective sees Mafia." : " Hitman's true team is Town.") : ""}`,
         modern
-          ? "Normal victory checks run after night and final-vote resolution. The secret daytime bullet has no special immediate check. There are no forced extra rounds."
+          ? version >= 7
+            ? "Victory is checked after night resolution, final voting, and after the entire Godfather sacrifice shot resolves. Never check between the target outcome and Godfather's death."
+            : "Normal victory checks run after night and final-vote resolution. The secret daytime bullet has no special immediate check. There are no forced extra rounds."
           : "Victory follows existing attack/elimination resolution points. Classic has no daytime gun.",
         "Eliminated players can use Reveal all roles to see every assignment privately. Keep it from living players and stay muted. Every role is revealed to everyone at game over.",
       ],
@@ -675,7 +692,7 @@ export function RuleSections({
 }
 export function Guide({
   mode: initialMode = "plus",
-  version = 6,
+  version = 7,
   locked = false,
   online = false,
 }: {

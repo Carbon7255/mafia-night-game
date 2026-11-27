@@ -1,5 +1,8 @@
 # Mafia Plus v6 — Godfather and Mafia only
 
+Saved v6 rooms retain these rules. New rooms use [v7](PLUS_RULES_V7.md), adding
+the unconditional Godfather sacrifice when the daytime bullet is fired.
+
 Correct the unintended separate Killer role from v5. New games contain exactly
 one Godfather; every other Mafia-aligned seat is **Mafia**. Killer is unavailable
 in both recommended and custom lineups. Its old registry/behavior remains only

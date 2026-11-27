@@ -1,5 +1,14 @@
 # Judge cancellation and Mayor verification — November 2, 2026
 
+## November 27 — v7 unconditional Godfather sacrifice
+
+Firing a valid daytime bullet now kills Godfather immediately in new v7 rooms,
+including when Bodyguard saves the target. Target outcome and sacrifice resolve
+in one game transaction; victory is evaluated after both, never at interim
+parity. Added explicit sacrifice UI/copy, public death/result, `sacrifice` cause,
+and regression cases. Saved v6 behavior is pinned. Build verification only;
+automated tests remain skipped per user preference.
+
 ## November 27 — v6 Killer rename correction
 
 Removed the unintended distinct Killer role from new Plus lineups and custom

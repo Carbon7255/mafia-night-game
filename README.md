@@ -2,7 +2,7 @@
 
 A fresh Mafia Plus and Classic Mafia game for 8–16 friends. The web app and trusted game API run on **Vercel Hobby**. Player identities and persistent game state use **Firebase Spark**. No Blaze upgrade, Firebase Cloud Functions, Cloud Tasks, paid scheduler, or billing account is required by this code.
 
-New Mafia Plus matches use [v6 Mafia roles and collective night choices](docs/PLUS_RULES_V6.md):
+New Mafia Plus matches use [v7 sacrifice shot rules](docs/PLUS_RULES_V7.md):
 2 Mafia at 8–9 players, 3 at 10–11, 4 at 12–13, 5 at 14–15, and 6 at 16.
 Each team has one Godfather and the remaining Mafia seats are named Mafia;
 there is no separate Killer role. All living
@@ -12,8 +12,10 @@ Accountant, Silencer and Fixer are removed
 from new lineups and their seats become Town. Heir replaces Hitman: Town, always
 Mafia to Detective, inheriting the first killed Town teammate's remaining powers
 on any day/night, without their reports. Godfather's bullet unlocks from Day 2
-discussion without requiring Killer's death. The vest is unchanged; the proposed
-Godfather sacrifice is not implemented. Saved v3 rooms retain their old rules.
+discussion regardless of teammate deaths. The vest is unchanged.
+Godfather dies immediately when firing, even if the target's vest blocks the
+shot. Victory is checked after both outcomes resolve. Saved rooms retain their
+old pinned rules.
 
 Saved Mafia Plus v2 matches retain the approved [v2 rule changes](docs/PLUS_RULES_V2.md):
 one Killer, named but unlabeled attacker choices after the direct Godfather first

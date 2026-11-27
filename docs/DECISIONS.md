@@ -1,5 +1,14 @@
 # Current update — external calls only
 
+## November 27 — Godfather sacrifice is required
+
+The user clarified that firing the daytime bullet immediately kills Godfather.
+V7 resolves target protection/shot and unconditional actor death atomically,
+then checks victory after both outcomes. A blocked shot still costs Godfather's
+life. The actor's sacrifice cannot be protected or inspected as a vote-out.
+Keep Day 2 discussion activation, vest blocking for the target, agreed counts,
+collective night choice and Heir. Saved v6 and earlier behavior stays pinned.
+
 ## November 27 — correct Killer rename
 
 The user clarified that Killer was to be renamed Mafia, not retained beside

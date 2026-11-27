@@ -86,11 +86,13 @@ export function GameContent({
       <div className="danger-box">
         <h3>Daytime bullet</h3>
         <p>
-          {(room.rulesVersion ?? 1) >= 4
-            ? "Available from Day 2 during discussion, regardless of teammate deaths. One secret shot. Bodyguard can block it."
-            : (room.rulesVersion ?? 1) >= 2
-              ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
-              : "Shooting publicly reveals Godfather."}
+          {(room.rulesVersion ?? 1) >= 7
+            ? "From Day 2 discussion: fire once, then die immediately. Bodyguard can save your target, but you still die. Victory is checked after the shot and sacrifice resolve."
+            : (room.rulesVersion ?? 1) >= 4
+              ? "Available from Day 2 during discussion, regardless of teammate deaths. One secret shot. Bodyguard can block it."
+              : (room.rulesVersion ?? 1) >= 2
+                ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
+                : "Shooting publicly reveals Godfather."}
         </p>
         <select
           value={abilityTarget}
@@ -106,7 +108,9 @@ export function GameContent({
             ))}
         </select>
         {btn(
-          "Fire my one bullet",
+          (room.rulesVersion ?? 1) >= 7
+            ? "Fire and sacrifice myself"
+            : "Fire my one bullet",
           () => void run("shoot", { target: abilityTarget }),
           false,
           !eligible.includes(abilityTarget),

@@ -11,7 +11,7 @@ import {
 } from "../shared/model";
 import * as engine from "../shared/engine";
 const random = (n: number) => n - 1;
-function fixture(version: 4 | 5 | 6 = 6) {
+function fixture(version: 4 | 5 | 6 | 7 = 7) {
   const g = newGame(
     "ABC234",
     newPlayer("0", "u0", "P0", 1000),
@@ -62,7 +62,7 @@ it.each(["Accountant", "Silencer", "Fixer", "Hitman", "Killer"] as Role[])(
   },
 );
 it("Godfather's existing shot is not converted into a sacrifice and Bodyguard can still block it", () => {
-  const g = fixture();
+  const g = fixture(6);
   expect(g.rulesVersion).toBe(6);
   const gf = g.players.find((p) => p.role === "Godfather")!;
   const killer = g.players.find((p) => p.role === "Mafia")!;
@@ -103,7 +103,7 @@ it("new Godfather shots unlock on Day 2 discussion without requiring a teammate'
   expect(engine.privateView(g, gf).canShoot).toBe(true);
   engine.shoot(g, gf, target.id, 2000);
   expect(target.alive).toBe(false);
-  expect(gf.alive).toBe(true);
+  expect(gf.alive).toBe(false);
   expect(engine.privateView(g, gf).canShoot).toBe(false);
   expect(() => engine.shoot(g, gf, killer.id, 2001)).toThrow();
 });

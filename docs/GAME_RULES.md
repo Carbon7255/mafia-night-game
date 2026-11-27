@@ -1,5 +1,11 @@
 # Game rules
 
+Current new rooms use [v7](PLUS_RULES_V7.md): Godfather's Day 2 discussion
+bullet is a sacrifice shot. Godfather dies immediately even if Bodyguard saves
+the target. Check victory only after the shot and sacrifice fully resolve.
+All team sizes, collective night choices and Heir rules remain unchanged.
+The non-sacrifice descriptions below are historical for saved older versions.
+
 Current new rooms use [v6](PLUS_RULES_V6.md), correcting the separate Killer role:
 exactly one Godfather, with every other Mafia-aligned seat named Mafia. The
 approved team totals and collective night choice remain unchanged. Historical

@@ -22,7 +22,8 @@ const living = (g: Game) => g.players.filter((p) => p.alive);
 const byId = (g: Game, id: string) => g.players.find((p) => p.id === id);
 const role = (g: Game, r: Role) => living(g).find((p) => p.role === r);
 export const updatedPlus = (g: Game) =>
-  g.settings.mode === "plus" && [2, 3, 4, 5, 6].includes(g.rulesVersion ?? 1);
+  g.settings.mode === "plus" &&
+  [2, 3, 4, 5, 6, 7].includes(g.rulesVersion ?? 1);
 const isAttacker = (g: Game, p: Player) =>
   p.role === "Killer" || ((g.rulesVersion ?? 1) >= 5 && p.role === "Mafia");
 const attackers = (g: Game) => living(g).filter((p) => isAttacker(g, p));
@@ -431,7 +432,8 @@ export function shoot(g: Game, p: Player, target: string, now: number) {
   need(t?.alive && t.id !== p.id && t.role !== "Hitman", "Invalid target.");
   p.bullet = false;
   p.used = true;
-  if (block(g, target, true)) g.history.push("A daytime shot was blocked.");
+  const blocked = block(g, target, true);
+  if (blocked) g.history.push("A daytime shot was blocked.");
   else {
     t.alive = false;
     (g.deaths ??= []).push({ id: t.id, day: g.day, cause: "shot" });
@@ -439,8 +441,22 @@ export function shoot(g: Game, p: Player, target: string, now: number) {
     inheritTownPower(g, t);
   }
   g.skip = g.skip.filter((id) => byId(g, id)?.alive);
-  // Keep the existing normal night/vote resolution checks. Never resolve
-  // victory specially inside the secret daytime-shot command.
+  if ((g.rulesVersion ?? 1) >= 7) {
+    // The sacrifice is an unconditional cost, not a protectable second shot.
+    // Resolve the target first and evaluate victory only after both effects.
+    p.alive = false;
+    (g.deaths ??= []).push({ id: p.id, day: g.day, cause: "sacrifice" });
+    g.history.push(
+      `${p.name} died sacrificing themselves after firing the daytime bullet.`,
+    );
+    g.result = blocked
+      ? `${t.name} survived the shot. ${p.name} died from the sacrifice.`
+      : `${t.name} died from the shot. ${p.name} died from the sacrifice.`;
+    g.skip = g.skip.filter((id) => byId(g, id)?.alive);
+    checkWin(g, now);
+    return;
+  }
+  // Saved v2-v6 rooms retain their earlier night/final-vote victory checks.
 }
 export function cancelVote(g: Game, p: Player, target: string) {
   need(
