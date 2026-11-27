@@ -396,7 +396,7 @@ export default function App() {
                     ? `Your bullet is available while Godfather and ${(room?.rulesVersion ?? 1) >= 2 ? "Killer" : "regular Mafia"} are alive.`
                     : "Your attack ability is no longer available."
                   : r === "Godfather"
-                    ? room.rulesVersion === 4 &&
+                    ? (room.rulesVersion ?? 1) >= 4 &&
                       !priv.used &&
                       (room.day < 2 ||
                         room.phase === "reveal" ||
@@ -489,7 +489,7 @@ export default function App() {
     return (
       <Guide
         mode={inGame ? room.settings.mode : settings.mode}
-        version={inGame ? (room.rulesVersion ?? 1) : 4}
+        version={inGame ? (room.rulesVersion ?? 1) : 5}
         locked={inGame}
         online={inGame && room.settings.playingStyle === "online"}
       />

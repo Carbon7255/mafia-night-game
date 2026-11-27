@@ -62,7 +62,9 @@ describe("configuration", () => {
     it(`exact Plus and Classic counts at ${n}`, () => {
       const r = recommended(n);
       expect(r).toHaveLength(n);
-      expect(r.filter((x) => team(x) === "Mafia")).toHaveLength(2);
+      expect(r.filter((x) => team(x) === "Mafia")).toHaveLength(
+        [2, 2, 3, 3, 4, 4, 5, 5, 6][n - 8],
+      );
       expect(r.includes("Bodyguard")).toBe(n >= 12);
       expect(validateSettings({ ...defaults, size: n, lineup: r })).toEqual([]);
       expect(recommended(n, "classic")).toHaveLength(n);

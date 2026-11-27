@@ -22,13 +22,16 @@ const living = (g: Game) => g.players.filter((p) => p.alive);
 const byId = (g: Game, id: string) => g.players.find((p) => p.id === id);
 const role = (g: Game, r: Role) => living(g).find((p) => p.role === r);
 export const updatedPlus = (g: Game) =>
-  g.settings.mode === "plus" && [2, 3, 4].includes(g.rulesVersion ?? 1);
+  g.settings.mode === "plus" && [2, 3, 4, 5].includes(g.rulesVersion ?? 1);
+const isAttacker = (g: Game, p: Player) =>
+  p.role === "Killer" || ((g.rulesVersion ?? 1) >= 5 && p.role === "Mafia");
+const attackers = (g: Game) => living(g).filter((p) => isAttacker(g, p));
 const shotPhaseAllowed = (g: Game) =>
-  g.rulesVersion === 4
+  (g.rulesVersion ?? 1) >= 4
     ? g.day >= 2 && g.phase === "discussion"
     : ["morning", "discussion"].includes(g.phase);
 const shotUnlocked = (g: Game) =>
-  g.rulesVersion === 4
+  (g.rulesVersion ?? 1) >= 4
     ? g.day >= 2
     : g.players.some((p) => p.role === "Killer" && !p.alive);
 function need(ok: unknown, msg: string): asserts ok {
@@ -36,7 +39,7 @@ function need(ok: unknown, msg: string): asserts ok {
 }
 function inheritTownPower(g: Game, fallen: Player) {
   if (
-    g.rulesVersion !== 4 ||
+    (g.rulesVersion ?? 1) < 4 ||
     team(fallen.role) !== "Town" ||
     fallen.originalRole === "Heir" ||
     fallen.role === "Heir" ||
@@ -82,6 +85,7 @@ export function checkWin(g: Game, now: number) {
   return winner;
 }
 function optionPlayers(g: Game) {
+  if ((g.rulesVersion ?? 1) >= 5 && g.settings.mode === "plus") return [];
   if (updatedPlus(g)) {
     if (g.day === 1 || !role(g, "Godfather") || !role(g, "Killer")) return [];
     return living(g).filter(
@@ -104,15 +108,16 @@ export function nightKind(
 ): "select" | "target" | "toggle" | "none" {
   if (!updatedPlus(g)) return legacy.nightKind(g, p);
   if (!p.alive) return "none";
+  if ((g.rulesVersion ?? 1) >= 5 && team(p.role) === "Mafia") return "target";
   if (p.role === "Godfather")
-    return g.day === 1 || !role(g, "Killer") ? "target" : "select";
+    return g.day === 1 || !attackers(g).length ? "target" : "select";
   if (
-    ["Killer", "Hitman"].includes(p.role) &&
+    (isAttacker(g, p) || p.role === "Hitman") &&
     g.day === 1 &&
     role(g, "Godfather")
   )
     return "none";
-  if (p.role === "Killer" || ["Detective", "Doctor", "Spy"].includes(p.role))
+  if (isAttacker(g, p) || ["Detective", "Doctor", "Spy"].includes(p.role))
     return "target";
   if (p.role === "Hitman")
     return p.bullet && !!role(g, "Godfather") && !!role(g, "Killer")
@@ -134,10 +139,12 @@ export function targets(g: Game, p: Player): Player[] {
   return living(g).filter((t) => {
     switch (p.role) {
       case "Killer":
+      case "Mafia":
         return t.id !== p.id && team(t.role) !== "Mafia";
       case "Godfather":
         return (
           t.id !== p.id &&
+          ((g.rulesVersion ?? 1) < 5 || team(t.role) !== "Mafia") &&
           t.role !== "Hitman" &&
           !(g.day === 1 && (g.attackerPair ?? []).includes(t.id))
         );
@@ -169,12 +176,15 @@ function beginNight(g: Game, now: number, rand: Random) {
     g.silenced = null;
     g.fixerTarget = null;
     if (g.day === 1)
-      g.attackerPair = shuffle(
-        g.players
-          .filter((p) => p.role === "Killer" || p.role === "Hitman")
-          .map((p) => p.id),
-        rand,
-      );
+      g.attackerPair =
+        (g.rulesVersion ?? 1) >= 5
+          ? []
+          : shuffle(
+              g.players
+                .filter((p) => isAttacker(g, p) || p.role === "Hitman")
+                .map((p) => p.id),
+              rand,
+            );
   }
   for (const p of g.players) p.guard = null;
   const killers = shuffle(optionPlayers(g), rand);
@@ -209,7 +219,8 @@ export function start(g: Game, actor: string, now: number, rand: Random) {
     if (p.role === "Heir") p.originalRole = "Heir";
     p.vests = p.role === "Bodyguard" ? 1 : 0;
     p.bullet =
-      p.role === "Hitman" || (g.rulesVersion === 4 && p.role === "Godfather");
+      p.role === "Hitman" ||
+      ((g.rulesVersion ?? 1) >= 4 && p.role === "Godfather");
   });
   move(g, "reveal", now, 20);
   g.history.push("Roles assigned privately.");
@@ -286,8 +297,9 @@ export function resolveNight(g: Game, now: number, rand: Random) {
     if (
       g.settings.mode === "plus" &&
       p.role === "Godfather" &&
+      (g.rulesVersion ?? 1) < 5 &&
       g.day >= 2 &&
-      role(g, "Killer")
+      attackers(g).length > 0
     )
       visits[p.id] = g.options[a?.target ?? ""] ?? null;
     if (["Journalist", "Judge", "Town", "Mayor"].includes(p.role))
@@ -305,8 +317,16 @@ export function resolveNight(g: Game, now: number, rand: Random) {
   }
   let target: string | null = null;
   const gf = role(g, "Godfather"),
-    mafia = before.filter((p) => p.role === "Killer");
-  if (!gf) {
+    mafia = before.filter((p) => isAttacker(g, p));
+  if ((g.rulesVersion ?? 1) >= 5) {
+    target = plurality(
+      before
+        .filter((p) => team(p.role) === "Mafia")
+        .map((p) => g.actions[p.id]?.target)
+        .filter((id): id is string => !!id),
+      rand,
+    );
+  } else if (!gf) {
     target = plurality(
       mafia.map((p) => g.actions[p.id]?.target).filter((x): x is string => !!x),
       rand,
@@ -383,7 +403,7 @@ export function resolveNight(g: Game, now: number, rand: Random) {
   }
   const godfather = role(g, "Godfather");
   if (
-    g.rulesVersion !== 4 &&
+    (g.rulesVersion ?? 1) < 4 &&
     godfather &&
     g.players.some((p) => p.role === "Killer" && !p.alive) &&
     !godfather.used
@@ -546,7 +566,7 @@ export function resolveVotes(
         (g.deaths ??= []).push({ id: t.id, day: g.day, cause: "vote" });
         if (t.role === "Killer") {
           const godfather = role(g, "Godfather");
-          if (g.rulesVersion !== 4 && godfather && !godfather.used)
+          if ((g.rulesVersion ?? 1) < 4 && godfather && !godfather.used)
             godfather.bullet = true;
           for (const hitman of g.players.filter((p) => p.role === "Hitman"))
             hitman.bullet = false;
@@ -760,11 +780,13 @@ export function privateView(g: Game, p: Player) {
   const visible =
     g.phase === "lobby"
       ? []
-      : p.role === "Godfather"
-        ? (g.godfatherKnown ?? []).map((id) => byId(g, id)!).filter(Boolean)
-        : team(p.role) === "Mafia"
-          ? g.players.filter((x) => x.id !== p.id && team(x.role) === "Mafia")
-          : [];
+      : (g.rulesVersion ?? 1) >= 5 && team(p.role) === "Mafia"
+        ? g.players.filter((x) => x.id !== p.id && team(x.role) === "Mafia")
+        : p.role === "Godfather"
+          ? (g.godfatherKnown ?? []).map((id) => byId(g, id)!).filter(Boolean)
+          : team(p.role) === "Mafia"
+            ? g.players.filter((x) => x.id !== p.id && team(x.role) === "Mafia")
+            : [];
   const canShoot =
     shotPhaseAllowed(g) &&
     p.alive &&
@@ -795,7 +817,9 @@ export function privateView(g: Game, p: Player) {
     teammates: visible.map((x) => x.id),
     teammateRoles: visible.map((x) => ({ id: x.id, role: x.role })),
     hiddenPair:
-      p.role === "Godfather" && g.day >= 1 ? (g.attackerPair ?? []) : [],
+      p.role === "Godfather" && g.day >= 1 && (g.rulesVersion ?? 1) < 5
+        ? (g.attackerPair ?? [])
+        : [],
     attackerChoices:
       p.role === "Godfather" && g.phase === "night"
         ? Object.entries(g.options).map(([id, seat]) => ({ id, seat }))
@@ -816,17 +840,28 @@ export function privateView(g: Game, p: Player) {
     action: g.actions[p.id] ?? null,
     vote: g.votes[p.id] ?? null,
     collective:
+      (g.rulesVersion ?? 1) >= 5 &&
       g.phase === "night" &&
       p.alive &&
-      p.role === "Killer" &&
-      !role(g, "Godfather")
-        ? g.players
-            .filter((x) => x.alive && x.role === "Killer")
+      team(p.role) === "Mafia"
+        ? living(g)
+            .filter((x) => team(x.role) === "Mafia")
             .map((x) => ({
               id: x.id,
               target: g.actions[x.id]?.target ?? null,
               confirmed: g.actions[x.id]?.confirmed === true,
             }))
-        : [],
+        : g.phase === "night" &&
+            p.alive &&
+            isAttacker(g, p) &&
+            !role(g, "Godfather")
+          ? g.players
+              .filter((x) => x.alive && isAttacker(g, x))
+              .map((x) => ({
+                id: x.id,
+                target: g.actions[x.id]?.target ?? null,
+                confirmed: g.actions[x.id]?.confirmed === true,
+              }))
+          : [],
   };
 }

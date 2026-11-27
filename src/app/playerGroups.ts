@@ -22,7 +22,12 @@ export function playerGroups(
     priv.hiddenPair?.length
   ) {
     first = priv.hiddenPair;
-    label = room.rulesVersion === 4 ? "Your attacker" : "Your two options";
+    label =
+      (room.rulesVersion ?? 1) >= 5
+        ? "Your attackers"
+        : room.rulesVersion === 4
+          ? "Your attacker"
+          : "Your two options";
     remainder = "Other players";
   } else if (
     priv.role &&
@@ -30,7 +35,11 @@ export function playerGroups(
     priv.teammates.length
   ) {
     first = [viewer.id, ...priv.teammates];
-    if (room.settings.mode === "plus" && priv.role === "Godfather")
+    if (
+      room.settings.mode === "plus" &&
+      priv.role === "Godfather" &&
+      (room.rulesVersion ?? 1) < 5
+    )
       remainder = "Other players";
   } else return [{ label: null, players: room.players }];
   const ids = new Set(first);

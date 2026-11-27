@@ -84,7 +84,7 @@ export function GameContent({
       <div className="danger-box">
         <h3>Daytime bullet</h3>
         <p>
-          {room.rulesVersion === 4
+          {(room.rulesVersion ?? 1) >= 4
             ? "Available from Day 2 during discussion, even while Killer is alive. One secret shot. Bodyguard can block it."
             : (room.rulesVersion ?? 1) >= 2
               ? "Killer has died. One secret shot is available; Hitman cannot be targeted. Victory is checked at normal phase resolution."
@@ -297,14 +297,14 @@ export function GameContent({
         </h2>
         {!!priv.hiddenPair?.length && (
           <div className="private notice">
-            {room.rulesVersion === 4
-              ? "Night attacker: "
+            {(room.rulesVersion ?? 1) >= 4
+              ? "Night attackers: "
               : "Hidden attacker pair: "}
             {names(priv.hiddenPair)}.
-            {room.rulesVersion !== 4 && " The names are unlabeled."}
+            {(room.rulesVersion ?? 1) < 4 && " The names are unlabeled."}
             {room.day === 1 &&
-              (room.rulesVersion === 4
-                ? " Tonight you attack directly. Your teammate cannot be your target."
+              ((room.rulesVersion ?? 1) >= 4
+                ? " Tonight you attack directly. Your Mafia teammates cannot be your targets."
                 : " Tonight you attack directly. Neither of these players can be your target.")}
           </div>
         )}
@@ -312,17 +312,24 @@ export function GameContent({
           {priv.kind === "none"
             ? "You have no available night action. Watch the countdown while the town sleeps."
             : priv.kind === "select"
-              ? room.rulesVersion === 4
-                ? "Select Killer to execute their submitted night attack. You cannot see their target."
-                : (room.rulesVersion ?? 1) >= 2
-                  ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
-                  : "Choose an anonymous killer. Their identity and target are hidden."
+              ? (room.rulesVersion ?? 1) >= 5
+                ? "Your team makes a collective target choice. No attacker selection is needed."
+                : room.rulesVersion === 4
+                  ? "Select Killer to execute their submitted night attack. You cannot see their target."
+                  : (room.rulesVersion ?? 1) >= 2
+                    ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
+                    : "Choose an anonymous killer. Their identity and target are hidden."
               : priv.kind === "toggle"
                 ? priv.role === "Judge"
                   ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
                   : "Activate your ability for the following day, or save it."
-                : room.settings.mode === "classic" && priv.collective.length
-                  ? "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
+                : (room.settings.mode === "classic" ||
+                      (room.rulesVersion ?? 1) >= 5) &&
+                    priv.collective.length
+                  ? (room.rulesVersion ?? 1) >= 5 &&
+                    room.settings.mode === "plus"
+                    ? "Choose one Town target together. Your Mafia teammates see each draft choice and confirmation in real time. Most selections win; ties are random. Only one night kill is attempted."
+                    : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
                   : "Select your target. Your choice is private."}
         </p>
         {priv.kind === "target" && playerList(true, priv.targets)}
@@ -419,7 +426,7 @@ export function GameContent({
         {priv.collective.length > 0 && (
           <div className="notice">
             <h3>
-              {room.settings.mode === "classic"
+              {room.settings.mode === "classic" || (room.rulesVersion ?? 1) >= 5
                 ? "Live Mafia choices"
                 : "Mafia kill votes"}
             </h3>

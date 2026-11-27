@@ -61,7 +61,19 @@ const heirRulesDescriptions: Partial<Record<Role, string>> = {
     "Town. Investigate one living player each night. Godfather appears Town; Killer and Heir appear Mafia. Heir keeps appearing Mafia after inheriting. Other Town players appear Town.",
   Heir: descriptions.Heir,
 };
-export function roleSummary(r: Role, mode: Mode, version = 4) {
+const scaledDescriptions: Partial<Record<Role, string>> = {
+  Godfather:
+    "Mafia. Know your teammates and appear Town to Detective. Join the collective night kill choice from Night 1. All living Mafia see each other's target and confirmation in real time. Highest submitted total wins, with random ties and one total kill attempt. One daytime bullet from Day 2 discussion; firing does not kill you. No attacker selection or tie-breaking privilege.",
+  Killer:
+    "Mafia. Know Godfather and regular Mafia teammates. From Night 1 join the collective choice for one night kill. All living Mafia see each other's draft targets and confirmations. Highest submitted total wins; highest ties are random. Godfather does not select an attacker.",
+  Mafia:
+    "Mafia. Know all Mafia teammates. From Night 1 join the collective choice for one night kill, with real-time teammate choices and confirmations. Highest submitted total wins; ties are random. Cannot target Mafia teammates. No extra kill, bullet or daytime power.",
+  Detective:
+    "Town. Investigate one living player each night. Godfather appears Town; Killer, regular Mafia and Heir appear Mafia. Heir keeps appearing Mafia after inheritance. Receive the private result if you survive.",
+};
+export function roleSummary(r: Role, mode: Mode, version = 5) {
+  if (mode === "plus" && version >= 5 && scaledDescriptions[r])
+    return scaledDescriptions[r]!;
   if (mode === "plus" && version >= 4 && heirRulesDescriptions[r])
     return heirRulesDescriptions[r]!;
   return mode === "classic"
@@ -198,6 +210,7 @@ const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
   },
 };
 const briefs: Partial<Record<Role, string>> = {
+  Mafia: "Keep your cover. Help your team choose one night kill.",
   Heir: "Carry on a fallen teammate’s work. Detective will always suspect you.",
   Godfather:
     "Lead the Mafia without knowing every ally. You appear Town to Detective.",
@@ -317,6 +330,50 @@ const heirExtra: typeof extra = {
     ],
   },
 };
+const scaledExtra: typeof extra = {
+  Spy: {
+    timing: extra.Spy!.timing,
+    facts: [
+      extra.Spy!.facts[0],
+      "Each Mafia member, including Godfather, visits their submitted Town target. A submitted target can be observed even if another target wins the collective choice.",
+      "Judge and Journalist visit nobody. Receive one private result if you survive, even if the watched player dies.",
+    ],
+  },
+  Godfather: {
+    timing: heirExtra.Godfather!.timing,
+    facts: [
+      "Know every Mafia teammate and appear Town to Detective. From Night 1, join the team's collective night kill choice. Mafia teammates are ineligible targets.",
+      "All living Mafia see each other's draft targets and confirmations in real time. The highest submitted total chooses one victim; highest ties are random. No Godfather tie-breaking privilege.",
+      "You do not choose an attacker or take over after another role dies. Surviving Mafia continue the same collective choice, with one total night kill attempt.",
+      heirExtra.Godfather!.facts[2],
+      heirExtra.Godfather!.facts[3],
+    ],
+  },
+  Killer: {
+    timing: "Every night · collective kill choice",
+    facts: [
+      "From Night 1, choose a living Town target together with Godfather and regular Mafia. All teammates see draft targets and confirmation status in real time.",
+      "Highest submitted total wins; highest ties are random. Missing choices do nothing. Godfather does not select an attacker.",
+      "Only one night kill is attempted, regardless of Mafia team size. Mafia teammates cannot be targeted.",
+    ],
+  },
+  Mafia: {
+    timing: "Every night · collective kill choice",
+    facts: [
+      "From Night 1, choose a living Town target with all living Mafia teammates. Share draft targets and confirmation status in real time.",
+      "Highest submitted total wins; highest ties are random. Godfather has no special tie-break. Missing choices do nothing.",
+      "No extra kill, bullet or daytime power. One total night kill attempt. Mafia teammates are ineligible targets.",
+    ],
+  },
+  Detective: {
+    timing: extra.Detective!.timing,
+    facts: [
+      extra.Detective!.facts[0],
+      "Godfather appears Town. Killer, regular Mafia and Heir appear Mafia. Heir always appears Mafia, even after inheriting.",
+      extra.Detective!.facts[2],
+    ],
+  },
+};
 // Presentation only: keep the complete original rules, split into readable
 // sentences without dropping timing, exceptions or limits.
 const ruleBullets = (text: string) =>
@@ -324,7 +381,7 @@ const ruleBullets = (text: string) =>
 export function RoleReference({
   role,
   mode,
-  version = 4,
+  version = 5,
   compact = false,
 }: {
   role: Role;
@@ -338,17 +395,23 @@ export function RoleReference({
         ? (simplifiedExtra[role] ?? extra[role])
         : extra[role]
       : undefined;
-  const detail =
+  const heirDetail =
     mode === "plus" && version >= 4
       ? (heirExtra[role] ?? baseDetail)
       : baseDetail;
+  const detail =
+    mode === "plus" && version >= 5
+      ? (scaledExtra[role] ?? heirDetail)
+      : heirDetail;
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
       {detail ? (
         <p className="role-lead">
-          {version >= 3 && role === "Killer"
-            ? "Carry out the chosen attack. Keep Godfather’s identity secret."
-            : briefs[role]}
+          {version >= 5 && role === "Godfather"
+            ? "Lead from the shadows. Choose the night target together."
+            : version >= 3 && role === "Killer"
+              ? "Carry out the chosen attack. Keep Godfather’s identity secret."
+              : briefs[role]}
         </p>
       ) : (
         <section className="role-rule-block">
@@ -462,7 +525,7 @@ export function RoundWalkthrough() {
 }
 export function RuleSections({
   mode,
-  version = 4,
+  version = 5,
   online = false,
 }: {
   mode: Mode;
@@ -480,7 +543,9 @@ export function RuleSections({
         "The owner starts a full, valid 8–16-player room. Roles are assigned once. Reveal lasts until everyone is ready or 20 seconds have passed.",
         ...(mode === "plus" && version >= 3
           ? [
-              "Exactly one Godfather and one Killer at every player count. All other roles are Town. Accountant, Silencer and Fixer are not available.",
+              version >= 5
+                ? "Mafia team sizes: 8–9 players → 2 Mafia; 10–11 → 3; 12–13 → 4; 14–15 → 5; 16 → 6. One Godfather, one Killer and the remaining Mafia seats are regular Mafia. Accountant, Silencer and Fixer are unavailable."
+                : "Exactly one Godfather and one Killer at every player count. All other roles are Town. Accountant, Silencer and Fixer are not available.",
             ]
           : []),
         "Eligible players act simultaneously at night. Morning delivers outcomes and private results. Discuss, confirm votes, view results, and repeat until a team wins.",
@@ -592,7 +657,7 @@ export function RuleSections({
 }
 export function Guide({
   mode: initialMode = "plus",
-  version = 4,
+  version = 5,
   locked = false,
   online = false,
 }: {

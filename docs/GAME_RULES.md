@@ -1,6 +1,14 @@
 # Game rules
 
-New Mafia Plus rooms use [v4 rules](PLUS_RULES_V4.md): exactly
+New rooms now use [v5](PLUS_RULES_V5.md). Mafia/Town totals are 2/6, 2/7,
+3/7, 3/8, 4/8, 4/9, **5/9**, 5/10 and **6/10** for 8 through 16 players.
+One Godfather and one Killer remain; additional Mafia seats use regular Mafia.
+All living Mafia collectively choose one night kill from Night 1 with private
+real-time teammate choices. Highest submitted total wins; highest ties are
+random. Godfather does not choose an attacker or break ties. Existing v4 and
+older rooms retain the historical rules below. Classic is unchanged.
+
+Saved v4 Mafia Plus rooms use [v4 rules](PLUS_RULES_V4.md): exactly
 one Godfather and one Killer at every size, with Accountant, Silencer and Fixer
 removed. Their seats become Town. Heir replaces Hitman and inherits the first
 killed Town teammate's remaining powers on any day/night, without their reports.

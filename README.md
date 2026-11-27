@@ -2,8 +2,12 @@
 
 A fresh Mafia Plus and Classic Mafia game for 8–16 friends. The web app and trusted game API run on **Vercel Hobby**. Player identities and persistent game state use **Firebase Spark**. No Blaze upgrade, Firebase Cloud Functions, Cloud Tasks, paid scheduler, or billing account is required by this code.
 
-New Mafia Plus matches use [v4 Heir and Day 2 bullet rules](docs/PLUS_RULES_V4.md):
-exactly one Godfather and one Killer. Accountant, Silencer and Fixer are removed
+New Mafia Plus matches use [v5 scaled teams and collective night choices](docs/PLUS_RULES_V5.md):
+2 Mafia at 8–9 players, 3 at 10–11, 4 at 12–13, 5 at 14–15, and 6 at 16.
+Each team has one Godfather, one Killer and additional regular Mafia. All living
+Mafia collectively choose one night kill from Night 1, with real-time teammate
+choices; Godfather does not select an attacker or break ties.
+Accountant, Silencer and Fixer are removed
 from new lineups and their seats become Town. Heir replaces Hitman: Town, always
 Mafia to Detective, inheriting the first killed Town teammate's remaining powers
 on any day/night, without their reports. Godfather's bullet unlocks from Day 2

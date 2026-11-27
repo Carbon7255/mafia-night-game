@@ -132,7 +132,7 @@ export function Home({
                   consequence.
                 </p>
                 <span className="mode-meta">
-                  12 ROLES <span>8–16 PLAYERS</span>
+                  13 ROLES <span>8–16 PLAYERS</span>
                 </span>
               </span>
               <ArrowUpRight size={20} />

@@ -1,5 +1,11 @@
 # Roles
 
+New v5 rooms add regular Mafia to the scaled team sizes in [v5](PLUS_RULES_V5.md).
+Godfather, Killer and regular Mafia all join the collective night choice from
+Night 1. Living Mafia share draft targets and confirmations; Godfather neither
+selects an attacker nor breaks ties. One night kill attempt regardless of team
+size. Detective sees regular Mafia as Mafia. Heir/Day 2 bullet rules remain.
+
 New v4 rooms replace Hitman with **Heir** (Town, always Mafia to Detective).
 While alive, Heir inherits the first killed Town teammate's remaining powers,
 on any day/night, without their private reports. Godfather's daytime shot now

@@ -1,5 +1,16 @@
 # Judge cancellation and Mayor verification — November 2, 2026
 
+## November 27 — v5 team corrections and collective night choice
+
+Implemented final Plus team totals: 8=2M/6T, 9=2M/7T, 10=3M/7T, 11=3M/8T,
+12=4M/8T, 13=4M/9T, 14=5M/9T, 15=5M/10T, 16=6M/10T. One Godfather and
+one Killer, with extra regular Mafia. All living Mafia act collectively from
+Night 1, see teammate drafts/confirmation privately in real time, and attempt
+one kill against the highest submitted target. Highest ties random, no Godfather
+override or attacker selection. Custom lineups enforce the same team totals.
+Heir, Day 2 bullet and saved v4/earlier games remain intact; Classic is unchanged.
+Production build/TypeScript pass. Automated tests were not run per user preference.
+
 ## November 27 — v4 Heir and Day 2 discussion shot
 
 Implemented new-room v4 rules: Heir replaces Hitman, always appears Mafia to

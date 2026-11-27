@@ -11,7 +11,7 @@ import {
 } from "../shared/model";
 import * as engine from "../shared/engine";
 const random = (n: number) => n - 1;
-function fixture() {
+function fixture(version: 4 | 5 = 5) {
   const g = newGame(
     "ABC234",
     newPlayer("0", "u0", "P0", 1000),
@@ -21,20 +21,22 @@ function fixture() {
   g.players = recommended(16).map((_, i) =>
     newPlayer(String(i), `u${i}`, `P${i}`, 1000),
   );
+  g.rulesVersion = version;
   engine.start(g, g.host, 1000, random);
   engine.advance(g, g.deadline!, random);
   return g;
 }
 it.each([8, 9, 10, 11, 12, 13, 14, 15, 16])(
-  "new Plus games have only Godfather and Killer at %i players",
+  "new Plus games have the approved Mafia team size at %i players",
   (size) => {
     const lineup = recommended(size);
     const previous = recommended(size, "plus", 2);
     expect(lineup).toHaveLength(size);
-    expect(lineup.filter((r) => team(r) === "Mafia")).toEqual([
-      "Godfather",
-      "Killer",
-    ]);
+    const count = [2, 2, 3, 3, 4, 4, 5, 5, 6][size - 8];
+    expect(lineup.filter((r) => team(r) === "Mafia")).toHaveLength(count);
+    expect(lineup.filter((r) => r === "Godfather")).toHaveLength(1);
+    expect(lineup.filter((r) => r === "Killer")).toHaveLength(1);
+    expect(lineup.filter((r) => r === "Mafia")).toHaveLength(count - 2);
     expect(lineup.filter((r) => team(r) === "Town" && r !== "Town")).toEqual(
       previous
         .filter((r) => team(r) === "Town" && r !== "Town")
@@ -42,13 +44,13 @@ it.each([8, 9, 10, 11, 12, 13, 14, 15, 16])(
     );
     expect(lineup.filter((r) => r === "Town")).toHaveLength(
       size -
-        2 -
+        count -
         previous.filter((r) => team(r) === "Town" && r !== "Town").length,
     );
     expect(validateSettings({ ...defaults, size, lineup })).toEqual([]);
   },
 );
-it.each(["Accountant", "Silencer", "Fixer", "Mafia", "Hitman"] as Role[])(
+it.each(["Accountant", "Silencer", "Fixer", "Hitman"] as Role[])(
   "new custom Plus games reject %s",
   (removed) => {
     const lineup = recommended(16);
@@ -61,13 +63,11 @@ it.each(["Accountant", "Silencer", "Fixer", "Mafia", "Hitman"] as Role[])(
 );
 it("Godfather's existing shot is not converted into a sacrifice and Bodyguard can still block it", () => {
   const g = fixture();
-  expect(g.rulesVersion).toBe(4);
+  expect(g.rulesVersion).toBe(5);
   const gf = g.players.find((p) => p.role === "Godfather")!;
   const killer = g.players.find((p) => p.role === "Killer")!;
-  expect(engine.nightKind(g, killer)).toBe("none");
-  expect(engine.privateView(g, gf).hiddenPair.slice().sort()).toEqual([
-    killer.id,
-  ]);
+  expect(engine.nightKind(g, killer)).toBe("target");
+  expect(engine.privateView(g, gf).hiddenPair).toEqual([]);
   killer.alive = false;
   g.day = 2;
   g.phase = "discussion";
@@ -108,8 +108,11 @@ it("new Godfather shots unlock on Day 2 discussion without requiring Killer's de
   expect(() => engine.shoot(g, gf, killer.id, 2001)).toThrow();
 });
 it("saved v3 shots retain the Killer-death unlock and morning permission", () => {
-  const g = fixture();
+  const g = fixture(4);
   g.rulesVersion = 3;
+  const formerHeir = g.players.find((p) => p.role === "Heir")!;
+  formerHeir.role = "Hitman";
+  delete formerHeir.originalRole;
   const gf = g.players.find((p) => p.role === "Godfather")!;
   const killer = g.players.find((p) => p.role === "Killer")!;
   g.day = 2;

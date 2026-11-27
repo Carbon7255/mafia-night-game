@@ -10,9 +10,9 @@
   rule, vote result, spectator toggle, recovery and owner control intact.
 
 - Update the existing app incrementally. Do not rebuild its architecture or restore
-  browser-authoritative services. New Plus games use rulesVersion 4; preserve
+  browser-authoritative services. New Plus games use rulesVersion 5; preserve
   unversioned assigned matches through shared/legacy-engine.ts, without relabeling
-  seats or resetting actions/timers. Existing v2/v3 games stay pinned to their rules.
+  seats or resetting actions/timers. Existing v2/v3/v4 games stay pinned to their rules.
   Classic keeps its independent Mafia role. Plus v3 has exactly one Godfather
   and one Killer; Accountant, Silencer and Fixer are unavailable and their seats
   become Town. V4 replaces Hitman with Town Heir: always Mafia to Detective;
@@ -20,14 +20,20 @@
   powers only, no private report/action copying, no revival or second inheritance.
   Godfather's bullet unlocks Day 2 discussion regardless of Killer's life state.
   Keep the vest; no sacrifice shot. Saved v3 retains its earlier bullet timing.
-- Current Plus rules are in docs/PLUS_RULES_V4.md and docs/GAME_RULES.md. Analyst:
+- V5 scales Mafia totals: 8–9→2, 10–11→3, 12–13→4, 14–15→5, 16→6.
+  Each has one Godfather, one Killer, and additional regular Mafia. All living
+  Mafia collectively choose one night kill from Night 1 with real-time shared
+  draft targets/confirmation. Highest submitted total wins; highest ties random.
+  Godfather never chooses an attacker or breaks a tie. No multiple night kills.
+- Current Plus rules are in docs/PLUS_RULES_V5.md and docs/GAME_RULES.md. Analyst:
   one optional inspection in any later discussion of any prior vote elimination.
   Fixer: current round only, no refund on runoff. Game-over role reveal is retained.
 - Resolved rounds now publish one voter→target row per player. Plus never exposes
   weights, aggregate counts or secret Fixer cancellation flags; Classic shows actual counts.
   Keep ongoing ballots private. Saved v2/v3 Godfather sees unlabeled attacker
   options, never an explicit Killer label. In v4 Killer is the sole attacker
-  because Hitman is removed. Full roles are sent only to eliminated players
+  because Hitman is removed. V5 exposes live collective choices to living Mafia
+  only and has no attacker selector. Full roles are sent only to eliminated players
   in their own private projection, with a personal reveal toggle. Living Town
   never receives team partitions or spectator roles. Classic draft kill choices
   and confirmation status are private to living Mafia teammates only.

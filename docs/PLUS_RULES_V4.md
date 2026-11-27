@@ -1,5 +1,8 @@
 # Mafia Plus v4 — Heir and Day 2 bullet
 
+Saved v4 rooms retain these rules. New rooms use [v5](PLUS_RULES_V5.md), which
+scales Mafia teams and replaces Godfather's selector with a collective night kill.
+
 New rooms use v4. Saved v3, v2 and unversioned rooms keep their original rules.
 Classic is unchanged. The simplified team remains one Godfather and one Killer;
 Accountant, Silencer and Fixer remain unavailable.

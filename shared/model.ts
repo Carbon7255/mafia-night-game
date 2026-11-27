@@ -109,7 +109,10 @@ export const descriptions: Record<Role, string> = {
   Doctor:
     "Town. Protect one living player, including yourself, from the night attack. Never repeat consecutive targets. Cannot stop the daytime bullet or restore a vest.",
 };
-export const CURRENT_RULES_VERSION = 4;
+export const CURRENT_RULES_VERSION = 5;
+export function plusMafiaCount(size: number) {
+  return size === 16 ? 6 : size >= 14 ? 5 : size >= 12 ? 4 : size >= 10 ? 3 : 2;
+}
 export function modeRoles(
   mode: Mode,
   version = CURRENT_RULES_VERSION,
@@ -120,7 +123,7 @@ export function modeRoles(
       ? LEGACY_ROLES
       : ROLES.filter(
           (r) =>
-            r !== "Mafia" &&
+            (version >= 5 || r !== "Mafia") &&
             (version >= 4 ? r !== "Hitman" : r !== "Heir") &&
             (version === 2 || !["Accountant", "Silencer", "Fixer"].includes(r)),
         );
@@ -156,6 +159,8 @@ export function recommended(
   }
   if (version >= 2) {
     const bad: Role[] = ["Godfather", "Killer"];
+    if (version >= 5)
+      bad.push(...Array<Role>(plusMafiaCount(n) - 2).fill("Mafia"));
     if (version === 2) {
       if (n >= 10) bad.push("Accountant");
       if (n >= 12) bad.push("Silencer");
@@ -259,6 +264,17 @@ export function validateSettings(
     if (roles.filter((x) => x === r).length > 1)
       e.push(`Only one ${r} is supported.`);
   const mafia = roles.filter((r) => team(r) === "Mafia").length;
+  if (
+    s.mode === "plus" &&
+    version >= 5 &&
+    Number.isInteger(s.size) &&
+    s.size >= 8 &&
+    s.size <= 16 &&
+    mafia !== plusMafiaCount(s.size)
+  )
+    e.push(
+      `Choose exactly ${plusMafiaCount(s.size)} Mafia-aligned players for ${s.size} seats.`,
+    );
   if (!mafia || mafia >= roles.length - mafia)
     e.push("Require Mafia and a Town majority.");
   if (
@@ -319,7 +335,7 @@ export interface Game {
   deleting?: boolean;
   // Missing on persisted games using the previous Plus rules. Never relabel
   // an assigned legacy role or reinterpret an in-flight action during recovery.
-  rulesVersion?: 2 | 3 | 4;
+  rulesVersion?: 2 | 3 | 4 | 5;
   attackerPair?: string[];
   godfatherKnown?: string[];
   silenced?: string | null;

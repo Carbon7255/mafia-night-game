@@ -1,5 +1,14 @@
 # Current visibility update
 
+New v5 rooms include regular Mafia and use collective night targeting for every
+living Mafia member, including Godfather. There are no v5 attacker option IDs
+or hidden-pair projections. `collective` is generated only for living Mafia
+during night; it includes each living Mafia member's submitted target and
+confirmation. Changes reuse the existing transactional private projections.
+Town/dead Mafia receive no current collective choices. Public room state does
+not gain live ballots, teammates or private results. Saved versions keep their
+night-selection logic. Team counts and target validation are server enforced.
+
 New v4 rooms add `originalRole: "Heir"` and `inheritedFrom` to Heir's server
 seat when applicable. `role` becomes the inherited effective Town power, while
 Detective and game-over/spectator identity use the original Heir identity. The

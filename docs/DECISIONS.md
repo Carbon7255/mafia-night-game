@@ -1,5 +1,16 @@
 # Current update — external calls only
 
+## November 27 — corrected team sizes and collective night kill
+
+The user confirmed regular Mafia fill the extra seats and corrected the final
+counts to 14 players = 5M/9T and 16 = 6M/10T. Other totals: 8=2/6, 9=2/7,
+10=3/7, 11=3/8, 12=4/8, 13=4/9, 15=5/10. New rooms pin v5.
+The user explicitly rejected Godfather choosing an attacker. All living Mafia
+instead choose collectively from Night 1, sharing draft choices/confirmations
+privately in real time. Highest submitted total determines one kill attempt;
+highest ties random, no Godfather tie privilege. Classic remains unchanged.
+Heir, Day 2 discussion bullet, vest and all older pinned matches are preserved.
+
 ## November 27 — Heir and Day 2 bullet
 
 New v4 rooms replace Hitman with Town Heir. The user confirmed inheritance from
