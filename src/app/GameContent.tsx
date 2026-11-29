@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Radio,
@@ -13,6 +14,7 @@ import {
 import type { Room, Private, Panel } from "./types";
 import type { Role } from "../../shared/model";
 import { Dialog } from "./Dialog";
+
 const label = (r: Role, mode: string) =>
   r === "Town"
     ? mode === "classic"
@@ -23,6 +25,7 @@ const label = (r: Role, mode: string) =>
         ? "Regular Mafia"
         : "Mafia"
       : r;
+
 interface Props {
   setError: (v: string) => void;
   setScreen: (v: "home") => void;
@@ -51,6 +54,7 @@ interface Props {
   names: (ids: string[]) => string;
   restartLobby: () => Promise<boolean>;
 }
+
 export function GameContent({
   setError,
   setScreen,
@@ -76,12 +80,22 @@ export function GameContent({
 }: Props) {
   const [abilityTarget, setAbilityTarget] = useState("");
   const [exitOpen, setExitOpen] = useState(false);
+
+  const plusV8 =
+    room?.settings.mode === "plus" &&
+    (room.rulesVersion ?? 1) >= 8;
+
   useEffect(() => setAbilityTarget(""), [room?.version]);
+
   function shotControl() {
-    if (!room || !priv?.canShoot) return null;
+    if (!room || !priv?.canShoot || plusV8) return null;
+
     const eligible =
       priv.shotTargets ??
-      room.players.filter((p) => p.alive && p.id !== me?.id).map((p) => p.id);
+      room.players
+        .filter((p) => p.alive && p.id !== me?.id)
+        .map((p) => p.id);
+
     return (
       <div className="danger-box">
         <h3>Daytime bullet</h3>
@@ -118,6 +132,7 @@ export function GameContent({
       </div>
     );
   }
+
   if (!room || !priv)
     return (
       <section className="card">
@@ -126,6 +141,7 @@ export function GameContent({
         <p>Your current phase will appear as soon as the server connects.</p>
       </section>
     );
+
   if (room.phase === "lobby")
     return (
       <>
@@ -145,6 +161,7 @@ export function GameContent({
               </span>
             </div>
           </section>
+
           <section className="card">
             <div className="eyebrow">PRIVATE ROOM</div>
             <h2>Invite your suspects.</h2>
@@ -152,6 +169,7 @@ export function GameContent({
               Share this room code with your friends. Your recovery credential
               is private.
             </p>
+
             <button
               className="room-code"
               onClick={() =>
@@ -163,6 +181,7 @@ export function GameContent({
               {room.code}
               <Copy size={20} />
             </button>
+
             {btn(
               "Copy invitation link",
               () => {
@@ -174,22 +193,27 @@ export function GameContent({
               },
               true,
             )}
+
             <p className="muted">
               {room.settings.playingStyle === "online"
                 ? "Online · external voice chat"
                 : "In Person · devices only"}
             </p>
+
             <div className="divider" />
+
             <p>
               <strong>
                 {room.settings.mode === "plus" ? "Mafia Plus" : "Classic Mafia"}
               </strong>{" "}
               · {room.settings.size} players
             </p>
+
             <p className="muted">
               Night {room.settings.night}s · Discussion{" "}
               {room.settings.minDiscussion}–{room.settings.maxDiscussion}s
             </p>
+
             {host ? (
               btn(
                 "Start the night",
@@ -200,9 +224,14 @@ export function GameContent({
             ) : (
               <div className="notice">Waiting for the host to start.</div>
             )}
+
             <button className="text-button" onClick={() => setPanel("info")}>
-              View lineup & settings <ArrowRight size={15} />
+              {plusV8
+                ? "View possible roles & settings"
+                : "View lineup & settings"}{" "}
+              <ArrowRight size={15} />
             </button>
+
             <button
               className="text-button lobby-exit"
               onClick={() => setExitOpen(true)}
@@ -211,6 +240,7 @@ export function GameContent({
             </button>
           </section>
         </div>
+
         {exitOpen && (
           <Dialog
             label={host ? "Close this lobby?" : "Leave this lobby?"}
@@ -235,6 +265,7 @@ export function GameContent({
         )}
       </>
     );
+
   if (room.phase === "over")
     return (
       <section className="card centered">
@@ -263,6 +294,7 @@ export function GameContent({
         {btn("Return to home", () => void run("leaveFinished"))}
       </section>
     );
+
   if (room.phase === "reveal")
     return (
       <section className="card centered">
@@ -271,13 +303,17 @@ export function GameContent({
         <p>
           Find out who you are. When everyone is ready, the first night begins.
         </p>
+
         {showRole
           ? roleContent()
           : btn("Reveal my role", () => setShowRole(true))}
+
         {showRole && btn("Hide role", () => setShowRole(false), true)}
+
         {btn("I’m ready", () => void run("ready"), true)}
       </section>
     );
+
   if (!me?.alive)
     return (
       <section className="card">
@@ -292,15 +328,37 @@ export function GameContent({
         {playerList()}
       </section>
     );
+
   if (room.phase === "night")
     return (
       <section className="card">
         <div className="eyebrow">
           <Moon size={16} /> NIGHT {room.day} · PRIVATE ACTION
         </div>
+
         <h2>
           {priv.kind === "none" ? "Keep your secrets." : "Make your move."}
         </h2>
+
+        {plusV8 && priv.role === "Bodyguard" && (
+          <div className="private notice">
+            <h3>
+              <Shield size={18} /> Personal vest
+            </h3>
+            <p>
+              <strong>
+                {priv.vests > 0 ? "Vest available" : "Vest consumed"}
+              </strong>
+            </p>
+            <p>
+              {priv.vests > 0
+                ? "Your vest automatically protects you from one Mafia night attack. It remains available until used. If the Doctor protects you, your vest is not consumed."
+                : "Your personal vest has been permanently consumed. You have no remaining vest protection."}
+            </p>
+            <p>No target selection is required.</p>
+          </div>
+        )}
+
         {!!priv.hiddenPair?.length && (
           <div className="private notice">
             {(room.rulesVersion ?? 1) >= 4
@@ -314,9 +372,12 @@ export function GameContent({
                 : " Tonight you attack directly. Neither of these players can be your target.")}
           </div>
         )}
+
         <p>
           {priv.kind === "none"
-            ? "You have no available night action. Watch the countdown while the town sleeps."
+            ? plusV8 && priv.role === "Bodyguard"
+              ? "Your ability is passive. Watch the countdown while the town sleeps."
+              : "You have no available night action. Watch the countdown while the town sleeps."
             : priv.kind === "select"
               ? (room.rulesVersion ?? 1) >= 5
                 ? "Your team makes a collective target choice. No attacker selection is needed."
@@ -327,7 +388,9 @@ export function GameContent({
                     : "Choose an anonymous killer. Their identity and target are hidden."
               : priv.kind === "toggle"
                 ? priv.role === "Judge"
-                  ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
+                  ? plusV8
+                    ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting."
+                    : "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
                   : "Activate your ability for the following day, or save it."
                 : (room.settings.mode === "classic" ||
                       (room.rulesVersion ?? 1) >= 5) &&
@@ -338,7 +401,9 @@ export function GameContent({
                     : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
                   : "Select your target. Your choice is private."}
         </p>
+
         {priv.kind === "target" && playerList(true, priv.targets)}
+
         {priv.kind === "select" &&
           (priv.attackerChoices?.length ? (
             playerList(
@@ -368,6 +433,7 @@ export function GameContent({
               ))}
             </div>
           ))}
+
         {priv.kind === "toggle" && (
           <label className="checkline">
             <input
@@ -389,6 +455,7 @@ export function GameContent({
               : "Use my ability tonight"}
           </label>
         )}
+
         {priv.kind !== "none" && (
           <>
             <div className="actions">
@@ -411,31 +478,40 @@ export function GameContent({
                     },
                   }),
               )}
+
               {btn(
                 "No action tonight",
                 () => {
                   setTarget("");
                   setToggle(false);
                   void run("night", {
-                    action: { target: null, active: false, confirmed: false },
+                    action: {
+                      target: null,
+                      active: false,
+                      confirmed: false,
+                    },
                   });
                 },
                 true,
               )}
             </div>
+
             <p className="muted">
               Changing a confirmed action cancels the final countdown. Confirm
               again after editing. Missing actions resolve as no action.
             </p>
           </>
         )}
+
         {priv.collective.length > 0 && (
           <div className="notice">
             <h3>
-              {room.settings.mode === "classic" || (room.rulesVersion ?? 1) >= 5
+              {room.settings.mode === "classic" ||
+              (room.rulesVersion ?? 1) >= 5
                 ? "Live Mafia choices"
                 : "Mafia kill votes"}
             </h3>
+
             {priv.collective.map((v) => (
               <p key={v.id}>
                 <strong>{names([v.id])}:</strong>{" "}
@@ -448,47 +524,60 @@ export function GameContent({
             ))}
           </div>
         )}
+
         <div className="notice">
           {room.confirmed} / {room.required} actions confirmed{" "}
           {room.finalDeadline && "· Final countdown"}
         </div>
       </section>
     );
+
   if (room.phase === "discussion")
     return (
       <section className="card">
         <div className="eyebrow">
           <Sun size={16} /> DAY {room.day}
         </div>
+
         <h2>Who’s telling the truth?</h2>
+
         {priv.silenced && (
           <p className="notice">
             You are silenced for this entire discussion. You can still vote. Do
             not speak until voting begins, including in your external call.
           </p>
         )}
+
         <p>
           {room.settings.playingStyle === "online"
             ? "Use your preferred external call app to talk. "
             : "Talk with your friends in person. "}
           Compare stories, ask questions, and watch what goes unsaid.
         </p>
+
         {playerList()}
+
         <div className="notice">
           {now < room.started + room.settings.minDiscussion * 1000
             ? `Voting unlocks in ${Math.ceil((room.started + room.settings.minDiscussion * 1000 - now) / 1000)} seconds.`
             : `${room.skip.length} / ${room.players.filter((p) => p.alive).length} agree to vote early.`}
         </div>
+
         {btn(
-          room.skip.includes(me.id) ? "Withdraw my agreement" : "Ready to vote",
+          room.skip.includes(me.id)
+            ? "Withdraw my agreement"
+            : "Ready to vote",
           () => void run("skip", { yes: !room.skip.includes(me.id) }),
           false,
           now < room.started + room.settings.minDiscussion * 1000,
         )}
-        {shotControl()}
+
+        {!plusV8 && shotControl()}
+
         {!!priv.analystTargets?.length && (
           <div className="private notice">
             <h3>Optional Analyst inspection · one use</h3>
+
             <select
               value={abilityTarget}
               onChange={(e) => setAbilityTarget(e.target.value)}
@@ -500,9 +589,13 @@ export function GameContent({
                 </option>
               ))}
             </select>
+
             {btn(
               "Inspect actual team",
-              () => void run("inspectElimination", { target: abilityTarget }),
+              () =>
+                void run("inspectElimination", {
+                  target: abilityTarget,
+                }),
               true,
               !priv.analystTargets.includes(abilityTarget),
             )}
@@ -510,6 +603,7 @@ export function GameContent({
         )}
       </section>
     );
+
   if (room.phase === "voting") {
     const candidates = room.players
       .filter(
@@ -519,16 +613,19 @@ export function GameContent({
           (!room.ties.length || room.ties.includes(p.id)),
       )
       .map((p) => p.id);
+
     return (
       <section className="card">
         <div className="eyebrow">
           {room.round ? "ONE TIE-BREAKER ROUND" : "DAYTIME VOTING"}
         </div>
+
         <h2>
           {seconds === 0
             ? "Waiting for every vote."
             : "Who should face the verdict?"}
         </h2>
+
         <p>
           Every living player must confirm. Choices stay private until this
           round finishes.{" "}
@@ -536,13 +633,16 @@ export function GameContent({
             ? "Only tied candidates are eligible. A second tie means no elimination."
             : "Choose another living player."}
         </p>
+
         {!!priv.fixerTargets?.length && (
           <div className="private notice">
             <h3>Secret vote cancellation · one use</h3>
+
             <p>
               Choose before this round closes. This cancels only this round's
               vote, including Mayor's full weight. The player is not notified.
             </p>
+
             <select
               value={abilityTarget}
               onChange={(e) => setAbilityTarget(e.target.value)}
@@ -554,6 +654,7 @@ export function GameContent({
                 </option>
               ))}
             </select>
+
             {btn(
               "Spend my cancellation",
               () => void run("cancelVote", { target: abilityTarget }),
@@ -562,28 +663,37 @@ export function GameContent({
             )}
           </div>
         )}
+
         {priv.fixerTarget && (
           <p className="private">
             Your cancellation is committed for this round.
           </p>
         )}
+
         {playerList(true, candidates)}
+
         {btn(
           priv.vote?.confirmed
             ? "Vote confirmed · change above"
             : "Confirm my vote",
           () =>
             void run("vote", {
-              action: { target, confirmed: true, active: false },
+              action: {
+                target,
+                confirmed: true,
+                active: false,
+              },
             }),
           false,
           !target,
         )}
+
         <div className="notice">
           {room.confirmed} / {room.required} votes confirmed.{" "}
           {seconds === 0 &&
             "The target timer ended. Missing votes are still required."}
         </div>
+
         {seconds === 0 &&
           host &&
           btn(
@@ -591,13 +701,16 @@ export function GameContent({
             () => void run("emergency"),
             true,
           )}
+
         {room.emergency && (
           <div className="danger-box">
             <h3>Disconnected voter recovery</h3>
+
             <p>
               Unavailable: {names(room.emergency.missing)}. All other living
               players must approve; reconnecting cancels the request.
             </p>
+
             {btn(
               `Approve (${room.emergency.approvals.length})`,
               () => void run("approveEmergency"),
@@ -608,15 +721,21 @@ export function GameContent({
       </section>
     );
   }
+
   return (
     <section className="card centered">
       <Sun size={40} />
+
       <div className="eyebrow">
         {room.phase === "morning" ? `MORNING ${room.day}` : "PUBLIC VERDICT"}
       </div>
+
       <h2>{room.phase === "morning" ? "At the table" : room.result}</h2>
-      {room.phase === "morning" && shotControl()}
+
+      {room.phase === "morning" && !plusV8 && shotControl()}
+
       <p>The next phase begins automatically.</p>
+
       {playerList()}
     </section>
   );
