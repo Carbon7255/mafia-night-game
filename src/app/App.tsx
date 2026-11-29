@@ -535,7 +535,7 @@ export default function App() {
     return (
       <Guide
         mode={inGame ? room.settings.mode : settings.mode}
-        version={inGame ? (room.rulesVersion ?? 1) : 7}
+        version={inGame ? (room.rulesVersion ?? 1) : 8}
         locked={inGame}
         online={inGame && room.settings.playingStyle === "online"}
       />
