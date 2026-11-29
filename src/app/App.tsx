@@ -391,14 +391,20 @@ export default function App() {
               ? priv.inheritedRole
                 ? `Inherited power: ${label(priv.inheritedRole, "plus")}. You still appear Mafia to Detective.`
                 : "Waiting for the first Town teammate to die. You appear Mafia to Detective."
-              : r === "Bodyguard"
-                ? `${priv.vests} ${priv.vests === 1 ? "vest" : "vests"} remaining.`
+: r === "Bodyguard"
+  ? (room.rulesVersion ?? 1) >= 8
+    ? priv.vests > 0
+      ? "Your personal vest is available. It automatically blocks one Mafia night attack against you."
+      : "Your personal vest has been permanently consumed."
+    : `${priv.vests} ${priv.vests === 1 ? "vest" : "vests"} remaining.`
                 : r === "Hitman"
                   ? priv.bullet
                     ? `Your bullet is available while Godfather and ${(room?.rulesVersion ?? 1) >= 2 ? "Killer" : "regular Mafia"} are alive.`
                     : "Your attack ability is no longer available."
-                  : r === "Godfather"
-                    ? (room.rulesVersion ?? 1) >= 4 &&
+: r === "Godfather"
+  ? (room.rulesVersion ?? 1) >= 8
+    ? "Join your Mafia teammates in the collective night attack."
+    : (room.rulesVersion ?? 1) >= 4 &&
                       !priv.used &&
                       (room.day < 2 ||
                         room.phase === "reveal" ||
@@ -419,6 +425,42 @@ export default function App() {
                       : "Your ability state is saved with your seat."}
           </p>
         )}
+        {room?.settings.mode === "plus" &&
+  (room.rulesVersion ?? 1) >= 8 &&
+  team(r) === "Mafia" &&
+  priv.secretIdentity && (
+    <section className="role-rule-block">
+      <span className="eyebrow">
+        YOUR SECRET IDENTITY
+      </span>
+
+      <div className="role-badge blue">
+        <RoleArt role={priv.secretIdentity} />
+        <div className="role-identity-copy">
+          <span>Town cover identity</span>
+          <h2>{label(priv.secretIdentity, "plus")}</h2>
+        </div>
+      </div>
+
+      <p>
+        Use this identity to disguise yourself
+        during discussions.
+      </p>
+
+      <RoleReference
+        compact
+        role={priv.secretIdentity}
+        mode="plus"
+        version={8}
+      />
+
+      <p className="private">
+        This is your cover identity only.
+        You do not receive its abilities.
+        Your actual team remains Mafia.
+      </p>
+    </section>
+)}
         {priv?.teammateRoles?.length > 0 ? (
           <section className="known-team">
             <span className="eyebrow">YOUR KNOWN TEAMMATES</span>
