@@ -100,31 +100,42 @@ export const legacyDescriptions: Record<
 
 export const descriptions: Record<Role, string> = {
   ...legacyDescriptions,
+
   Heir:
     "Town. Always appears Mafia to Detective. If alive, inherit the first Town teammate's role when they die, on any day or night. Receive only their remaining powers, never their reports. Ordinary Town grants no special power. You can be killed normally.",
+
   Godfather:
     "Mafia, appearing Town to Detective. Night 1: attack directly, excluding the unlabeled Killer/Hitman pair. Morning 1 reveals surviving non-Killer teammates. From Night 2 choose an unlabeled attacker; take over if Killer dies. Killer's death unlocks one secret daytime shot. You cannot directly attack Hitman. Victory is checked at normal night/vote resolution, not immediately on a shot.",
+
   Killer:
     "Mafia. Know Mafia teammates and roles. Submit a night target; from Night 2 attack only if selected, or attack when Godfather is dead. Can kill Hitman. Privately receive completed voting-round choices without vote weights.",
+
   Accountant:
     "Mafia. Know Mafia teammates and roles. Hide a living Godfather or Killer's visit from Spy. Spy can still see your own concealment visit.",
+
   Silencer:
     "Mafia. Once per game, target a living Town player at night to silence them for the entire following discussion. They can still vote. Know Mafia teammates and roles.",
+
   Fixer:
     "Mafia. Once per game during voting, secretly cancel one living player's vote, including both Mayor units. Current round only; the ability stays spent in a runoff. Know Mafia teammates and roles.",
+
   Hitman:
     "Town, appearing Mafia to Detective and Town to Analyst. One bullet, fired only when Godfather selects you from Night 2. Only Killer's night attack or daytime voting can kill you. Lose attacker eligibility if Godfather or Killer dies.",
+
   Journalist:
     "Town. Automatically receive one private Morning 1 report if you survive: three shuffled names containing Godfather and two other living Town players. No manual activation or later reports.",
+
   Analyst:
     "Town. Once per game during a later discussion, optionally inspect any player eliminated by daytime voting. Learn actual Mafia/Town alignment, never their exact role. Night and shot deaths are ineligible.",
+
   Bodyguard:
     "Town. One personal vest absorbs an attack against you on Night 1, then is permanently lost. With an intact vest, from Night 2 protect one other player against the following daytime bullet. You do not protect others from night attacks.",
+
   Doctor:
     "Town. Protect one living player, including yourself, from the night attack. Never repeat consecutive targets. Cannot stop the daytime bullet or restore a vest.",
 };
 
-export const CURRENT_RULES_VERSION = 7;
+export const CURRENT_RULES_VERSION = 8;
 
 export function plusMafiaCount(size: number) {
   return size === 16
@@ -150,16 +161,23 @@ export function modeRoles(
           (r) =>
             (version >= 5 || r !== "Mafia") &&
             (version < 6 || r !== "Killer") &&
-            (version >= 4 ? r !== "Hitman" : r !== "Heir") &&
+            (version >= 4
+              ? r !== "Hitman"
+              : r !== "Heir") &&
             (version === 2 ||
               !["Accountant", "Silencer", "Fixer"].includes(r)),
         );
 }
 
 export const team = (r: Role): Team =>
-  ["Godfather", "Mafia", "Killer", "Accountant", "Silencer", "Fixer"].includes(
-    r,
-  )
+  [
+    "Godfather",
+    "Mafia",
+    "Killer",
+    "Accountant",
+    "Silencer",
+    "Fixer",
+  ].includes(r)
     ? "Mafia"
     : "Town";
 
@@ -178,6 +196,7 @@ export function recommended(
   if (n < 8 || n > 16 || !Number.isInteger(n))
     throw Error("Choose 8–16 players.");
 
+  // Classic Mafia remains unchanged.
   if (mode === "classic") {
     const mafia = Math.floor(n / 4);
 
@@ -190,14 +209,39 @@ export function recommended(
     ];
   }
 
+  // Mafia Plus V8 configuration lineup.
+  // The engine assigns actual Town roles and
+  // unique Mafia cover identities at game start.
+  if (version >= 8) {
+    const mafia = plusMafiaCount(n);
+
+    return [
+      "Godfather",
+      ...Array<Role>(mafia - 1).fill("Mafia"),
+      "Detective",
+      "Doctor",
+      ...Array<Role>(n - mafia - 2).fill("Town"),
+    ];
+  }
+
+  // Preserve previous Mafia Plus versions.
   if (version >= 2) {
     const bad: Role[] =
       version >= 6
-        ? ["Godfather", ...Array<Role>(plusMafiaCount(n) - 1).fill("Mafia")]
+        ? [
+            "Godfather",
+            ...Array<Role>(
+              plusMafiaCount(n) - 1,
+            ).fill("Mafia"),
+          ]
         : ["Godfather", "Killer"];
 
     if (version === 5)
-      bad.push(...Array<Role>(plusMafiaCount(n) - 2).fill("Mafia"));
+      bad.push(
+        ...Array<Role>(
+          plusMafiaCount(n) - 2,
+        ).fill("Mafia"),
+      );
 
     if (version === 2) {
       if (n >= 10) bad.push("Accountant");
@@ -221,7 +265,9 @@ export function recommended(
     return [
       ...bad,
       ...good,
-      ...Array(n - bad.length - good.length).fill("Town"),
+      ...Array(
+        n - bad.length - good.length,
+      ).fill("Town"),
     ];
   }
 
@@ -239,7 +285,9 @@ export function recommended(
 
   const bad: Role[] = [
     "Godfather",
-    ...Array(n >= 15 ? 3 : n >= 12 ? 2 : 1).fill("Mafia"),
+    ...Array(
+      n >= 15 ? 3 : n >= 12 ? 2 : 1,
+    ).fill("Mafia"),
   ];
 
   if (n >= 10) bad.push("Accountant");
@@ -247,7 +295,9 @@ export function recommended(
   return [
     ...bad,
     ...specials,
-    ...Array(n - bad.length - specials.length).fill("Town"),
+    ...Array(
+      n - bad.length - specials.length,
+    ).fill("Town"),
   ];
 }
 
@@ -263,7 +313,11 @@ export function validateSettings(
   if (!["in-person", "online"].includes(s.playingStyle))
     e.push("Choose In Person or Online.");
 
-  if (!Number.isInteger(s.size) || s.size < 8 || s.size > 16)
+  if (
+    !Number.isInteger(s.size) ||
+    s.size < 8 ||
+    s.size > 16
+  )
     e.push("Choose 8–16 players.");
 
   for (const k of [
@@ -274,22 +328,40 @@ export function validateSettings(
     "morning",
     "results",
   ] as const)
-    if (!Number.isInteger(s[k]) || s[k] < 1 || s[k] > 3600)
+    if (
+      !Number.isInteger(s[k]) ||
+      s[k] < 1 ||
+      s[k] > 3600
+    )
       e.push(`${k}: choose 1–3600 seconds.`);
 
   if (s.maxDiscussion < s.minDiscussion)
-    e.push("Maximum discussion must be at least the minimum.");
+    e.push(
+      "Maximum discussion must be at least the minimum.",
+    );
 
-  if (!Number.isInteger(s.vests) || s.vests < 1 || s.vests > 10)
+  if (
+    !Number.isInteger(s.vests) ||
+    s.vests < 1 ||
+    s.vests > 10
+  )
     e.push("Choose 1–10 vests.");
 
-  if (s.mode === "plus" && version >= 2 && s.vests !== 1)
-    e.push("Mafia Plus Bodyguard has exactly one personal vest.");
+  if (
+    s.mode === "plus" &&
+    version >= 2 &&
+    s.vests !== 1
+  )
+    e.push(
+      "Mafia Plus Bodyguard has exactly one personal vest.",
+    );
 
   const roles = s.custom
     ? s.lineup
     : recommended(
-        Number.isInteger(s.size) && s.size >= 8 && s.size <= 16
+        Number.isInteger(s.size) &&
+          s.size >= 8 &&
+          s.size <= 16
           ? s.size
           : 8,
         s.mode,
@@ -302,8 +374,14 @@ export function validateSettings(
   if (roles.some((r) => !ROLES.includes(r)))
     e.push("Unknown role.");
 
-  if (roles.some((r) => !modeRoles(s.mode, version).includes(r)))
-    e.push("A role is not available in this mode/rules version.");
+  if (
+    roles.some(
+      (r) => !modeRoles(s.mode, version).includes(r),
+    )
+  )
+    e.push(
+      "A role is not available in this mode/rules version.",
+    );
 
   if (
     s.mode === "plus" &&
@@ -311,14 +389,18 @@ export function validateSettings(
     version < 6 &&
     roles.filter((r) => r === "Killer").length !== 1
   )
-    e.push("Mafia Plus requires exactly one Killer.");
+    e.push(
+      "Mafia Plus requires exactly one Killer.",
+    );
 
   if (
     s.mode === "plus" &&
     version >= 3 &&
     roles.filter((r) => r === "Godfather").length !== 1
   )
-    e.push("Mafia Plus requires exactly one Godfather.");
+    e.push(
+      "Mafia Plus requires exactly one Godfather.",
+    );
 
   if (
     s.mode === "plus" &&
@@ -326,14 +408,68 @@ export function validateSettings(
     roles.includes("Journalist") &&
     !roles.includes("Godfather")
   )
-    e.push("Journalist's Morning 1 report requires Godfather.");
+    e.push(
+      "Journalist's Morning 1 report requires Godfather.",
+    );
 
-  for (const r of ROLES.filter((r) => !["Mafia", "Town"].includes(r)))
+  // Ordinary Town and regular Mafia may repeat.
+  // All other actual roles remain unique.
+  for (const r of ROLES.filter(
+    (r) => !["Mafia", "Town"].includes(r),
+  ))
     if (roles.filter((x) => x === r).length > 1)
       e.push(`Only one ${r} is supported.`);
 
-  const mafia = roles.filter((r) => team(r) === "Mafia").length;
+  const mafia = roles.filter(
+    (r) => team(r) === "Mafia",
+  ).length;
 
+  // Mafia Plus V8 validation.
+  if (s.mode === "plus" && version >= 8) {
+    const townSeats = s.size - mafia;
+
+    // Detective and Doctor are guaranteed actual
+    // Town roles. Ordinary Town is reserved for
+    // filling remaining actual Town seats.
+    const coverPool = modeRoles(
+      "plus",
+      version,
+    ).filter(
+      (r) =>
+        team(r) === "Town" &&
+        !["Detective", "Doctor", "Town"].includes(r),
+    );
+
+    if (townSeats < 2)
+      e.push(
+        "Detective and Doctor require at least two Town seats.",
+      );
+
+    if (coverPool.length < mafia)
+      e.push(
+        `Not enough unique Mafia secret identities. Required: ${mafia}. Available: ${coverPool.length}.`,
+      );
+
+    if (
+      roles.filter(
+        (r) => r === "Detective",
+      ).length !== 1
+    )
+      e.push(
+        "Mafia Plus requires exactly one Detective.",
+      );
+
+    if (
+      roles.filter(
+        (r) => r === "Doctor",
+      ).length !== 1
+    )
+      e.push(
+        "Mafia Plus requires exactly one Doctor.",
+      );
+  }
+
+  // Preserve the existing Mafia team sizes.
   if (
     s.mode === "plus" &&
     version >= 5 &&
@@ -352,7 +488,14 @@ export function validateSettings(
   if (
     s.mode === "classic" &&
     roles.some(
-      (r) => !["Godfather", "Mafia", "Detective", "Doctor", "Town"].includes(r),
+      (r) =>
+        ![
+          "Godfather",
+          "Mafia",
+          "Detective",
+          "Doctor",
+          "Town",
+        ].includes(r),
     )
   )
     e.push(
@@ -363,7 +506,9 @@ export function validateSettings(
     s.mode === "plus" &&
     roles.includes("Hitman") &&
     (!roles.includes("Godfather") ||
-      !roles.includes(version >= 2 ? "Killer" : "Mafia"))
+      !roles.includes(
+        version >= 2 ? "Killer" : "Mafia",
+      ))
   )
     e.push(
       `Hitman needs Godfather and ${version >= 2 ? "Killer" : "regular Mafia"}.`,
@@ -373,7 +518,10 @@ export function validateSettings(
 }
 
 export interface Player {
+  // Private cover identity assigned to Mafia
+  // players in Version 8. Grants no abilities.
   secretIdentity?: Role;
+
   originalRole?: "Heir";
   inheritedFrom?: string;
   id: string;
@@ -414,7 +562,7 @@ export interface Game {
   closedBy?: "owner" | "host";
   deleting?: boolean;
 
-  // Missing on persisted games using the previous Plus rules.
+  // Missing on persisted games using previous rules.
   // Never relabel an assigned legacy role or reinterpret
   // an in-flight action during recovery.
   rulesVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -470,7 +618,10 @@ export interface VoteRound {
 
 export type Random = (n: number) => number;
 
-export function shuffle<T>(xs: T[], rand: Random): T[] {
+export function shuffle<T>(
+  xs: T[],
+  rand: Random,
+): T[] {
   const a = [...xs];
 
   for (let i = a.length - 1; i > 0; i--) {
@@ -511,7 +662,8 @@ export function newGame(
 ): Game {
   const errors = validateSettings(settings);
 
-  if (errors.length) throw Error(errors.join(" "));
+  if (errors.length)
+    throw Error(errors.join(" "));
 
   return {
     rulesVersion: CURRENT_RULES_VERSION,
