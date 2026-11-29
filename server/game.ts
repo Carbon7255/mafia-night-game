@@ -25,7 +25,7 @@ const code = () =>
     { length: 6 },
     () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
   ).join("");
-const PROJECTION_VERSION = 3;
+const PROJECTION_VERSION = 4;
 type ServerGame = Game & {
   projectionVersion?: number;
   credentials: Record<string, string>;
@@ -292,8 +292,15 @@ async function executeLocked(
               engine.skipDiscussion(g, p, d.yes, now);
               break;
             case "shoot":
-              engine.shoot(g, p, String(d.target), now);
-              break;
+  assert(
+    !(
+      g.settings.mode === "plus" &&
+      (g.rulesVersion ?? 1) >= 8
+    ),
+    "Daytime shooting is disabled in this rules version.",
+  );
+  engine.shoot(g, p, String(d.target), now);
+  break;
             case "cancelVote":
               engine.cancelVote(g, p, String(d.target));
               break;
