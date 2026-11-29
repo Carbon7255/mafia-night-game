@@ -15,6 +15,7 @@ import {
   team,
   investigation,
   recommended,
+  modeRoles,
   validateSettings,
   shuffle,
 } from "./model.js";
@@ -23,14 +24,17 @@ const byId = (g: Game, id: string) => g.players.find((p) => p.id === id);
 const role = (g: Game, r: Role) => living(g).find((p) => p.role === r);
 export const updatedPlus = (g: Game) =>
   g.settings.mode === "plus" &&
-  [2, 3, 4, 5, 6, 7].includes(g.rulesVersion ?? 1);
+  [2, 3, 4, 5, 6, 7, 8].includes(g.rulesVersion ?? 1);
+const newPlus = (g: Game) =>
+  g.settings.mode === "plus" && (g.rulesVersion ?? 1) >= 8;
 const isAttacker = (g: Game, p: Player) =>
   p.role === "Killer" || ((g.rulesVersion ?? 1) >= 5 && p.role === "Mafia");
 const attackers = (g: Game) => living(g).filter((p) => isAttacker(g, p));
 const shotPhaseAllowed = (g: Game) =>
-  (g.rulesVersion ?? 1) >= 4
+  !newPlus(g) &&
+  ((g.rulesVersion ?? 1) >= 4
     ? g.day >= 2 && g.phase === "discussion"
-    : ["morning", "discussion"].includes(g.phase);
+    : ["morning", "discussion"].includes(g.phase));
 const shotUnlocked = (g: Game) =>
   (g.rulesVersion ?? 1) >= 4
     ? g.day >= 2
@@ -129,7 +133,7 @@ export function nightKind(
       ? "target"
       : "none";
   if (p.role === "Bodyguard")
-    return g.day >= 2 && p.vests > 0 ? "target" : "none";
+    return !newPlus(g) && g.day >= 2 && p.vests > 0 ? "target" : "none";
   if (p.role === "Silencer")
     return !p.used && targets(g, p).length ? "target" : "none";
   if (p.role === "Judge") return !p.used ? "toggle" : "none";
@@ -209,19 +213,45 @@ export function start(g: Game, actor: string, now: number, rand: Random) {
     !validateSettings(g.settings, g.rulesVersion).length,
     "Invalid settings.",
   );
-  const deck = shuffle(
-    g.settings.custom
-      ? g.settings.lineup
-      : recommended(g.settings.size, g.settings.mode, g.rulesVersion),
-    rand,
-  );
+  let lineup = g.settings.custom
+    ? [...g.settings.lineup]
+    : recommended(g.settings.size, g.settings.mode, g.rulesVersion);
+  let covers: Role[] = [];
+  if (newPlus(g)) {
+    const mafia = lineup.filter((r) => team(r) === "Mafia");
+    const pool = shuffle(
+      modeRoles("plus", g.rulesVersion).filter(
+        (r) => team(r) === "Town" && !["Detective", "Doctor", "Town"].includes(r),
+      ),
+      rand,
+    );
+    need(pool.length >= mafia.length, "Not enough unique Mafia cover identities.");
+    covers = pool.slice(0, mafia.length);
+    const townSeats = g.settings.size - mafia.length;
+    need(townSeats >= 2, "Detective and Doctor require two Town seats.");
+    const specials = pool.slice(mafia.length, mafia.length + townSeats - 2);
+    lineup = [
+      ...mafia,
+      "Detective",
+      "Doctor",
+      ...specials,
+      ...Array<Role>(townSeats - 2 - specials.length).fill("Town"),
+    ];
+  }
+  const deck = shuffle(lineup, rand);
   g.players.forEach((p, i) => {
     p.role = deck[i];
+    delete p.secretIdentity;
+    if (newPlus(g) && team(p.role) === "Mafia") {
+      const cover = covers.pop();
+      need(cover, "Missing Mafia cover identity.");
+      p.secretIdentity = cover;
+    }
     if (p.role === "Heir") p.originalRole = "Heir";
     p.vests = p.role === "Bodyguard" ? 1 : 0;
     p.bullet =
       p.role === "Hitman" ||
-      ((g.rulesVersion ?? 1) >= 4 && p.role === "Godfather");
+      (!newPlus(g) && (g.rulesVersion ?? 1) >= 4 && p.role === "Godfather");
   });
   move(g, "reveal", now, 20);
   g.history.push("Roles assigned privately.");
@@ -264,6 +294,17 @@ export function submitNight(g: Game, p: Player, a: Action, now: number) {
     g.finalDeadline = Math.min(now + 5000, g.deadline!);
 }
 function block(g: Game, target: string, daytime: boolean): boolean {
+  if (newPlus(g)) {
+    if (daytime) return false;
+    const doctor = role(g, "Doctor");
+    if (doctor && g.actions[doctor.id]?.target === target) return true;
+    const victim = byId(g, target);
+    if (victim?.alive && victim.role === "Bodyguard" && victim.vests > 0) {
+      victim.vests = 0;
+      return true;
+    }
+    return false;
+  }
   const guard = role(g, "Bodyguard");
   if (
     guard &&
@@ -305,7 +346,10 @@ export function resolveNight(g: Game, now: number, rand: Random) {
       visits[p.id] = g.options[a?.target ?? ""] ?? null;
     if (["Journalist", "Judge", "Town", "Mayor"].includes(p.role))
       visits[p.id] = null;
-    if (p.role === "Bodyguard") p.guard = a?.target ?? null;
+    if (p.role === "Bodyguard") {
+      p.guard = newPlus(g) ? null : a?.target ?? null;
+      if (newPlus(g)) visits[p.id] = null;
+    }
     if (p.role === "Doctor") p.lastProtected = a?.target ?? null;
     if (p.role === "Judge" && a?.active && !p.used) {
       p.used = true;
@@ -417,6 +461,7 @@ export function resolveNight(g: Game, now: number, rand: Random) {
   if (!checkWin(g, now)) move(g, "morning", now, g.settings.morning);
 }
 export function shoot(g: Game, p: Player, target: string, now: number) {
+  need(!newPlus(g), "Daytime shooting is disabled.");
   if (!updatedPlus(g)) return legacy.shoot(g, p, target, now);
   need(
     g.settings.mode === "plus" &&
@@ -725,7 +770,7 @@ export function publicView(g: Game) {
     rulesVersion: g.rulesVersion ?? 1,
     code: g.code,
     host: g.host,
-    settings: g.settings,
+    settings: newPlus(g) ? { ...g.settings, lineup: [] } : g.settings,
     phase: g.phase,
     version: g.version,
     day: g.day,
@@ -788,6 +833,7 @@ export function privateView(g: Game, p: Player) {
       fixerTarget: null as string | null,
       analystTargets: [] as string[],
       silenced: false,
+      secretIdentity: null as Role | null,
       heir: false,
       inheritedRole: null as Role | null,
       inheritedFrom: null as string | null,
@@ -814,6 +860,10 @@ export function privateView(g: Game, p: Player) {
     spectatorRoles: spectatorRoles(g, p),
     id: p.id,
     role: g.phase === "lobby" ? null : p.role,
+    secretIdentity:
+      newPlus(g) && g.phase !== "lobby" && team(p.role) === "Mafia"
+        ? p.secretIdentity ?? null
+        : null,
     heir:
       g.phase !== "lobby" && (p.originalRole === "Heir" || p.role === "Heir"),
     inheritedRole: p.inheritedFrom ? p.role : null,
