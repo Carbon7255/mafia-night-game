@@ -73,7 +73,7 @@ const scaledDescriptions: Partial<Record<Role, string>> = {
   Detective:
     "Town. Investigate one living player each night. Godfather appears Town; Killer, regular Mafia and Heir appear Mafia. Heir keeps appearing Mafia after inheritance. Receive the private result if you survive.",
 };
-export function roleSummary(r: Role, mode: Mode, version = 7) {
+export function roleSummary(r: Role, mode: Mode, version = 8) {
   if (mode === "plus" && version >= 7 && r === "Godfather")
     return "Mafia. Join the collective night kill choice and appear Town to Detective. From Day 2 discussion, you may fire one sacrifice shot. You die immediately even if Bodyguard blocks the shot. Doctor and Judge cannot stop it. Victory is checked after the target outcome and your death both resolve.";
   if (mode === "plus" && version >= 6 && r === "Detective")
@@ -387,7 +387,7 @@ const ruleBullets = (text: string) =>
 export function RoleReference({
   role,
   mode,
-  version = 7,
+  version = 8,
   compact = false,
 }: {
   role: Role;
@@ -508,7 +508,11 @@ const detail =
             ? "Lead from the shadows. Choose the night target together."
             : version >= 3 && role === "Killer"
               ? "Carry out the chosen attack. Keep Godfather’s identity secret."
-              : briefs[role]}
+: mode === "plus" &&
+    version >= 8 &&
+    role === "Bodyguard"
+  ? "One personal vest. One automatic night attack protection."
+  : briefs[role]}
         </p>
       ) : (
         <section className="role-rule-block">
@@ -622,7 +626,7 @@ export function RoundWalkthrough() {
 }
 export function RuleSections({
   mode,
-  version = 7,
+  version = 8,
   online = false,
 }: {
   mode: Mode;
@@ -779,7 +783,7 @@ modern
 }
 export function Guide({
   mode: initialMode = "plus",
-  version = 7,
+  version = 8,
   locked = false,
   online = false,
 }: {
