@@ -1,0 +1,104 @@
+.night-signal {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid #bb9a623d;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #173d49, #142736);
+  color: #f4e8d3;
+}
+.night-signal .eyebrow,
+.night-signal .muted {
+  color: #d8c6a6;
+}
+.night-signal h3 {
+  color: #fff0d3;
+}
+.night-signal label {
+  color: #f4e8d3;
+}
+.night-signal select {
+  color: #173343;
+  background: #fff7e7;
+}
+.signal-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.night-role-action {
+  border: 1px solid #b28c5244;
+  border-radius: 14px;
+  padding: 1rem;
+}
+.night-role-action > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 44px;
+  display: list-item;
+}
+.signal-puzzle {
+  position: relative;
+  max-width: 320px;
+  margin: 2rem auto;
+  padding: 0 26px;
+}
+.signal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.signal-tile {
+  padding: 0;
+  min-height: 44px;
+  aspect-ratio: 1;
+  border: 1px solid #d8b77d55;
+  border-radius: 10px;
+  background: #ffffff0b;
+  box-shadow: none;
+}
+.signal-tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.signal-tile path {
+  stroke: #edc57e;
+  stroke-width: 7;
+  fill: none;
+  stroke-linecap: round;
+}
+.signal-tile circle {
+  fill: #a4d7cb;
+}
+.signal-in,
+.signal-out {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 700;
+  color: #edc57e;
+}
+.signal-in {
+  top: 13%;
+  left: -3px;
+}
+.signal-out {
+  bottom: 13%;
+  right: -12px;
+}
+.whisper-list {
+  display: grid;
+  gap: 0.65rem;
+}
+.whisper-list blockquote {
+  margin: 0;
+  padding: 1rem;
+  border-left: 3px solid #b28c52;
+  border-radius: 0 12px 12px 0;
+  background: #b28c5210;
+  font-size: 1rem;
+}
+@media (min-width: 700px) {
+  .whisper-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

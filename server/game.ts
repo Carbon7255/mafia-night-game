@@ -15,6 +15,12 @@ import {
   type Action,
 } from "../shared/model.js";
 import * as engine from "../shared/engine.js";
+import {
+  openSignal,
+  solveSignal,
+  saveWhisper,
+  directSignalAccess,
+} from "../shared/signal.js";
 import { ownerUid } from "./owner.js";
 const random = (n: number) => randomInt(n);
 const token = () => randomBytes(24).toString("base64url");
@@ -25,7 +31,7 @@ const code = () =>
     { length: 6 },
     () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
   ).join("");
-const PROJECTION_VERSION = 5;
+const PROJECTION_VERSION = 6;
 type ServerGame = Game & {
   projectionVersion?: number;
   credentials: Record<string, string>;
@@ -283,6 +289,21 @@ async function executeLocked(
               break;
             case "night":
               engine.submitNight(g, p, d.action as Action, now);
+              break;
+            case "signalStart":
+              openSignal(
+                g,
+                p,
+                now,
+                engine.nightKind(g, p) !== "none" && directSignalAccess(g, p),
+                random,
+              );
+              break;
+            case "signalSolve":
+              solveSignal(g, p, now, d.rotations);
+              break;
+            case "whisper":
+              saveWhisper(g, p, now, d.whisper);
               break;
             case "vote":
               engine.submitVote(g, p, d.action as Action, now, random);

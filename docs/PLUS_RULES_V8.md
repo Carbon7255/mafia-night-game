@@ -89,9 +89,12 @@ announce cancellation without identifying Judge.
 attack against self on any night. Doctor protection preserves the vest. No
 target selection, confirmation, protection of others or replenishment.
 
-**Analyst — Town, once.** During any later discussion, inspects any actual
-previous daytime vote elimination. Learns true Mafia/Town alignment, not role.
-Heir returns Town. Night deaths and canceled eliminations are ineligible.
+**Analyst — Town, once.** At night, selects any player previously eliminated
+by daytime voting. Spends the use at night resolution, even if Analyst dies.
+If alive in the morning, privately learns true Mafia/Town alignment, not role.
+Godfather returns Mafia; Heir returns Town. Night deaths and canceled eliminations
+are ineligible. With no eligible elimination, Analyst has no night action.
+This action makes no visit to a living player. Daytime is discussion and voting.
 
 **Heir — Town.** While alive, automatically inherits the first Town teammate
 killed on any day/night. Cannot choose another death or inherit twice. Always
@@ -149,3 +152,29 @@ assignment, extra use or timer reset. Recovery never grants owner privileges.
 The backend validates targets and authorizes every action. Public projections
 never expose secret selections, covers or living Town's team partitions.
 Vercel Hobby and Firebase Spark remain the only required hosting services.
+
+## Night Signal and anonymous whispers
+
+New rooms in both modes include Night Signal. Everyone sees the same night
+layout with a private instructions section. Players with an available role action
+can save a valid choice or no action, then unlock an optional whisper directly.
+They can compose before confirming; the existing night deadline still applies.
+Players without an available action complete a small 3×3 circuit puzzle. Automatic
+powers, spent one-use powers and Heir without an actionable inheritance use the
+puzzle. Analyst uses the puzzle until a prior vote elimination becomes eligible.
+
+- One anonymous whisper per player per match. Earned access may be saved for a
+  later night; it never grants role powers, votes, protection or verified information.
+- Preset claims with living-player name slots only, including suspect, trust,
+  connection, investigate and claimed-team messages. No custom text.
+- Queue, edit or withdraw during night. Withdrawal preserves the earned use.
+- At discussion start, publish all queued messages in one shuffled batch,
+  including messages from players killed that night. No author, role, puzzle
+  status, submission order or timestamps are public. Claims are explicitly
+  unverified and may be true, mistaken or deliberate lies.
+- Private earned access, queued claims and puzzles survive reconnection. Tile
+  rotations stay on-device; the server validates a completed circuit. No writes
+  per tap. Nothing requires completion or extends the existing night countdown.
+- Eliminated players cannot earn access or submit new messages.
+- New rooms opt into Night Signal and nighttime Analyst. Existing assigned
+  matches keep their original mechanics and actions; start a new room to use this update.

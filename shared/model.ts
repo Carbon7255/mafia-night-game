@@ -159,7 +159,7 @@ export const v8Descriptions: Partial<Record<Role, string>> = {
   Bodyguard:
     "Town. One personal vest automatically blocks one Mafia night attack against you on any night. Doctor protection resolves first and preserves the vest. No manual action or protection of others.",
   Analyst:
-    "Town. Once per game in discussion, inspect any player previously eliminated by voting. Learn their actual team, never their role. Heir returns Town. Night deaths and canceled eliminations are ineligible.",
+    "Town. Once per game at night, inspect any player previously eliminated by voting. Receive their actual team privately next morning if you survive. Godfather returns Mafia; Heir returns Town. Night deaths and canceled eliminations are ineligible. No visit.",
   Heir: descriptions.Heir,
   Lawyer: descriptions.Lawyer,
   Interrogator: descriptions.Interrogator,
@@ -487,6 +487,8 @@ export interface Emergency {
 }
 
 export interface Game {
+  analystAtNight?: boolean;
+  nightSignal?: import("./signal.js").SignalState;
   firstTownDeath?: string;
   closedLobby?: boolean;
   closedAt?: number;
@@ -595,6 +597,8 @@ export function newGame(
 
   return {
     rulesVersion: CURRENT_RULES_VERSION,
+    analystAtNight: true,
+    nightSignal: { earned: [], used: [], puzzles: {}, drafts: {}, batches: [] },
     attackerPair: [],
     godfatherKnown: [],
     silenced: null,

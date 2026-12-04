@@ -5,6 +5,7 @@ import {
   classicChoices,
 } from "./visibility.js";
 import * as legacy from "./legacy-engine.js";
+import { publishWhispers, signalView } from "./signal.js";
 import {
   type Game,
   type Player,
@@ -113,6 +114,10 @@ export function nightKind(
 ): "select" | "target" | "pair" | "toggle" | "none" {
   if (!updatedPlus(g)) return legacy.nightKind(g, p);
   if (!p.alive) return "none";
+  if (g.analystAtNight && p.role === "Analyst")
+    return !p.used && (g.deaths ?? []).some((d) => d.cause === "vote")
+      ? "target"
+      : "none";
   if (newPlus(g) && p.role === "Informant") return !p.used ? "toggle" : "none";
   if (newPlus(g) && p.role === "Interrogator") return !p.used ? "pair" : "none";
   if (newPlus(g) && p.role === "Lawyer") return !p.used ? "target" : "none";
@@ -144,6 +149,10 @@ export function nightKind(
 }
 export function targets(g: Game, p: Player): Player[] {
   if (!updatedPlus(g)) return legacy.targets(g, p);
+  if (g.analystAtNight && p.role === "Analyst")
+    return g.players.filter((t) =>
+      (g.deaths ?? []).some((d) => d.id === t.id && d.cause === "vote"),
+    );
   return living(g).filter((t) => {
     switch (p.role) {
       case "Killer":
@@ -386,6 +395,10 @@ export function resolveNight(g: Game, now: number, rand: Random) {
       p.used = true;
       g.lawyerTarget = a.target;
     }
+    if (g.analystAtNight && p.role === "Analyst") {
+      visits[p.id] = null;
+      if (a?.target && !p.used) p.used = true;
+    }
     if (newPlus(g) && p.role === "Interrogator") {
       visits[p.id] = null;
       if (!p.used && a?.target && a.secondTarget) {
@@ -452,6 +465,11 @@ export function resolveNight(g: Game, now: number, rand: Random) {
   }
   for (const p of living(g)) {
     const a = g.actions[p.id];
+    if (g.analystAtNight && p.role === "Analyst" && a?.target)
+      report(
+        p,
+        `${byId(g, a.target)!.name}: ${team(byId(g, a.target)!.role)}.`,
+      );
     if (newPlus(g) && p.role === "Lawyer" && a?.target) {
       report(
         p,
@@ -591,7 +609,8 @@ export function cancelVote(g: Game, p: Player, target: string) {
 }
 export function inspectElimination(g: Game, p: Player, target: string) {
   need(
-    updatedPlus(g) &&
+    !g.analystAtNight &&
+      updatedPlus(g) &&
       g.phase === "discussion" &&
       p.alive &&
       p.role === "Analyst" &&
@@ -742,6 +761,7 @@ export function advance(g: Game, now: number, rand: Random) {
       break;
     case "morning":
       g.skip = [];
+      publishWhispers(g, rand);
       move(g, "discussion", due, g.settings.maxDiscussion);
       break;
     case "discussion":
@@ -842,6 +862,10 @@ export function rename(g: Game, p: Player, name: string) {
 }
 export function publicView(g: Game) {
   return {
+    analystAtNight: g.analystAtNight ?? false,
+    whispers:
+      g.nightSignal?.batches.map(({ day, messages }) => ({ day, messages })) ??
+      [],
     closedLobby: g.closedLobby ?? false,
     rulesVersion: g.rulesVersion ?? 1,
     code: g.code,
@@ -888,6 +912,7 @@ export function privateView(g: Game, p: Player) {
     const view = legacy.privateView(g, p);
     return {
       ...view,
+      signal: signalView(g, p, nightKind(g, p) !== "none"),
       spectatorRoles: spectatorRoles(g, p),
       collective:
         g.settings.mode === "classic"
@@ -934,6 +959,7 @@ export function privateView(g: Game, p: Player) {
     shotUnlocked(g);
   return {
     spectatorRoles: spectatorRoles(g, p),
+    signal: signalView(g, p, nightKind(g, p) !== "none"),
     id: p.id,
     role: g.phase === "lobby" ? null : p.role,
     secretIdentity:
@@ -977,7 +1003,11 @@ export function privateView(g: Game, p: Player) {
         : [],
     fixerTarget: p.role === "Fixer" ? (g.fixerTarget ?? null) : null,
     analystTargets:
-      p.alive && p.role === "Analyst" && !p.used && g.phase === "discussion"
+      !g.analystAtNight &&
+      p.alive &&
+      p.role === "Analyst" &&
+      !p.used &&
+      g.phase === "discussion"
         ? (g.deaths ?? []).filter((d) => d.cause === "vote").map((d) => d.id)
         : [],
     reports: g.reports[p.id] ?? [],

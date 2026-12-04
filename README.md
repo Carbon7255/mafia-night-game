@@ -11,6 +11,11 @@ Mafia totals: 8–9 players → 2; 10–11 → 3; 12–13 → 4; 14–15 → 5; 
 One Godfather, all other Mafia seats named Mafia. All living Mafia collectively
 choose one night kill; highest total wins and ties are random.
 
+New rooms also include **Night Signal**: inactive night players earn one anonymous
+whisper through a circuit puzzle; players who save a role choice get direct
+access. Preset player claims publish together at discussion, unverified. Analyst
+now inspects previous vote eliminations at night, reporting next morning if alive.
+
 See [game rules](docs/GAME_RULES.md) and the [role reference](docs/ROLES.md).
 Classic remains separate. Saved older matches retain their pinned mechanics.
 Resolved ballots show who voted for whom; Plus hides weights/counts and Classic

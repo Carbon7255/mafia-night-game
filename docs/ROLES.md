@@ -14,7 +14,7 @@ one-use spending, voting and recovery behavior.
 | Journalist    | Town      | Town                                | Automatic Morning 1: shuffled Godfather + two other Town                              |
 | Judge         | Town      | Town                                | One night activation cancels following final vote-out                                 |
 | Bodyguard     | Town      | Town                                | One automatic personal night vest; Doctor resolves first                              |
-| Analyst       | Town      | Town                                | One discussion inspection of a prior vote elimination's true team                     |
+| Analyst       | Town      | Town                                | One night inspection of a prior vote elimination; true team next morning if alive     |
 | Heir          | Town      | Mafia, permanently                  | First killed Town teammate's remaining powers; no reports                             |
 | Lawyer        | Town      | Town                                | One night choice protects another from the following final vote-out, including runoff |
 | Interrogator  | Town      | Town                                | One night comparison of two others; same/different apparent teams only                |

@@ -13,6 +13,7 @@ import {
 import type { Room, Private, Panel } from "./types";
 import type { Role } from "../../shared/model";
 import { Dialog } from "./Dialog";
+import { NightSignal } from "./NightSignal";
 
 const label = (r: Role, mode: string) =>
   r === "Town"
@@ -359,262 +360,301 @@ export function GameContent({
           <Moon size={16} /> NIGHT {room.day} · PRIVATE ACTION
         </div>
 
-        <h2>
-          {priv.kind === "none" ? "Keep your secrets." : "Make your move."}
-        </h2>
+        <h2>Stay in the shadows.</h2>
+        <details className="night-role-action" key={`${room.day}-${priv.id}`}>
+          <summary>Your private night instructions</summary>
 
-        {plusV8 && priv.role === "Bodyguard" && (
-          <div className="private notice">
-            <h3>
-              <Shield size={18} /> Personal vest
-            </h3>
-            <p>
-              <strong>
-                {priv.vests > 0 ? "Vest available" : "Vest consumed"}
-              </strong>
-            </p>
-            <p>
-              {priv.vests > 0
-                ? "Your vest automatically protects you from one Mafia night attack. It remains available until used. If the Doctor protects you, your vest is not consumed."
-                : "Your personal vest has been permanently consumed. You have no remaining vest protection."}
-            </p>
-            <p>No target selection is required.</p>
-          </div>
-        )}
+          {plusV8 && priv.role === "Bodyguard" && (
+            <div className="private notice">
+              <h3>
+                <Shield size={18} /> Personal vest
+              </h3>
+              <p>
+                <strong>
+                  {priv.vests > 0 ? "Vest available" : "Vest consumed"}
+                </strong>
+              </p>
+              <p>
+                {priv.vests > 0
+                  ? "Your vest automatically protects you from one Mafia night attack. It remains available until used. If the Doctor protects you, your vest is not consumed."
+                  : "Your personal vest has been permanently consumed. You have no remaining vest protection."}
+              </p>
+              <p>No target selection is required.</p>
+            </div>
+          )}
 
-        {!!priv.hiddenPair?.length && (
-          <div className="private notice">
-            {(room.rulesVersion ?? 1) >= 4
-              ? "Night attackers: "
-              : "Hidden attacker pair: "}
-            {names(priv.hiddenPair)}.
-            {(room.rulesVersion ?? 1) < 4 && " The names are unlabeled."}
-            {room.day === 1 &&
-              ((room.rulesVersion ?? 1) >= 4
-                ? " Tonight you attack directly. Your Mafia teammates cannot be your targets."
-                : " Tonight you attack directly. Neither of these players can be your target.")}
-          </div>
-        )}
+          {!!priv.hiddenPair?.length && (
+            <div className="private notice">
+              {(room.rulesVersion ?? 1) >= 4
+                ? "Night attackers: "
+                : "Hidden attacker pair: "}
+              {names(priv.hiddenPair)}.
+              {(room.rulesVersion ?? 1) < 4 && " The names are unlabeled."}
+              {room.day === 1 &&
+                ((room.rulesVersion ?? 1) >= 4
+                  ? " Tonight you attack directly. Your Mafia teammates cannot be your targets."
+                  : " Tonight you attack directly. Neither of these players can be your target.")}
+            </div>
+          )}
 
-        <p>
-          {priv.kind === "none"
-            ? plusV8 && priv.role === "Bodyguard"
-              ? "Your ability is passive. Watch the countdown while the town sleeps."
-              : "You have no available night action. Watch the countdown while the town sleeps."
-            : priv.kind === "select"
-              ? (room.rulesVersion ?? 1) >= 5
-                ? "Your team makes a collective target choice. No attacker selection is needed."
-                : room.rulesVersion === 4
-                  ? "Select Killer to execute their submitted night attack. You cannot see their target."
-                  : (room.rulesVersion ?? 1) >= 2
-                    ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
-                    : "Choose an anonymous killer. Their identity and target are hidden."
-              : priv.kind === "toggle"
-                ? priv.role === "Judge"
-                  ? plusV8
-                    ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting."
-                    : "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
-                  : priv.role === "Informant"
-                    ? "Use your one report tonight to learn the true number of Mafia alive after the night attack, including Godfather. You must survive to receive it. Or save your ability."
-                    : "Activate your ability for the following day, or save it."
-                : priv.kind === "pair"
-                  ? "Compare two different living players once per game. The result uses Detective appearances: Godfather reads Town and Heir reads Mafia. You learn only same team or different teams. Spy can see both visits."
-                  : priv.role === "Lawyer"
-                    ? "Choose one other living client tonight to save from tomorrow’s final voting elimination, including a runoff. Or select no action to save your one use. Everyone still votes normally."
-                    : (room.settings.mode === "classic" ||
-                          (room.rulesVersion ?? 1) >= 5) &&
-                        priv.collective.length
-                      ? (room.rulesVersion ?? 1) >= 5 &&
-                        room.settings.mode === "plus"
-                        ? "Choose one Town target together. Your Mafia teammates see each draft choice and confirmation in real time. Most selections win; ties are random. Only one night kill is attempted."
-                        : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
-                      : "Select your target. Your choice is private."}
-        </p>
+          <p>
+            {priv.kind === "none"
+              ? plusV8 && priv.role === "Bodyguard"
+                ? "Your ability is passive. Watch the countdown while the town sleeps."
+                : "You have no available night action. Watch the countdown while the town sleeps."
+              : priv.kind === "select"
+                ? (room.rulesVersion ?? 1) >= 5
+                  ? "Your team makes a collective target choice. No attacker selection is needed."
+                  : room.rulesVersion === 4
+                    ? "Select Killer to execute their submitted night attack. You cannot see their target."
+                    : (room.rulesVersion ?? 1) >= 2
+                      ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
+                      : "Choose an anonymous killer. Their identity and target are hidden."
+                : priv.kind === "toggle"
+                  ? priv.role === "Judge"
+                    ? plusV8
+                      ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting."
+                      : "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
+                    : priv.role === "Informant"
+                      ? "Use your one report tonight to learn the true number of Mafia alive after the night attack, including Godfather. You must survive to receive it. Or save your ability."
+                      : "Activate your ability for the following day, or save it."
+                  : priv.kind === "pair"
+                    ? "Compare two different living players once per game. The result uses Detective appearances: Godfather reads Town and Heir reads Mafia. You learn only same team or different teams. Spy can see both visits."
+                    : priv.role === "Lawyer"
+                      ? "Choose one other living client tonight to save from tomorrow’s final voting elimination, including a runoff. Or select no action to save your one use. Everyone still votes normally."
+                      : (room.settings.mode === "classic" ||
+                            (room.rulesVersion ?? 1) >= 5) &&
+                          priv.collective.length
+                        ? (room.rulesVersion ?? 1) >= 5 &&
+                          room.settings.mode === "plus"
+                          ? "Choose one Town target together. Your Mafia teammates see each draft choice and confirmation in real time. Most selections win; ties are random. Only one night kill is attempted."
+                          : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
+                        : "Select your target. Your choice is private."}
+          </p>
 
-        {priv.kind === "target" && playerList(true, priv.targets)}
-
-        {priv.kind === "pair" && (
-          <div className="role-rule-block">
-            <span className="eyebrow">ONE PRIVATE COMPARISON</span>
-            <label>
-              First player
-              <select
-                value={pairFirst}
-                disabled={busy}
-                onChange={(e) =>
-                  choosePair(
-                    e.target.value,
-                    e.target.value === pairSecond || !e.target.value
-                      ? ""
-                      : pairSecond,
-                  )
-                }
-              >
-                <option value="">Choose a player</option>
-                {room.players
-                  .filter((p) => priv.targets.includes(p.id))
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Second player
-              <select
-                value={pairSecond}
-                disabled={busy || !pairFirst}
-                onChange={(e) => choosePair(pairFirst, e.target.value)}
-              >
-                <option value="">Choose a different player</option>
-                {room.players
-                  .filter(
-                    (p) => priv.targets.includes(p.id) && p.id !== pairFirst,
-                  )
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <p className="muted">
-              No team names or roles are revealed. Select both players before
-              confirming.
-            </p>
-          </div>
-        )}
-
-        {priv.kind === "select" &&
-          (priv.attackerChoices?.length ? (
-            playerList(
-              true,
-              priv.attackerChoices.map((choice) => choice.seat),
-            )
-          ) : (
-            <div className="choices">
-              {priv.options.map((id, i) => (
-                <button
-                  className={target === id ? "selected secondary" : "secondary"}
-                  key={id}
-                  onClick={() => {
-                    setTarget(id);
+          {priv.kind === "target" &&
+            (priv.role === "Analyst" && room.analystAtNight ? (
+              <label>
+                Previously eliminated by voting
+                <select
+                  value={target}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setTarget(e.target.value);
                     void run("night", {
-                      action: { target: id, active: false, confirmed: false },
+                      action: {
+                        target: e.target.value || null,
+                        active: false,
+                        confirmed: false,
+                      },
                     });
                   }}
                 >
-                  {priv.attackerChoices?.find((choice) => choice.id === id)
-                    ? names([
-                        priv.attackerChoices.find((choice) => choice.id === id)!
-                          .seat,
-                      ])
-                    : `Anonymous killer ${i + 1}`}
-                </button>
-              ))}
+                  <option value="">Save my inspection</option>
+                  {room.players
+                    .filter((p) => priv.targets.includes(p.id))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+                <span className="muted">
+                  One use. Learn their actual Town/Mafia team tomorrow morning
+                  if you survive.
+                </span>
+              </label>
+            ) : (
+              playerList(true, priv.targets)
+            ))}
+
+          {priv.kind === "pair" && (
+            <div className="role-rule-block">
+              <span className="eyebrow">ONE PRIVATE COMPARISON</span>
+              <label>
+                First player
+                <select
+                  value={pairFirst}
+                  disabled={busy}
+                  onChange={(e) =>
+                    choosePair(
+                      e.target.value,
+                      e.target.value === pairSecond || !e.target.value
+                        ? ""
+                        : pairSecond,
+                    )
+                  }
+                >
+                  <option value="">Choose a player</option>
+                  {room.players
+                    .filter((p) => priv.targets.includes(p.id))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Second player
+                <select
+                  value={pairSecond}
+                  disabled={busy || !pairFirst}
+                  onChange={(e) => choosePair(pairFirst, e.target.value)}
+                >
+                  <option value="">Choose a different player</option>
+                  {room.players
+                    .filter(
+                      (p) => priv.targets.includes(p.id) && p.id !== pairFirst,
+                    )
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <p className="muted">
+                No team names or roles are revealed. Select both players before
+                confirming.
+              </p>
             </div>
-          ))}
+          )}
 
-        {priv.kind === "toggle" && (
-          <label className="checkline">
-            <input
-              type="checkbox"
-              checked={toggle}
-              onChange={(e) => {
-                setToggle(e.target.checked);
-                void run("night", {
-                  action: {
-                    target: null,
-                    active: e.target.checked,
-                    confirmed: false,
-                  },
-                });
-              }}
-            />{" "}
-            {priv.role === "Judge"
-              ? "Cancel tomorrow’s vote elimination"
-              : "Use my ability tonight"}
-          </label>
-        )}
+          {priv.kind === "select" &&
+            (priv.attackerChoices?.length ? (
+              playerList(
+                true,
+                priv.attackerChoices.map((choice) => choice.seat),
+              )
+            ) : (
+              <div className="choices">
+                {priv.options.map((id, i) => (
+                  <button
+                    className={
+                      target === id ? "selected secondary" : "secondary"
+                    }
+                    key={id}
+                    onClick={() => {
+                      setTarget(id);
+                      void run("night", {
+                        action: { target: id, active: false, confirmed: false },
+                      });
+                    }}
+                  >
+                    {priv.attackerChoices?.find((choice) => choice.id === id)
+                      ? names([
+                          priv.attackerChoices.find(
+                            (choice) => choice.id === id,
+                          )!.seat,
+                        ])
+                      : `Anonymous killer ${i + 1}`}
+                  </button>
+                ))}
+              </div>
+            ))}
 
-        {priv.kind !== "none" && (
-          <>
-            <div className="actions">
-              {btn(
-                priv.action?.confirmed
-                  ? "Confirmed · waiting for others"
-                  : priv.kind === "toggle" && priv.role === "Judge"
-                    ? toggle
-                      ? "Confirm cancellation"
-                      : "Save my ability"
-                    : !(priv.kind === "pair" ? pairFirst : target) &&
-                        priv.kind !== "toggle"
-                      ? "Confirm no action"
-                      : "Confirm action",
-                () =>
-                  void run("night", {
-                    action: {
-                      target:
-                        (priv.kind === "pair" ? pairFirst : target) || null,
-                      ...(priv.kind === "pair"
-                        ? { secondTarget: pairSecond || null }
-                        : {}),
-                      active: toggle,
-                      confirmed: true,
-                    },
-                  }),
-                false,
-                priv.kind === "pair" && !!pairFirst && !pairSecond,
-              )}
-
-              {btn(
-                "No action tonight",
-                () => {
-                  setTarget("");
-                  setToggle(false);
-                  setPairFirst("");
-                  setPairSecond("");
+          {priv.kind === "toggle" && (
+            <label className="checkline">
+              <input
+                type="checkbox"
+                checked={toggle}
+                onChange={(e) => {
+                  setToggle(e.target.checked);
                   void run("night", {
                     action: {
                       target: null,
-                      active: false,
+                      active: e.target.checked,
                       confirmed: false,
                     },
                   });
-                },
-                true,
-              )}
-            </div>
+                }}
+              />{" "}
+              {priv.role === "Judge"
+                ? "Cancel tomorrow’s vote elimination"
+                : "Use my ability tonight"}
+            </label>
+          )}
 
-            <p className="muted">
-              Changing a confirmed action cancels the final countdown. Confirm
-              again after editing. Missing actions resolve as no action.
-            </p>
-          </>
-        )}
+          {priv.kind !== "none" && (
+            <>
+              <div className="actions">
+                {btn(
+                  priv.action?.confirmed
+                    ? "Confirmed · waiting for others"
+                    : priv.kind === "toggle" && priv.role === "Judge"
+                      ? toggle
+                        ? "Confirm cancellation"
+                        : "Save my ability"
+                      : !(priv.kind === "pair" ? pairFirst : target) &&
+                          priv.kind !== "toggle"
+                        ? "Confirm no action"
+                        : "Confirm action",
+                  () =>
+                    void run("night", {
+                      action: {
+                        target:
+                          (priv.kind === "pair" ? pairFirst : target) || null,
+                        ...(priv.kind === "pair"
+                          ? { secondTarget: pairSecond || null }
+                          : {}),
+                        active: toggle,
+                        confirmed: true,
+                      },
+                    }),
+                  false,
+                  priv.kind === "pair" && !!pairFirst && !pairSecond,
+                )}
 
-        {priv.collective.length > 0 && (
-          <div className="notice">
-            <h3>
-              {room.settings.mode === "classic" || (room.rulesVersion ?? 1) >= 5
-                ? "Live Mafia choices"
-                : "Mafia kill votes"}
-            </h3>
+                {btn(
+                  "No action tonight",
+                  () => {
+                    setTarget("");
+                    setToggle(false);
+                    setPairFirst("");
+                    setPairSecond("");
+                    void run("night", {
+                      action: {
+                        target: null,
+                        active: false,
+                        confirmed: false,
+                      },
+                    });
+                  },
+                  true,
+                )}
+              </div>
 
-            {priv.collective.map((v) => (
-              <p key={v.id}>
-                <strong>{names([v.id])}:</strong>{" "}
-                {v.target
-                  ? `${v.confirmed ? "confirmed" : "selecting"} ${names([v.target])}`
-                  : v.confirmed
-                    ? "confirmed no action"
-                    : "not selected"}
+              <p className="muted">
+                Changing a confirmed action cancels the final countdown. Confirm
+                again after editing. Missing actions resolve as no action.
               </p>
-            ))}
-          </div>
-        )}
+            </>
+          )}
 
+          {priv.collective.length > 0 && (
+            <div className="notice">
+              <h3>
+                {room.settings.mode === "classic" ||
+                (room.rulesVersion ?? 1) >= 5
+                  ? "Live Mafia choices"
+                  : "Mafia kill votes"}
+              </h3>
+
+              {priv.collective.map((v) => (
+                <p key={v.id}>
+                  <strong>{names([v.id])}:</strong>{" "}
+                  {v.target
+                    ? `${v.confirmed ? "confirmed" : "selecting"} ${names([v.target])}`
+                    : v.confirmed
+                      ? "confirmed no action"
+                      : "not selected"}
+                </p>
+              ))}
+            </div>
+          )}
+        </details>
+        <NightSignal room={room} priv={priv} busy={busy} run={run} />
         <div className="notice">
           {room.confirmed} / {room.required} actions confirmed{" "}
           {room.finalDeadline && "· Final countdown"}

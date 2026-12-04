@@ -1,3 +1,12 @@
+# December 4 — Night Signal and nighttime Analyst
+
+New rooms opt into a one-whisper-per-match circuit minigame for idle night
+players. Available night actors unlock directly after saving a valid action or no
+action. Preset claims publish anonymously, shuffled and unverified at discussion.
+No timer changes or per-tap writes. Analyst now inspects a prior vote elimination
+at night and receives true alignment next morning if alive. Assigned older rooms
+remain pinned. Gameplay/emulator tests skipped at user request.
+
 # December 4 — current v8 update
 
 Current rules are [PLUS_RULES_V8.md](PLUS_RULES_V8.md). Add Town Lawyer,

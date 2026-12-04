@@ -44,6 +44,7 @@ import {
 } from "../../shared/model";
 import type { Room, Private, Panel } from "./types";
 import { GameContent } from "./GameContent";
+import { WhisperBoard } from "./NightSignal";
 import { Home } from "./Home";
 import { CreateSetup } from "./CreateSetup";
 import { VoteResults } from "./VoteResults";
@@ -453,6 +454,7 @@ export default function App() {
               <RoleReference
                 compact
                 role={priv.secretIdentity}
+                analystAtNight={room?.analystAtNight ?? false}
                 mode="plus"
                 version={8}
               />
@@ -488,6 +490,7 @@ export default function App() {
         <RoleReference
           compact
           role={r}
+          analystAtNight={room?.analystAtNight ?? false}
           mode={room?.settings.mode ?? "plus"}
           version={room?.rulesVersion ?? 1}
         />
@@ -519,6 +522,7 @@ export default function App() {
             <RoleReference
               compact
               role={priv.inheritedRole}
+              analystAtNight={room?.analystAtNight ?? false}
               mode="plus"
               version={room?.rulesVersion ?? 4}
             />
@@ -543,6 +547,7 @@ export default function App() {
       <Guide
         mode={inGame ? room.settings.mode : settings.mode}
         version={inGame ? (room.rulesVersion ?? 1) : 8}
+        analystAtNight={inGame ? room.analystAtNight : true}
         locked={inGame}
         online={inGame && room.settings.playingStyle === "online"}
       />
@@ -736,6 +741,7 @@ export default function App() {
                   </button>
                 </section>
               )}
+            <WhisperBoard room={room} />
             <GameContent
               {...{
                 busy,

@@ -395,11 +395,13 @@ export function RoleReference({
   mode,
   version = 8,
   compact = false,
+  analystAtNight = true,
 }: {
   role: Role;
   mode: Mode;
   version?: number;
   compact?: boolean;
+  analystAtNight?: boolean;
 }) {
   const baseDetail =
     mode === "plus" && version >= 2
@@ -565,10 +567,12 @@ export function RoleReference({
       },
 
       Analyst: {
-        timing: "Day discussion · once per game",
+        timing: "Night · once per game",
         facts: [
           "Inspect a player previously eliminated by daytime voting.",
-          "Learn their actual Mafia or Town alignment, not their exact role.",
+          "If you survive, receive their actual Mafia or Town alignment privately next morning, never their exact role.",
+          "A submitted inspection spends the one use at night resolution, even if you die. No eligible vote elimination means no night action. Spy sees no visit to a living player.",
+          "Godfather returns Mafia.",
           "Heir returns Town even after inheriting an ability.",
           "Night deaths and canceled voting eliminations are ineligible.",
         ],
@@ -577,7 +581,9 @@ export function RoleReference({
 
   const detail =
     mode === "plus" && version >= 8
-      ? (v8Details[role] ?? previousDetail)
+      ? role === "Analyst" && !analystAtNight
+        ? previousDetail
+        : (v8Details[role] ?? previousDetail)
       : previousDetail;
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
@@ -760,6 +766,8 @@ export function RuleSections({
         "Select/confirm your action, or explicitly confirm no action. All required confirmations start a five-second final countdown, bounded by the original deadline.",
         "Editing a confirmed choice cancels the countdown and requires confirmation again. At the deadline, the last valid submitted choice executes even if unconfirmed.",
         "An absent selection does nothing. No invented targets. Refreshing/rejoining never restarts a timer.",
+        "New rooms include Night Signal: an optional circuit puzzle earns one anonymous whisper per match. Save a valid role choice or no action for direct access without the puzzle; you can compose before confirming. Automatic and spent powers use the puzzle. Earned access can be saved for a later night.",
+        "Whispers use preset claims with player names. Queue, edit or withdraw during night; queued claims appear together, shuffled and unverified, when discussion begins—even if the author died that night. They grant no role powers, and never delay the night timer.",
         ...(mode === "plus" && version >= 8
           ? [
               "Lawyer, Interrogator and Informant are one-use Town powers, activated at night or saved with no action. Complete valid choices spend the use when the night resolves, even if their user dies. Interrogator and Informant receive results only if they survive.",
@@ -797,7 +805,11 @@ export function RuleSections({
         mode === "plus"
           ? `Plus results hide weights and counts. Mayor has double weight in both rounds; Judge can cancel the final elimination.${supportingMafia ? " Fixer can secretly cancel a voter's full weight in the current round, without removing their confirmation duty." : ""}`
           : "Classic votes each count once and result screens include counts. No Mayor, Judge or Fixer powers.",
-        ...(mode === "plus" && version >= 8 ? ["Lawyer can protect one other player from the following day's final vote-out, including a runoff, by choosing them the previous night. Everyone still votes. If the protected client wins the final tally, nobody is eliminated instead. The one use stays spent even if no save is needed."] : []),
+        ...(mode === "plus" && version >= 8
+          ? [
+              "Lawyer can protect one other player from the following day's final vote-out, including a runoff, by choosing them the previous night. Everyone still votes. If the protected client wins the final tally, nobody is eliminated instead. The one use stays spent even if no save is needed.",
+            ]
+          : []),
       ],
     },
     {
@@ -870,11 +882,13 @@ export function Guide({
   version = 8,
   locked = false,
   online = false,
+  analystAtNight = true,
 }: {
   mode?: Mode;
   version?: number;
   locked?: boolean;
   online?: boolean;
+  analystAtNight?: boolean;
 }) {
   const [mode, setMode] = useState(initialMode),
     [tab, setTab] = useState<"essentials" | "roles">("essentials"),
@@ -914,6 +928,7 @@ export function Guide({
         </div>
         <RoleReference
           role={selectedRole}
+          analystAtNight={analystAtNight}
           mode={activeMode}
           version={version}
         />
