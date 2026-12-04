@@ -9,30 +9,23 @@
   calling. Keep private silence/elimination reminders and every existing game
   rule, vote result, spectator toggle, recovery and owner control intact.
 
-- Update the existing app incrementally. Do not rebuild its architecture or restore
-  browser-authoritative services. New Plus games use rulesVersion 7; preserve
-  unversioned assigned matches through shared/legacy-engine.ts, without relabeling
-  seats or resetting actions/timers. Existing v2/v3/v4/v5 games stay pinned to their rules.
-  Classic keeps its independent Mafia role. Plus v3 has exactly one Godfather
-  and one Killer; Accountant, Silencer and Fixer are unavailable and their seats
-  become Town. V4 replaces Hitman with Town Heir: always Mafia to Detective;
-  inherit the first actual Town teammate death on any day/night, remaining
-  powers only, no private report/action copying, no revival or second inheritance.
-  Godfather's bullet unlocks Day 2 discussion regardless of Killer's life state.
-  Keep the vest. V7's daytime shot always kills Godfather immediately, even if
-  Bodyguard blocks the target's shot. The sacrifice itself is unprotectable.
-  Check victory only after the entire shot plus sacrifice resolve. Saved v6 and
-  earlier rooms keep their prior behavior; saved v3 keeps its old unlock timing.
-- V5 scales Mafia totals: 8–9→2, 10–11→3, 12–13→4, 14–15→5, 16→6.
-  V6 corrects the unintended separate Killer: one Godfather, all other Mafia
-  seats named Mafia. Killer is excluded from new recommended/custom lineups.
-  Keep the same team totals. All living
-  Mafia collectively choose one night kill from Night 1 with real-time shared
-  draft targets/confirmation. Highest submitted total wins; highest ties random.
-  Godfather never chooses an attacker or breaks a tie. No multiple night kills.
-- Current Plus rules are in docs/PLUS_RULES_V7.md and docs/GAME_RULES.md. Analyst:
-  one optional inspection in any later discussion of any prior vote elimination.
-  Fixer: current round only, no refund on runoff. Game-over role reveal is retained.
+- Update the existing app incrementally. New Plus rooms use rulesVersion 8.
+  Current rules: docs/PLUS_RULES_V8.md, docs/GAME_RULES.md and docs/ROLES.md.
+  Detective/Doctor are guaranteed; other actual Town roles are randomized from
+  the pool left after unique Mafia cover identities are drawn. Covers grant no
+  powers and never overlap actual Town roles. Never expose covers publicly.
+- Plus has exactly one Godfather and the rest Mafia: 8–9→2, 10–11→3,
+  12–13→4, 14–15→5, 16→6. All living Mafia choose one collective night kill
+  with private live drafts, highest total and random ties. No daytime shot.
+  Bodyguard automatically blocks one night attack on self on any night; Doctor
+  resolves first. Heir remains Town, reads Mafia to Detective/Interrogator and
+  inherits the first actual Town teammate death's remaining powers, not reports.
+- Lawyer, Interrogator and Informant are one-use Town roles eligible as Mafia
+  covers. New roles are excluded from older rules and Classic. Keep night
+  targeting, one-use spending, comparisons and counts server-authoritative.
+- Preserve already assigned rooms and their saved actions/timers. Pinned v1–v7
+  mechanics and version-specific help remain for recovery; historical behavior
+  is not the current v8 rulebook. Never migrate or relabel live assigned seats.
 - Resolved rounds now publish one voter→target row per player. Plus never exposes
   weights, aggregate counts or secret Fixer cancellation flags; Classic shows actual counts.
   Keep ongoing ballots private. Saved v2/v3 Godfather sees unlabeled attacker

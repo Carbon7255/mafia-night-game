@@ -1,3 +1,5 @@
+> Historical rules for saved matches only. New games use [v8](PLUS_RULES_V8.md).
+
 # Current visibility update
 
 Saved v2 rooms retain these rules. New rooms use [PLUS_RULES_V3.md](PLUS_RULES_V3.md),

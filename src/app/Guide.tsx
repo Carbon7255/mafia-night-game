@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   descriptions,
+  v8Descriptions,
   legacyDescriptions,
   modeRoles,
   team,
@@ -74,6 +75,8 @@ const scaledDescriptions: Partial<Record<Role, string>> = {
     "Town. Investigate one living player each night. Godfather appears Town; Killer, regular Mafia and Heir appear Mafia. Heir keeps appearing Mafia after inheritance. Receive the private result if you survive.",
 };
 export function roleSummary(r: Role, mode: Mode, version = 8) {
+  if (mode === "plus" && version >= 8)
+    return v8Descriptions[r] ?? "Unavailable in v8.";
   if (mode === "plus" && version >= 7 && r === "Godfather")
     return "Mafia. Join the collective night kill choice and appear Town to Detective. From Day 2 discussion, you may fire one sacrifice shot. You die immediately even if Bodyguard blocks the shot. Doctor and Judge cannot stop it. Victory is checked after the target outcome and your death both resolve.";
   if (mode === "plus" && version >= 6 && r === "Detective")
@@ -216,6 +219,9 @@ const extra: Partial<Record<Role, { timing: string; facts: string[] }>> = {
   },
 };
 const briefs: Partial<Record<Role, string>> = {
+  Lawyer: "Prepare one defense. Save one person from the next vote-out.",
+  Interrogator: "Two people. One comparison. No team labels.",
+  Informant: "Count the danger still at the table, once per game.",
   Mafia: "Keep your cover. Help your team choose one night kill.",
   Heir: "Carry on a fallen teammate’s work. Detective will always suspect you.",
   Godfather:
@@ -423,7 +429,7 @@ export function RoleReference({
           ),
         }
       : scaledDetail;
-const previousDetail =
+  const previousDetail =
     mode === "plus" && version >= 7 && role === "Godfather" && renamedDetail
       ? {
           ...renamedDetail,
@@ -436,70 +442,143 @@ const previousDetail =
           ],
         }
       : renamedDetail;
-  const v8Details: Partial<
-  Record<Role, { timing: string; facts: string[] }>
-> = {
-  Godfather: {
-    timing: "Every night",
-    facts: [
-      "Join your Mafia teammates in choosing one Town player for the collective night attack.",
-      "You appear Town to Detective.",
-      "All living Mafia members can see each other's night choices and confirmations.",
-      "The highest number of selections determines the target. Ties are resolved randomly.",
-      "Mafia teammates cannot be targeted.",
-      "You receive a unique secret Town identity, but none of its abilities.",
-    ],
-  },
+  const v8Details: Partial<Record<Role, { timing: string; facts: string[] }>> =
+    {
+      Lawyer: {
+        timing: "Night · once per game",
+        facts: [
+          "Choose one other living player at night, or save your ability by choosing no action.",
+          "Protect only that person from the following day's final voting elimination, including a runoff. Everyone still votes normally; nobody else is eliminated instead.",
+          "Protection expires before the next night. You cannot protect yourself or block night attacks.",
+          "The use is spent when the night resolves, even if you or your client die that night, Judge cancels the vote, or your client receives no votes.",
+          "Spy can see your visit. Eligible as a Mafia cover identity; a cover grants no power.",
+        ],
+      },
+      Interrogator: {
+        timing: "Night · once per game",
+        facts: [
+          "Choose two different living players other than yourself, or save your ability with no action.",
+          "Compare their Detective-visible teams: Godfather reads Town; Heir reads Mafia, even after inheritance.",
+          "Your private result says only Same team or Different teams. No team names or roles are revealed.",
+          "The use is spent on a complete pair at night resolution. Receive the result only if you survive, even if a target dies.",
+          "Spy watching you learns both people you visited.",
+          "Eligible as a Mafia cover identity; a cover grants no power.",
+        ],
+      },
+      Mafia: {
+        timing: "Every night · collective kill choice",
+        facts: [
+          ...scaledExtra.Mafia!.facts,
+          "Your unique private Town cover identity grants no abilities and never overlaps an actual Town role.",
+        ],
+      },
+      Detective: {
+        timing: "Every night · one investigation",
+        facts: [
+          "Choose one living player; self-investigation and repeats are allowed.",
+          "Godfather appears Town; Mafia and Heir appear Mafia. Heir keeps this appearance after inheritance.",
+          "Receive the private result if you survive, even if the target dies.",
+        ],
+      },
+      Spy: {
+        timing: "Every night · one watch",
+        facts: [
+          "Watch one living player, including yourself. Learn their submitted visits if you survive, even if they die.",
+          "Interrogator visits both selected players; your report names both.",
+          "Each Mafia visits their own submitted target, even when another target wins the collective choice.",
+          "Lawyer visits their chosen client. Informant, Judge, Journalist and passive roles visit nobody. A saved one-use ability makes no visit.",
+        ],
+      },
+      Mayor: {
+        timing: "Initial vote & runoff",
+        facts: [
+          "Your vote counts twice in both voting rounds.",
+          "You must still confirm normally. Your extra weight and role remain private.",
+          "No night action.",
+        ],
+      },
+      Heir: {
+        ...heirExtra.Heir!,
+        facts: heirExtra.Heir!.facts.map((fact) =>
+          fact.replace(
+            "You can be killed normally; you have no Hitman bullet or immunity.",
+            "Interrogator also sees you as Mafia. You can be killed normally.",
+          ),
+        ),
+      },
+      Informant: {
+        timing: "Night · once per game",
+        facts: [
+          "Activate at night, or save your one use.",
+          "If you survive, privately learn how many actual Mafia are still alive after that night's attack, including Godfather.",
+          "Heir does not count as Mafia. Cover identities never change the count.",
+          "No target or visit. Activation spends the use even if you die that night.",
+          "Eligible as a Mafia cover identity; a cover grants no power.",
+        ],
+      },
+      Godfather: {
+        timing: "Every night",
+        facts: [
+          "Join your Mafia teammates in choosing one Town player for the collective night attack.",
+          "You appear Town to Detective.",
+          "All living Mafia members can see each other's night choices and confirmations.",
+          "The highest number of selections determines the target. Ties are resolved randomly.",
+          "Mafia teammates cannot be targeted.",
+          "You receive a unique secret Town identity, but none of its abilities.",
+          "There is no daytime shooting in v8.",
+        ],
+      },
 
-  Bodyguard: {
-    timing: "Passive · every night",
-    facts: [
-      "You have one personal protective vest for the entire game.",
-      "Your vest automatically blocks one Mafia night attack against you.",
-      "Your vest remains available until consumed, regardless of the night number.",
-      "If Doctor successfully protects you, your vest is not consumed.",
-      "Once consumed, your vest cannot be restored.",
-      "You cannot protect other players.",
-      "No target selection or confirmation is required.",
-    ],
-  },
+      Bodyguard: {
+        timing: "Passive · every night",
+        facts: [
+          "You have one personal protective vest for the entire game.",
+          "Your vest automatically blocks one Mafia night attack against you.",
+          "Your vest remains available until consumed, regardless of the night number.",
+          "If Doctor successfully protects you, your vest is not consumed.",
+          "Once consumed, your vest cannot be restored.",
+          "You cannot protect other players.",
+          "No target selection or confirmation is required.",
+        ],
+      },
 
-  Doctor: {
-    timing: "Every night",
-    facts: [
-      "Protect one living player, including yourself, from the Mafia night attack.",
-      "You cannot protect the same player on consecutive nights.",
-      "Doctor protection resolves before Bodyguard's personal vest.",
-      "If your protection saves Bodyguard, their vest remains available.",
-      "You cannot restore a consumed vest.",
-    ],
-  },
+      Doctor: {
+        timing: "Every night",
+        facts: [
+          "Protect one living player, including yourself, from the Mafia night attack.",
+          "You cannot protect the same player on consecutive nights.",
+          "Doctor protection resolves before Bodyguard's personal vest.",
+          "If your protection saves Bodyguard, their vest remains available.",
+          "You cannot restore a consumed vest.",
+        ],
+      },
 
-  Judge: {
-    timing: "Night · once per game",
-    facts: [
-      "Choose whether to cancel the following day's final voting elimination.",
-      "All living players still participate in voting.",
-      "Voting results are displayed normally.",
-      "Your ability is consumed even if nobody would have been eliminated.",
-    ],
-  },
+      Judge: {
+        timing: "Night · once per game",
+        facts: [
+          "Choose whether to cancel the following day's final voting elimination.",
+          "All living players still participate in voting.",
+          "Voting results are displayed normally.",
+          "Your ability is consumed even if nobody would have been eliminated.",
+          "Your submitted activation still applies if you die that night.",
+        ],
+      },
 
-  Analyst: {
-    timing: "Day discussion · once per game",
-    facts: [
-      "Inspect a player previously eliminated by daytime voting.",
-      "Learn their actual Mafia or Town alignment, not their exact role.",
-      "Heir returns Town even after inheriting an ability.",
-      "Night deaths and canceled voting eliminations are ineligible.",
-    ],
-  },
-};
+      Analyst: {
+        timing: "Day discussion · once per game",
+        facts: [
+          "Inspect a player previously eliminated by daytime voting.",
+          "Learn their actual Mafia or Town alignment, not their exact role.",
+          "Heir returns Town even after inheriting an ability.",
+          "Night deaths and canceled voting eliminations are ineligible.",
+        ],
+      },
+    };
 
-const detail =
-  mode === "plus" && version >= 8
-    ? v8Details[role] ?? previousDetail
-    : previousDetail;
+  const detail =
+    mode === "plus" && version >= 8
+      ? (v8Details[role] ?? previousDetail)
+      : previousDetail;
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
       {detail ? (
@@ -508,11 +587,9 @@ const detail =
             ? "Lead from the shadows. Choose the night target together."
             : version >= 3 && role === "Killer"
               ? "Carry out the chosen attack. Keep Godfather’s identity secret."
-: mode === "plus" &&
-    version >= 8 &&
-    role === "Bodyguard"
-  ? "One personal vest. One automatic night attack protection."
-  : briefs[role]}
+              : mode === "plus" && version >= 8 && role === "Bodyguard"
+                ? "One personal vest. One automatic night attack protection."
+                : briefs[role]}
         </p>
       ) : (
         <section className="role-rule-block">
@@ -637,32 +714,33 @@ export function RuleSections({
   const supportingMafia = mode === "plus" && version === 2;
   const sections = [
     ...(mode === "plus" && version >= 8
-  ? [
-      {
-        title: "Hidden roles & secret identities",
-        sub: "Your actual role and your cover identity",
-        icon: Shield,
-        points: [
-          "Detective and Doctor are always assigned to actual Town players.",
-          "Other actual Town roles are selected randomly when the game starts.",
-          "Unique Town roles cannot be assigned to multiple actual players.",
-          "Ordinary Town may be assigned to multiple actual Town players.",
-          "Every Mafia member, including Godfather, receives a different secret Town identity.",
-          "Secret identities never overlap with actual Town roles.",
-          "Secret identities grant no abilities and do not change actual team alignment.",
-          "A fake Bodyguard does not receive a protective vest.",
-          "Secret identities remain private and persist through refresh and rejoining.",
-          "The public role pool does not reveal the exact assigned Town lineup.",
-        ],
-      },
-    ]
-  : []),
+      ? [
+          {
+            title: "Hidden roles & secret identities",
+            sub: "Your actual role and your cover identity",
+            icon: Shield,
+            points: [
+              "Detective and Doctor are always assigned to actual Town players.",
+              "Other actual Town roles are selected randomly when the game starts.",
+              "Unique Town roles cannot be assigned to multiple actual players.",
+              "Ordinary Town may be assigned to multiple actual Town players.",
+              "Every Mafia member, including Godfather, receives a different secret Town identity.",
+              "Secret identities never overlap with actual Town roles.",
+              "Secret identities grant no abilities and do not change actual team alignment.",
+              "A fake Bodyguard does not receive a protective vest.",
+              "Lawyer, Interrogator and Informant can be actual Town roles or powerless Mafia covers.",
+              "Secret identities remain private and persist through refresh and rejoining.",
+              "The public role pool does not reveal the exact assigned Town lineup.",
+            ],
+          },
+        ]
+      : []),
     {
       title: "The rhythm of the game",
       sub: "Reveal → night → morning → discussion → vote",
       icon: Moon,
       points: [
-        "The owner starts a full, valid 8–16-player room. Roles are assigned once. Reveal lasts until everyone is ready or 20 seconds have passed.",
+        "The room host starts a full, valid 8–16-player room. Roles are assigned once. Reveal lasts until everyone is ready or 20 seconds have passed.",
         ...(mode === "plus" && version >= 3
           ? [
               version >= 5
@@ -682,6 +760,11 @@ export function RuleSections({
         "Select/confirm your action, or explicitly confirm no action. All required confirmations start a five-second final countdown, bounded by the original deadline.",
         "Editing a confirmed choice cancels the countdown and requires confirmation again. At the deadline, the last valid submitted choice executes even if unconfirmed.",
         "An absent selection does nothing. No invented targets. Refreshing/rejoining never restarts a timer.",
+        ...(mode === "plus" && version >= 8
+          ? [
+              "Lawyer, Interrogator and Informant are one-use Town powers, activated at night or saved with no action. Complete valid choices spend the use when the night resolves, even if their user dies. Interrogator and Informant receive results only if they survive.",
+            ]
+          : []),
       ],
     },
     {
@@ -689,14 +772,14 @@ export function RuleSections({
       sub: "Take your time, or agree together",
       icon: Sun,
       points: [
-        "The owner configures minimum/maximum discussion lengths. Early voting is unavailable before the minimum.",
+        "The room host configures minimum/maximum discussion lengths. Early voting is unavailable before the minimum.",
         "Afterwards, all living players must agree to advance early; agreement may be withdrawn while discussion is open. The maximum ends discussion automatically.",
         ...(supportingMafia
           ? [
               "Silence lasts for the entire applicable discussion but never removes voting rights. An unlocked secret Godfather bullet can be fired during a subsequent morning/discussion.",
             ]
           : []),
-...(mode === "plus" && version >= 4 && version < 8
+        ...(mode === "plus" && version >= 4 && version < 8
           ? [
               "Godfather's one-use daytime bullet is available from Day 2 during discussion only, regardless of teammate deaths. It is unavailable in morning, night and voting. The normal vest/protection rules still apply.",
             ]
@@ -710,10 +793,11 @@ export function RuleSections({
       points: [
         "Vote for another eligible living player. No self-vote, abstention, skipped vote, or random replacement. Edit until all living players confirm.",
         "The voting target timer never closes an incomplete vote. A runoff restricts candidates to the tied highest; every living player votes again. Completed rounds show each voter and target.",
-        "After the timer, the owner may request emergency resolution for unconfirmed voters missing over 60 seconds. Every other living voter must be connected within 30 seconds and approve. A returning missing player cancels the request. Unavailable votes are logged, never fabricated.",
+        "After the timer, the room host may request emergency resolution for unconfirmed voters missing over 60 seconds. Every other living voter must be connected within 30 seconds and approve. A returning missing player cancels the request. Unavailable votes are logged, never fabricated.",
         mode === "plus"
           ? `Plus results hide weights and counts. Mayor has double weight in both rounds; Judge can cancel the final elimination.${supportingMafia ? " Fixer can secretly cancel a voter's full weight in the current round, without removing their confirmation duty." : ""}`
           : "Classic votes each count once and result screens include counts. No Mayor, Judge or Fixer powers.",
+        ...(mode === "plus" && version >= 8 ? ["Lawyer can protect one other player from the following day's final vote-out, including a runoff, by choosing them the previous night. Everyone still votes. If the protected client wins the final tally, nobody is eliminated instead. The one use stays spent even if no save is needed."] : []),
       ],
     },
     {
@@ -722,12 +806,12 @@ export function RuleSections({
       icon: Trophy,
       points: [
         `Town wins when all Mafia-aligned players are dead. Mafia wins when living Mafia equals or exceeds living Town.${mode === "plus" ? (version >= 4 ? " Heir is Town even when Detective sees Mafia." : " Hitman's true team is Town.") : ""}`,
-modern
-  ? version >= 8
-    ? "Victory is checked after night resolution and final voting. There are no forced extra rounds."
-    : version >= 7
-            ? "Victory is checked after night resolution, final voting, and after the entire Godfather sacrifice shot resolves. Never check between the target outcome and Godfather's death."
-            : "Normal victory checks run after night and final-vote resolution. The secret daytime bullet has no special immediate check. There are no forced extra rounds."
+        modern
+          ? version >= 8
+            ? "Victory is checked after night resolution and final voting. There are no forced extra rounds."
+            : version >= 7
+              ? "Victory is checked after night resolution, final voting, and after the entire Godfather sacrifice shot resolves. Never check between the target outcome and Godfather's death."
+              : "Normal victory checks run after night and final-vote resolution. The secret daytime bullet has no special immediate check. There are no forced extra rounds."
           : "Victory follows existing attack/elimination resolution points. Classic has no daytime gun.",
         "Eliminated players can use Reveal all roles to see every assignment privately. Keep it from living players and stay muted. Every role is revealed to everyone at game over.",
       ],

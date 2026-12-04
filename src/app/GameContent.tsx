@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Radio,
@@ -27,6 +26,7 @@ const label = (r: Role, mode: string) =>
       : r;
 
 interface Props {
+  busy: boolean;
   setError: (v: string) => void;
   setScreen: (v: "home") => void;
   room: Room | null;
@@ -56,6 +56,7 @@ interface Props {
 }
 
 export function GameContent({
+  busy,
   setError,
   setScreen,
   room,
@@ -80,10 +81,34 @@ export function GameContent({
 }: Props) {
   const [abilityTarget, setAbilityTarget] = useState("");
   const [exitOpen, setExitOpen] = useState(false);
+  const [pairFirst, setPairFirst] = useState("");
+  const [pairSecond, setPairSecond] = useState("");
+
+  useEffect(() => {
+    setPairFirst(priv?.action?.target ?? "");
+    setPairSecond(priv?.action?.secondTarget ?? "");
+  }, [
+    room?.version,
+    priv?.id,
+    priv?.action?.target,
+    priv?.action?.secondTarget,
+  ]);
+
+  function choosePair(first: string, second: string) {
+    setPairFirst(first);
+    setPairSecond(second);
+    void run("night", {
+      action: {
+        target: first || null,
+        secondTarget: second || null,
+        active: false,
+        confirmed: false,
+      },
+    });
+  }
 
   const plusV8 =
-    room?.settings.mode === "plus" &&
-    (room.rulesVersion ?? 1) >= 8;
+    room?.settings.mode === "plus" && (room.rulesVersion ?? 1) >= 8;
 
   useEffect(() => setAbilityTarget(""), [room?.version]);
 
@@ -92,9 +117,7 @@ export function GameContent({
 
     const eligible =
       priv.shotTargets ??
-      room.players
-        .filter((p) => p.alive && p.id !== me?.id)
-        .map((p) => p.id);
+      room.players.filter((p) => p.alive && p.id !== me?.id).map((p) => p.id);
 
     return (
       <div className="danger-box">
@@ -391,18 +414,77 @@ export function GameContent({
                   ? plusV8
                     ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting."
                     : "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
-                  : "Activate your ability for the following day, or save it."
-                : (room.settings.mode === "classic" ||
-                      (room.rulesVersion ?? 1) >= 5) &&
-                    priv.collective.length
-                  ? (room.rulesVersion ?? 1) >= 5 &&
-                    room.settings.mode === "plus"
-                    ? "Choose one Town target together. Your Mafia teammates see each draft choice and confirmation in real time. Most selections win; ties are random. Only one night kill is attempted."
-                    : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
-                  : "Select your target. Your choice is private."}
+                  : priv.role === "Informant"
+                    ? "Use your one report tonight to learn the true number of Mafia alive after the night attack, including Godfather. You must survive to receive it. Or save your ability."
+                    : "Activate your ability for the following day, or save it."
+                : priv.kind === "pair"
+                  ? "Compare two different living players once per game. The result uses Detective appearances: Godfather reads Town and Heir reads Mafia. You learn only same team or different teams. Spy can see both visits."
+                  : priv.role === "Lawyer"
+                    ? "Choose one other living client tonight to save from tomorrow’s final voting elimination, including a runoff. Or select no action to save your one use. Everyone still votes normally."
+                    : (room.settings.mode === "classic" ||
+                          (room.rulesVersion ?? 1) >= 5) &&
+                        priv.collective.length
+                      ? (room.rulesVersion ?? 1) >= 5 &&
+                        room.settings.mode === "plus"
+                        ? "Choose one Town target together. Your Mafia teammates see each draft choice and confirmation in real time. Most selections win; ties are random. Only one night kill is attempted."
+                        : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
+                      : "Select your target. Your choice is private."}
         </p>
 
         {priv.kind === "target" && playerList(true, priv.targets)}
+
+        {priv.kind === "pair" && (
+          <div className="role-rule-block">
+            <span className="eyebrow">ONE PRIVATE COMPARISON</span>
+            <label>
+              First player
+              <select
+                value={pairFirst}
+                disabled={busy}
+                onChange={(e) =>
+                  choosePair(
+                    e.target.value,
+                    e.target.value === pairSecond || !e.target.value
+                      ? ""
+                      : pairSecond,
+                  )
+                }
+              >
+                <option value="">Choose a player</option>
+                {room.players
+                  .filter((p) => priv.targets.includes(p.id))
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Second player
+              <select
+                value={pairSecond}
+                disabled={busy || !pairFirst}
+                onChange={(e) => choosePair(pairFirst, e.target.value)}
+              >
+                <option value="">Choose a different player</option>
+                {room.players
+                  .filter(
+                    (p) => priv.targets.includes(p.id) && p.id !== pairFirst,
+                  )
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <p className="muted">
+              No team names or roles are revealed. Select both players before
+              confirming.
+            </p>
+          </div>
+        )}
 
         {priv.kind === "select" &&
           (priv.attackerChoices?.length ? (
@@ -466,17 +548,24 @@ export function GameContent({
                     ? toggle
                       ? "Confirm cancellation"
                       : "Save my ability"
-                    : !target && priv.kind !== "toggle"
+                    : !(priv.kind === "pair" ? pairFirst : target) &&
+                        priv.kind !== "toggle"
                       ? "Confirm no action"
                       : "Confirm action",
                 () =>
                   void run("night", {
                     action: {
-                      target: target || null,
+                      target:
+                        (priv.kind === "pair" ? pairFirst : target) || null,
+                      ...(priv.kind === "pair"
+                        ? { secondTarget: pairSecond || null }
+                        : {}),
                       active: toggle,
                       confirmed: true,
                     },
                   }),
+                false,
+                priv.kind === "pair" && !!pairFirst && !pairSecond,
               )}
 
               {btn(
@@ -484,6 +573,8 @@ export function GameContent({
                 () => {
                   setTarget("");
                   setToggle(false);
+                  setPairFirst("");
+                  setPairSecond("");
                   void run("night", {
                     action: {
                       target: null,
@@ -506,8 +597,7 @@ export function GameContent({
         {priv.collective.length > 0 && (
           <div className="notice">
             <h3>
-              {room.settings.mode === "classic" ||
-              (room.rulesVersion ?? 1) >= 5
+              {room.settings.mode === "classic" || (room.rulesVersion ?? 1) >= 5
                 ? "Live Mafia choices"
                 : "Mafia kill votes"}
             </h3>
@@ -564,9 +654,7 @@ export function GameContent({
         </div>
 
         {btn(
-          room.skip.includes(me.id)
-            ? "Withdraw my agreement"
-            : "Ready to vote",
+          room.skip.includes(me.id) ? "Withdraw my agreement" : "Ready to vote",
           () => void run("skip", { yes: !room.skip.includes(me.id) }),
           false,
           now < room.started + room.settings.minDiscussion * 1000,

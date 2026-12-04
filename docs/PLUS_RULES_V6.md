@@ -1,3 +1,5 @@
+> Historical rules for saved matches only. New games use [v8](PLUS_RULES_V8.md).
+
 # Mafia Plus v6 — Godfather and Mafia only
 
 Saved v6 rooms retain these rules. New rooms use [v7](PLUS_RULES_V7.md), adding

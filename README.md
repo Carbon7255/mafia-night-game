@@ -2,29 +2,19 @@
 
 A fresh Mafia Plus and Classic Mafia game for 8–16 friends. The web app and trusted game API run on **Vercel Hobby**. Player identities and persistent game state use **Firebase Spark**. No Blaze upgrade, Firebase Cloud Functions, Cloud Tasks, paid scheduler, or billing account is required by this code.
 
-New Mafia Plus matches use [v7 sacrifice shot rules](docs/PLUS_RULES_V7.md):
-2 Mafia at 8–9 players, 3 at 10–11, 4 at 12–13, 5 at 14–15, and 6 at 16.
-Each team has one Godfather and the remaining Mafia seats are named Mafia;
-there is no separate Killer role. All living
-Mafia collectively choose one night kill from Night 1, with real-time teammate
-choices; Godfather does not select an attacker or break ties.
-Accountant, Silencer and Fixer are removed
-from new lineups and their seats become Town. Heir replaces Hitman: Town, always
-Mafia to Detective, inheriting the first killed Town teammate's remaining powers
-on any day/night, without their reports. Godfather's bullet unlocks from Day 2
-discussion regardless of teammate deaths. The vest is unchanged.
-Godfather dies immediately when firing, even if the target's vest blocks the
-shot. Victory is checked after both outcomes resolve. Saved rooms retain their
-old pinned rules.
+New Mafia Plus matches use [v8 rules](docs/PLUS_RULES_V8.md): randomized Town roles,
+unique private Mafia cover identities, no daytime shooting, and one automatic
+personal Bodyguard vest. Lawyer, Interrogator and Informant are one-use Town
+roles and may instead be assigned as powerless Mafia disguises. Detective and
+Doctor are guaranteed actual Town roles; other assigned roles remain hidden.
+Mafia totals: 8–9 players → 2; 10–11 → 3; 12–13 → 4; 14–15 → 5; 16 → 6.
+One Godfather, all other Mafia seats named Mafia. All living Mafia collectively
+choose one night kill; highest total wins and ties are random.
 
-Saved Mafia Plus v2 matches retain the approved [v2 rule changes](docs/PLUS_RULES_V2.md):
-one Killer, named but unlabeled attacker choices after the direct Godfather first
-night, automatic Journalist report, and Silencer/Fixer/Analyst. Existing assigned
-matches keep their pinned rules; Classic retains its independent Regular Mafia
-rules. Resolved ballots now show who voted for whom: Plus hides totals/weights,
-Classic includes counts. Eliminated players have a private Reveal all roles
-toggle. Mafia lists group known teammates; Classic shares draft kill choices
-privately in real time. Owner access, room codes and recovery are preserved.
+See [game rules](docs/GAME_RULES.md) and the [role reference](docs/ROLES.md).
+Classic remains separate. Saved older matches retain their pinned mechanics.
+Resolved ballots show who voted for whom; Plus hides weights/counts and Classic
+includes counts. Eliminated players retain their private role-reveal toggle.
 
 Owner access uses a single password across devices. Regular hosts create and
 manage their own rooms without passwords; the owner dashboard can close or

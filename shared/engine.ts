@@ -110,9 +110,12 @@ function optionPlayers(g: Game) {
 export function nightKind(
   g: Game,
   p: Player,
-): "select" | "target" | "toggle" | "none" {
+): "select" | "target" | "pair" | "toggle" | "none" {
   if (!updatedPlus(g)) return legacy.nightKind(g, p);
   if (!p.alive) return "none";
+  if (newPlus(g) && p.role === "Informant") return !p.used ? "toggle" : "none";
+  if (newPlus(g) && p.role === "Interrogator") return !p.used ? "pair" : "none";
+  if (newPlus(g) && p.role === "Lawyer") return !p.used ? "target" : "none";
   if ((g.rulesVersion ?? 1) >= 5 && team(p.role) === "Mafia") return "target";
   if (p.role === "Godfather")
     return g.day === 1 || !attackers(g).length ? "target" : "select";
@@ -155,6 +158,8 @@ export function targets(g: Game, p: Player): Player[] {
         );
       case "Hitman":
       case "Bodyguard":
+      case "Lawyer":
+      case "Interrogator":
         return t.id !== p.id;
       case "Doctor":
         return t.id !== p.lastProtected;
@@ -176,6 +181,7 @@ function beginNight(g: Game, now: number, rand: Random) {
   g.ties = [];
   g.round = 0;
   g.judge = false;
+  g.lawyerTarget = null;
   g.options = {};
   if (updatedPlus(g)) {
     g.silenced = null;
@@ -221,11 +227,15 @@ export function start(g: Game, actor: string, now: number, rand: Random) {
     const mafia = lineup.filter((r) => team(r) === "Mafia");
     const pool = shuffle(
       modeRoles("plus", g.rulesVersion).filter(
-        (r) => team(r) === "Town" && !["Detective", "Doctor", "Town"].includes(r),
+        (r) =>
+          team(r) === "Town" && !["Detective", "Doctor", "Town"].includes(r),
       ),
       rand,
     );
-    need(pool.length >= mafia.length, "Not enough unique Mafia cover identities.");
+    need(
+      pool.length >= mafia.length,
+      "Not enough unique Mafia cover identities.",
+    );
     covers = pool.slice(0, mafia.length);
     const townSeats = g.settings.size - mafia.length;
     need(townSeats >= 2, "Detective and Doctor require two Town seats.");
@@ -276,14 +286,37 @@ export function submitNight(g: Game, p: Player, a: Action, now: number) {
       "Invalid target.",
     );
   if (kind === "toggle") need(a.target === null, "This ability has no visit.");
+  if (kind === "pair") {
+    const eligible = targets(g, p).map((t) => t.id);
+    need(
+      a.target === null || eligible.includes(a.target),
+      "Choose a living player.",
+    );
+    need(
+      a.secondTarget == null || eligible.includes(a.secondTarget),
+      "Choose a living second player.",
+    );
+    need(
+      !a.secondTarget || (!!a.target && a.target !== a.secondTarget),
+      "Choose two different players.",
+    );
+    need(
+      !a.confirmed || !a.target || !!a.secondTarget,
+      "Choose both players or confirm no action.",
+    );
+  }
   const previous = g.actions[p.id];
   const changed =
     !!previous &&
-    (previous.target !== a.target || previous.active !== a.active);
+    (previous.target !== a.target ||
+      previous.active !== a.active ||
+      (kind === "pair" &&
+        (previous.secondTarget ?? null) !== (a.secondTarget ?? null)));
   g.actions[p.id] = {
     target: a.target,
     active: a.active,
     confirmed: changed ? false : a.confirmed,
+    ...(kind === "pair" ? { secondTarget: a.secondTarget ?? null } : {}),
   };
   if (changed || !g.actions[p.id].confirmed) g.finalDeadline = null;
   const required = living(g).filter((x) => nightKind(g, x) !== "none");
@@ -332,7 +365,8 @@ export function resolveNight(g: Game, now: number, rand: Random) {
   if (!updatedPlus(g)) return legacy.resolveNight(g, now, rand);
   need(g.phase === "night", "Not night.");
   const before = living(g),
-    visits: Record<string, string | null> = {};
+    visits: Record<string, string | null> = {},
+    interrogations: Record<string, [string, string]> = {};
   for (const p of before) {
     const a = g.actions[p.id];
     visits[p.id] = a?.target ?? null;
@@ -344,10 +378,23 @@ export function resolveNight(g: Game, now: number, rand: Random) {
       attackers(g).length > 0
     )
       visits[p.id] = g.options[a?.target ?? ""] ?? null;
-    if (["Journalist", "Judge", "Town", "Mayor"].includes(p.role))
+    if (["Journalist", "Judge", "Town", "Mayor", "Informant"].includes(p.role))
       visits[p.id] = null;
+    if (newPlus(g) && p.role === "Informant" && a?.active && !p.used)
+      p.used = true;
+    if (newPlus(g) && p.role === "Lawyer" && a?.target && !p.used) {
+      p.used = true;
+      g.lawyerTarget = a.target;
+    }
+    if (newPlus(g) && p.role === "Interrogator") {
+      visits[p.id] = null;
+      if (!p.used && a?.target && a.secondTarget) {
+        p.used = true;
+        interrogations[p.id] = [a.target, a.secondTarget];
+      }
+    }
     if (p.role === "Bodyguard") {
-      p.guard = newPlus(g) ? null : a?.target ?? null;
+      p.guard = newPlus(g) ? null : (a?.target ?? null);
       if (newPlus(g)) visits[p.id] = null;
     }
     if (p.role === "Doctor") p.lastProtected = a?.target ?? null;
@@ -405,6 +452,28 @@ export function resolveNight(g: Game, now: number, rand: Random) {
   }
   for (const p of living(g)) {
     const a = g.actions[p.id];
+    if (newPlus(g) && p.role === "Lawyer" && a?.target) {
+      report(
+        p,
+        `Your defense: ${byId(g, a.target)!.name}. Protected from today's final voting elimination, including a runoff; not from night attacks.`,
+      );
+    }
+    if (newPlus(g) && p.role === "Informant" && a?.active) {
+      report(
+        p,
+        `Living Mafia: ${living(g).filter((t) => team(t.role) === "Mafia").length} (including Godfather if alive).`,
+      );
+    }
+    if (interrogations[p.id]) {
+      const [first, second] = interrogations[p.id].map((id) => byId(g, id)!);
+      const same =
+        investigation(first.originalRole ?? first.role) ===
+        investigation(second.originalRole ?? second.role);
+      report(
+        p,
+        `${first.name} and ${second.name}: ${same ? "Same team" : "Different teams"}.`,
+      );
+    }
     if (p.role === "Detective" && a?.target) {
       const t = byId(g, a.target)!;
       report(p, `${t.name}: ${investigation(t.originalRole ?? t.role)}.`);
@@ -412,7 +481,11 @@ export function resolveNight(g: Game, now: number, rand: Random) {
     if (p.role === "Spy" && a?.target) {
       const t = byId(g, a.target)!;
       const v = byId(g, visits[t.id] ?? "");
-      report(p, `${t.name}: ${v ? `visited ${v.name}` : "Visited nobody"}.`);
+      const pair = interrogations[t.id];
+      report(
+        p,
+        `${t.name}: ${pair ? `visited ${pair.map((id) => byId(g, id)!.name).join(" and ")}` : v ? `visited ${v.name}` : "Visited nobody"}.`,
+      );
     }
     if (p.role === "Journalist" && g.day === 1) {
       const others = living(g).filter((t) => t.id !== p.id),
@@ -618,10 +691,13 @@ export function resolveVotes(
   }
   if (tied.length === 1) {
     const t = byId(g, tied[0])!;
+    const defended = newPlus(g) && g.lawyerTarget === t.id;
     g.result = g.judge
       ? `${t.name} would have been eliminated. Judge canceled the vote. No one is eliminated by voting.`
-      : `${t.name} was eliminated by the town.`;
-    if (!g.judge) {
+      : defended
+        ? `${t.name} would have been eliminated. Lawyer's protection saved them. No one is eliminated by voting.`
+        : `${t.name} was eliminated by the town.`;
+    if (!g.judge && !defended) {
       t.alive = false;
       if (updatedPlus(g)) {
         (g.deaths ??= []).push({ id: t.id, day: g.day, cause: "vote" });
@@ -862,7 +938,7 @@ export function privateView(g: Game, p: Player) {
     role: g.phase === "lobby" ? null : p.role,
     secretIdentity:
       newPlus(g) && g.phase !== "lobby" && team(p.role) === "Mafia"
-        ? p.secretIdentity ?? null
+        ? (p.secretIdentity ?? null)
         : null,
     heir:
       g.phase !== "lobby" && (p.originalRole === "Heir" || p.role === "Heir"),
@@ -878,7 +954,9 @@ export function privateView(g: Game, p: Player) {
           .map((t) => t.id)
       : [],
     kind: nightKind(g, p),
-    targets: nightKind(g, p) === "target" ? targets(g, p).map((t) => t.id) : [],
+    targets: ["target", "pair"].includes(nightKind(g, p))
+      ? targets(g, p).map((t) => t.id)
+      : [],
     options: p.role === "Godfather" ? Object.keys(g.options) : [],
     teammates: visible.map((x) => x.id),
     teammateRoles: visible.map((x) => ({ id: x.id, role: x.role })),

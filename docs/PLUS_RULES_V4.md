@@ -1,3 +1,5 @@
+> Historical rules for saved matches only. New games use [v8](PLUS_RULES_V8.md).
+
 # Mafia Plus v4 — Heir and Day 2 bullet
 
 Saved v4 rooms retain these rules. New rooms use [v5](PLUS_RULES_V5.md), which

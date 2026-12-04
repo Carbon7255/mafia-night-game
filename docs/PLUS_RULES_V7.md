@@ -1,6 +1,8 @@
+> Historical rules for saved matches only. New games use [v8](PLUS_RULES_V8.md).
+
 # Mafia Plus v7 — Godfather's sacrifice shot
 
-New rooms use v7. Saved v6 and earlier rooms keep their pinned rules. Classic,
+Saved v7 rooms use these rules. Saved v6 and earlier rooms keep their pinned rules. Classic,
 team counts, collective night choice, Heir and the Day 2 discussion unlock stay
 unchanged from [v6](PLUS_RULES_V6.md).
 

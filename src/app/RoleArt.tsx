@@ -15,6 +15,76 @@ export function RoleArt({
     teal = "#4c9690";
   let symbol;
   switch (role) {
+    case "Lawyer":
+      symbol = (
+        <>
+          <path
+            d="M63 51h74v87H63Z"
+            fill="#f3dfb8"
+            stroke={gold}
+            strokeWidth="3"
+          />
+          <path
+            d="M100 42v74m-35-53h70M77 63l-15 30h30Zm46 0-15 30h30Z"
+            fill="none"
+            stroke={ink}
+            strokeWidth="5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M77 132h46m-37-12h28"
+            stroke={ink}
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          <circle cx="100" cy="45" r="7" fill={coral} />
+        </>
+      );
+      break;
+    case "Interrogator":
+      symbol = (
+        <>
+          <path d="M43 43h66v48H77L60 106V91H43Z" fill={ink} />
+          <path
+            d="M91 74h66v48h-17v15l-19-15H91Z"
+            fill={teal}
+            stroke={gold}
+            strokeWidth="2"
+          />
+          <circle cx="68" cy="65" r="5" fill={gold} />
+          <circle cx="86" cy="65" r="5" fill={gold} />
+          <path
+            d="M116 91q13-10 17 1 2 7-9 11m0 9v1"
+            fill="none"
+            stroke="#fff1d4"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        </>
+      );
+      break;
+    case "Informant":
+      symbol = (
+        <>
+          <rect x="61" y="37" width="78" height="105" rx="8" fill={ink} />
+          <path d="M73 51h54v28H73Z" fill={gold} />
+          <path
+            d="M84 89v17m16-17v17m16-17v17m-32 9v13m16-13v13m16-13v13"
+            stroke="#e9dfcd"
+            strokeWidth="6"
+            strokeLinecap="round"
+          />
+          <path
+            d="m83 65 8-7 9 10 15-10"
+            fill="none"
+            stroke={teal}
+            strokeWidth="4"
+          />
+          <circle cx="140" cy="45" r="13" fill={coral} />
+          <path d="M140 38v10m0 4v1" stroke="#fff1d4" strokeWidth="3" />
+        </>
+      );
+      break;
     case "Godfather":
     case "Mafia":
       symbol = (

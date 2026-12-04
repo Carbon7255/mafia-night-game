@@ -1,3 +1,5 @@
+> Historical rules for saved matches only. New games use [v8](PLUS_RULES_V8.md).
+
 # Mafia Plus v5 — scaled teams and collective night choice
 
 Saved v5 rooms retain this schema. New rooms use [v6](PLUS_RULES_V6.md), which

@@ -1,3 +1,5 @@
+> Historical rules for saved matches only. New games use [v8](PLUS_RULES_V8.md).
+
 # Mafia Plus v3 — simplify the Mafia team
 
 Saved v3 rooms retain these rules. New rooms use [v4](PLUS_RULES_V4.md), replacing

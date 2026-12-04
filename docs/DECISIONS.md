@@ -1,3 +1,11 @@
+# December 4 — current v8 update
+
+Current rules are [PLUS_RULES_V8.md](PLUS_RULES_V8.md). Add Town Lawyer,
+Interrogator and Informant to both the real-role and Mafia cover pool. Retain
+randomized Town assignments, unique powerless covers, no daytime shooting,
+automatic personal Bodyguard vest and existing Mafia totals/collective attack.
+Earlier entries below are chronological history, not current v8 instructions.
+
 # Current update — external calls only
 
 ## November 27 — Godfather sacrifice is required
