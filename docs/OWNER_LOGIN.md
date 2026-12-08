@@ -1,5 +1,23 @@
 # Owner login and game management
 
+## UI Studio — a navigable mock game
+
+Sign in as owner, then choose **UI Studio** in the owner dashboard. No game needs
+to be created or started. Select Mafia Plus or Classic, any current role and any
+phase from lobby through game over. Previous/next controls let you work through
+the screens in order. Open Role card, Game info, Rules, Private reports or Voting
+results directly. Use scenarios for spent abilities/vests, inherited powers,
+eliminated players, runoffs and earned/used whispers. Phone, tablet and available
+canvas widths help review the layout; resize the actual browser to check viewport
+media queries precisely.
+
+The studio renders the live game's shared components with fictional in-memory
+fixtures and a frozen clock. Selecting a different phase, role or scenario resets
+the sample. Interaction is local only; no rooms, seats or real game actions are
+created. The preview API verifies the Firebase ID token, current owner session
+and designated owner UID. Anonymous users and regular hosts cannot access it.
+This is a UI review environment, not a multiplayer engine simulation or code editor.
+
 ## Using the site
 
 Open https://mafia-night-game.vercel.app/?owner=1 on your phone or computer.

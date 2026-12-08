@@ -44,17 +44,18 @@ import {
 } from "../../shared/model";
 import type { Room, Private, Panel } from "./types";
 import { GameContent } from "./GameContent";
+import { RoleCard } from "./RoleCard";
+import { GameHeading } from "./GameHeading";
 import { WhisperBoard } from "./NightSignal";
 import { Home } from "./Home";
 import { CreateSetup } from "./CreateSetup";
 import { VoteResults } from "./VoteResults";
 import { MorningBriefing } from "./MorningBriefing";
 import { PlayerList } from "./PlayerList";
-import { Guide, RoleReference } from "./Guide";
+import { Guide } from "./Guide";
 import { GameInfo } from "./GameInfo";
 import { Dialog } from "./Dialog";
 import { OwnerDashboard } from "./OwnerDashboard";
-import { RoleArt } from "./RoleArt";
 type Screen =
   | "home"
   | "create"
@@ -74,26 +75,6 @@ const label = (r: Role, mode: string) =>
         ? "Regular Mafia"
         : "Mafia"
       : r;
-const phaseNames: Record<string, string> = {
-  lobby: "At the table",
-  reveal: "Your secret role",
-  night: "Night actions",
-  morning: "Morning report",
-  discussion: "Day discussion",
-  voting: "Cast your vote",
-  results: "The verdict",
-  over: "Game over",
-};
-const phaseHints: Record<string, string> = {
-  lobby: "Your people. Your private table.",
-  reveal: "Your identity stays between us.",
-  night: "Make your move before the town wakes.",
-  morning: "A new day. A different story.",
-  discussion: "Compare stories. Follow your instincts.",
-  voting: "Every choice matters. Every living player votes.",
-  results: "The town has spoken.",
-  over: "One story ends. Another night awaits.",
-};
 export default function App() {
   const restored = useRef("");
   const latestPhase = useRef("");
@@ -370,175 +351,8 @@ export default function App() {
       .map((id) => room?.players.find((p) => p.id === id)?.name || id)
       .join(", ");
   function roleContent() {
-    const r = priv?.heir ? "Heir" : priv?.role;
-    if (!priv || !r) return <p>Roles will be assigned when the game starts.</p>;
     return (
-      <>
-        <div className="private-heading">
-          <KeyRound size={13} />
-          <span>FOR YOUR EYES ONLY</span>
-        </div>
-        <div className={`role-badge ${team(r) === "Mafia" ? "red" : "blue"}`}>
-          <RoleArt role={r} />
-          <div className="role-identity-copy">
-            <span>{team(r)} team</span>
-            <h2>{label(r, room?.settings.mode || "plus")}</h2>
-            <small>Your identity. Your advantage.</small>
-          </div>
-        </div>
-        {room?.settings.mode === "plus" && (
-          <p className="private">
-            {r === "Heir"
-              ? priv.inheritedRole
-                ? `Inherited power: ${label(priv.inheritedRole, "plus")}. You still appear Mafia to Detective.`
-                : "Waiting for the first Town teammate to die. You appear Mafia to Detective."
-              : r === "Bodyguard"
-                ? (room.rulesVersion ?? 1) >= 8
-                  ? priv.vests > 0
-                    ? "Your personal vest is available. It automatically blocks one Mafia night attack against you."
-                    : "Your personal vest has been permanently consumed."
-                  : `${priv.vests} ${priv.vests === 1 ? "vest" : "vests"} remaining.`
-                : r === "Hitman"
-                  ? priv.bullet
-                    ? `Your bullet is available while Godfather and ${(room?.rulesVersion ?? 1) >= 2 ? "Killer" : "regular Mafia"} are alive.`
-                    : "Your attack ability is no longer available."
-                  : r === "Godfather"
-                    ? (room.rulesVersion ?? 1) >= 8
-                      ? "Join your Mafia teammates in the collective night attack."
-                      : (room.rulesVersion ?? 1) >= 4 &&
-                          !priv.used &&
-                          (room.day < 2 ||
-                            room.phase === "reveal" ||
-                            room.phase === "lobby")
-                        ? "Your daytime bullet unlocks during discussion on Day 2."
-                        : priv.bullet
-                          ? (room.rulesVersion ?? 1) >= 7
-                            ? "Bullet unspent. Firing costs your life."
-                            : "Daytime bullet unspent."
-                          : priv.used
-                            ? "Daytime bullet spent."
-                            : "Daytime bullet locked until Killer dies."
-                    : [
-                          "Judge",
-                          "Silencer",
-                          "Fixer",
-                          "Analyst",
-                          "Lawyer",
-                          "Interrogator",
-                          "Informant",
-                        ].includes(r) ||
-                        (r === "Journalist" && (room?.rulesVersion ?? 1) < 2)
-                      ? priv.used
-                        ? "One-use ability spent."
-                        : "One-use ability available."
-                      : "Your ability state is saved with your seat."}
-          </p>
-        )}
-        {room?.settings.mode === "plus" &&
-          (room.rulesVersion ?? 1) >= 8 &&
-          team(r) === "Mafia" &&
-          priv.secretIdentity && (
-            <section className="role-rule-block">
-              <span className="eyebrow">YOUR SECRET IDENTITY</span>
-
-              <div className="role-badge blue">
-                <RoleArt role={priv.secretIdentity} />
-                <div className="role-identity-copy">
-                  <span>Town cover identity</span>
-                  <h2>{label(priv.secretIdentity, "plus")}</h2>
-                </div>
-              </div>
-
-              <p>Use this identity to disguise yourself during discussions.</p>
-
-              <RoleReference
-                compact
-                role={priv.secretIdentity}
-                analystAtNight={room?.analystAtNight ?? false}
-                mode="plus"
-                version={8}
-              />
-
-              <p className="private">
-                This is your cover identity only. You do not receive its
-                abilities. Your actual team remains Mafia.
-              </p>
-            </section>
-          )}
-        {priv?.teammateRoles?.length > 0 ? (
-          <section className="known-team">
-            <span className="eyebrow">YOUR KNOWN TEAMMATES</span>
-            <ul>
-              {priv.teammateRoles.map((t) => (
-                <li key={t.id}>
-                  <strong>{names([t.id])}</strong>
-                  <span>{label(t.role, "plus")}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          priv?.teammates.length > 0 && (
-            <p className="private">Known Mafia: {names(priv.teammates)}</p>
-          )
-        )}
-        {priv?.hitmanKnown && (
-          <p className="private">
-            Identified Hitman: {names([priv.hitmanKnown])}
-          </p>
-        )}
-        <RoleReference
-          compact
-          role={r}
-          analystAtNight={room?.analystAtNight ?? false}
-          mode={room?.settings.mode ?? "plus"}
-          version={room?.rulesVersion ?? 1}
-        />
-        {priv.heir && priv.inheritedRole && (
-          <section className="role-rule-block">
-            <span className="eyebrow">YOUR INHERITED POWER</span>
-            <h3>{label(priv.inheritedRole, "plus")}</h3>
-            <p className="muted">
-              From {names([priv.inheritedFrom!])}. Remaining uses carry over;
-              private reports do not.
-            </p>
-            {[
-              "Judge",
-              "Analyst",
-              "Journalist",
-              "Lawyer",
-              "Interrogator",
-              "Informant",
-            ].includes(priv.inheritedRole) && (
-              <p>
-                {priv.used
-                  ? "One-use power already spent."
-                  : "One-use power not yet spent; its original timing still applies."}
-              </p>
-            )}
-            {priv.inheritedRole === "Bodyguard" && (
-              <p>{priv.vests} vest remaining.</p>
-            )}
-            <RoleReference
-              compact
-              role={priv.inheritedRole}
-              analystAtNight={room?.analystAtNight ?? false}
-              mode="plus"
-              version={room?.rulesVersion ?? 4}
-            />
-          </section>
-        )}
-        <p className="muted">
-          Keep your identity to yourself. Close this card before showing your
-          screen.
-        </p>
-        <button
-          className="secondary full-width"
-          onClick={() => setPanel("rules")}
-        >
-          Open the complete game guide
-        </button>
-      </>
+      <RoleCard room={room} priv={priv} onOpenGuide={() => setPanel("rules")} />
     );
   }
   function rulesContent() {
@@ -642,39 +456,7 @@ export default function App() {
           />
         ) : screen === "game" ? (
           <>
-            <div className="game-heading">
-              <div>
-                <div className="eyebrow">
-                  <span className="mode-pill">
-                    {room?.settings.mode === "classic"
-                      ? "Classic Mafia"
-                      : "Mafia Plus"}
-                  </span>
-                  <span className="room-tag">ROOM {active}</span>
-                </div>
-                <h1>{phaseNames[room?.phase || "lobby"]}</h1>
-                <p className="phase-caption">
-                  {phaseHints[room?.phase || "lobby"]}
-                </p>
-              </div>
-              {room?.deadline && room.phase !== "over" && (
-                <div className={`timer ${seconds <= 5 ? "urgent" : ""}`}>
-                  <span>
-                    {room.finalDeadline
-                      ? "FINAL COUNTDOWN"
-                      : room.phase === "voting" && seconds === 0
-                        ? "WAITING FOR VOTES"
-                        : "PHASE REMAINING"}
-                  </span>
-                  <strong>
-                    {Math.floor(seconds / 60)
-                      .toString()
-                      .padStart(2, "0")}
-                    :{(seconds % 60).toString().padStart(2, "0")}
-                  </strong>
-                </div>
-              )}
-            </div>
+            <GameHeading room={room} code={active} seconds={seconds} />
             {room &&
               me &&
               !me.alive &&

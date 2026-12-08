@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { command } from "./firebase";
 import { Dialog } from "./Dialog";
+import { UIStudio } from "./UIStudio";
 type Entry = {
   code: string;
   host: string;
@@ -79,7 +80,7 @@ export function OwnerDashboard({
   return (
     <div className="owner-dashboard">
       <div className="owner-tabs" role="group" aria-label="Dashboard sections">
-        {["Active Games", "Closed Games", "Settings"].map((t) => (
+        {["Active Games", "Closed Games", "UI Studio", "Settings"].map((t) => (
           <button
             key={t}
             aria-pressed={tab === t}
@@ -95,7 +96,9 @@ export function OwnerDashboard({
           {message}
         </p>
       )}
-      {tab === "Settings" ? (
+      {tab === "UI Studio" ? (
+        <UIStudio />
+      ) : tab === "Settings" ? (
         <>
           <h3>Change Password</h3>
           <p>

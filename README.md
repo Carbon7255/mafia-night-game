@@ -21,6 +21,10 @@ Classic remains separate. Saved older matches retain their pinned mechanics.
 Resolved ballots show who voted for whom; Plus hides weights/counts and Classic
 includes counts. Eliminated players retain their private role-reveal toggle.
 
+The owner dashboard includes **UI Studio**, a navigable mock game for reviewing
+every phase and current role without creating a room. It uses the actual game UI
+with fictional players; controls cannot affect live games.
+
 Owner access uses a single password across devices. Regular hosts create and
 manage their own rooms without passwords; the owner dashboard can close or
 permanently delete any room. See [owner login and management](docs/OWNER_LOGIN.md).

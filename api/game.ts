@@ -8,6 +8,8 @@ import {
 } from "../server/owner-auth.js";
 import { manageGames } from "../server/management.js";
 import { GameError } from "../server/errors.js";
+import { ownerUid, requireOwner } from "../server/owner.js";
+import { uiPreview } from "../server/ui-preview.js";
 type ApiRequest = IncomingMessage & { body?: unknown };
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   res.setHeader("Cache-Control", "no-store");
@@ -63,7 +65,15 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         );
       }
       await checkOwnerSession(db, identity);
-      if (op === "changeOwnerPassword")
+      if (op === "uiPreview") {
+        requireOwner(identity.uid, await ownerUid(db));
+        if (identity.firebase?.sign_in_provider === "anonymous")
+          throw new GameError(
+            "permission-denied",
+            "Sign in as the owner to open UI Studio.",
+          );
+        result = uiPreview(body);
+      } else if (op === "changeOwnerPassword")
         result = await changeOwnerPassword(db, identity, body, address);
       else if (
         ["listGames", "closeGame", "deleteGame", "endGame"].includes(op || "")
