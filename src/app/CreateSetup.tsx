@@ -1,5 +1,12 @@
-
 import type { ReactNode } from "react";
+import {
+  DoorOpen,
+  VenetianMask,
+  Timer,
+  ChevronDown,
+  ShieldCheck,
+} from "lucide-react";
+import "./create.css";
 import {
   recommended,
   team,
@@ -47,9 +54,7 @@ export function CreateSetup({
   run,
   btn,
 }: Props) {
-  const plusV8 =
-    settings.mode === "plus" &&
-    CURRENT_RULES_VERSION >= 8;
+  const plusV8 = settings.mode === "plus" && CURRENT_RULES_VERSION >= 8;
 
   const availableRoles = modeRoles(settings.mode);
 
@@ -57,68 +62,55 @@ export function CreateSetup({
     ? settings.lineup
     : recommended(settings.size, settings.mode);
 
-  const mafiaCount = lineup.filter(
-    (r) => team(r) === "Mafia",
-  ).length;
+  const mafiaCount = lineup.filter((r) => team(r) === "Mafia").length;
 
-  const townCount = lineup.filter(
-    (r) => team(r) === "Town",
-  ).length;
+  const townCount = lineup.filter((r) => team(r) === "Town").length;
 
-  const possibleTownRoles = availableRoles.filter(
-    (r) => team(r) === "Town",
-  );
+  const possibleTownRoles = availableRoles.filter((r) => team(r) === "Town");
 
   const editableRoles = plusV8
     ? availableRoles.filter((r) => team(r) === "Mafia")
     : availableRoles;
+  const StepIcon = [DoorOpen, VenetianMask, Timer][step] ?? DoorOpen;
 
   return (
-    <>
-      <ol
-        className="setup-steps"
-        aria-label={`Setup step ${step + 1} of 3`}
-      >
-        {["Your room", "The roles", "The pace"].map(
-          (title, i) => (
-            <li
-              key={title}
-              className={
-                i < step
-                  ? "complete"
-                  : i === step
-                    ? "current"
-                    : ""
-              }
-              aria-current={i === step ? "step" : undefined}
-            >
-              <span
-                className="step-number"
-                aria-hidden="true"
-              >
-                {i < step ? "✓" : i + 1}
-              </span>
-              <span>{title}</span>
-            </li>
-          ),
-        )}
+    <div className="create-noir">
+      <ol className="setup-steps" aria-label={`Setup step ${step + 1} of 3`}>
+        {["Your room", "The roles", "The pace"].map((title, i) => (
+          <li
+            key={title}
+            className={i < step ? "complete" : i === step ? "current" : ""}
+            aria-current={i === step ? "step" : undefined}
+          >
+            <span className="step-number" aria-hidden="true">
+              {i < step ? "✓" : i + 1}
+            </span>
+            <span>{title}</span>
+          </li>
+        ))}
       </ol>
 
-      <div className="eyebrow">
-        HOST A PRIVATE GAME · STEP {step + 1} OF 3
+      <div className="create-intro">
+        <span className="create-emblem" aria-hidden="true">
+          <StepIcon />
+        </span>
+        <div className="eyebrow">
+          HOST A PRIVATE GAME · STEP {step + 1} OF 3
+        </div>
+
+        <h1>{["Set the scene.", "Choose the cast.", "Set the pace."][step]}</h1>
+        <p className="create-subtitle">
+          {
+            [
+              "A private table. A few familiar faces. Nobody quite as they seem.",
+              "Choose the balance of power. Keep the identities in the shadows.",
+              "Give every secret its moment. Set the rhythm of your night.",
+            ][step]
+          }
+        </p>
       </div>
 
-      <h1>
-        {
-          [
-            "Set the scene.",
-            "Choose the cast.",
-            "Set the pace.",
-          ][step]
-        }
-      </h1>
-
-      <section className="card">
+      <section className="card create-panel">
         {step === 0 ? (
           <>
             <label>
@@ -126,35 +118,56 @@ export function CreateSetup({
               <input
                 value={name}
                 maxLength={24}
-                onChange={(e) =>
-                  setName(e.target.value)
-                }
+                onChange={(e) => setName(e.target.value)}
                 placeholder="What should we call you?"
               />
             </label>
 
-            <label>
-              Game mode
-              <select
-                value={settings.mode}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    mode: e.target.value as Settings["mode"],
-                    lineup: recommended(
-                      settings.size,
-                      e.target.value as Settings["mode"],
-                    ),
-                    custom: false,
-                  })
-                }
-              >
-                <option value="plus">Mafia Plus</option>
-                <option value="classic">
-                  Classic Mafia
-                </option>
-              </select>
-            </label>
+            <div className="create-room-pair">
+              <label>
+                Game mode
+                <select
+                  value={settings.mode}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      mode: e.target.value as Settings["mode"],
+                      lineup: recommended(
+                        settings.size,
+                        e.target.value as Settings["mode"],
+                      ),
+                      custom: false,
+                    })
+                  }
+                >
+                  <option value="plus">Mafia Plus</option>
+                  <option value="classic">Classic Mafia</option>
+                </select>
+              </label>
+
+              <label>
+                Players
+                <select
+                  value={settings.size}
+                  onChange={(e) => {
+                    const size = Number(e.target.value);
+
+                    setSettings({
+                      ...settings,
+                      size,
+                      lineup: recommended(size, settings.mode),
+                      vests: 1,
+                    });
+                  }}
+                >
+                  {Array.from({ length: 9 }, (_, i) => (
+                    <option key={i} value={i + 8}>
+                      {i + 8} players
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
 
             <label>
               Playing style
@@ -163,17 +176,12 @@ export function CreateSetup({
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    playingStyle:
-                      e.target.value as Settings["playingStyle"],
+                    playingStyle: e.target.value as Settings["playingStyle"],
                   })
                 }
               >
-                <option value="in-person">
-                  In Person
-                </option>
-                <option value="online">
-                  Online · external voice chat
-                </option>
+                <option value="in-person">In Person</option>
+                <option value="online">Online · external voice chat</option>
               </select>
             </label>
 
@@ -184,63 +192,26 @@ export function CreateSetup({
               This choice stays fixed for the game.
             </p>
 
-            <label>
-              Players
-              <select
-                value={settings.size}
-                onChange={(e) => {
-                  const size = Number(e.target.value);
-
-                  setSettings({
-                    ...settings,
-                    size,
-                    lineup: recommended(
-                      size,
-                      settings.mode,
-                    ),
-                    vests: 1,
-                  });
-                }}
-              >
-                {Array.from(
-                  { length: 9 },
-                  (_, i) => (
-                    <option key={i} value={i + 8}>
-                      {i + 8} players
-                    </option>
-                  ),
-                )}
-              </select>
-            </label>
-
             <p className="muted">
-              The game starts once every configured
-              seat is filled.
+              The game starts once every configured seat is filled.
             </p>
           </>
         ) : step === 1 ? (
           <>
             <div className="actions">
               {btn(
-                settings.custom
-                  ? "Use recommended"
-                  : "Recommended lineup",
+                settings.custom ? "Use recommended" : "Recommended lineup",
                 () =>
                   setSettings({
                     ...settings,
                     custom: false,
-                    lineup: recommended(
-                      settings.size,
-                      settings.mode,
-                    ),
+                    lineup: recommended(settings.size, settings.mode),
                   }),
                 true,
               )}
 
               {btn(
-                plusV8
-                  ? "Customize Mafia"
-                  : "Customize roles",
+                plusV8 ? "Customize Mafia" : "Customize roles",
                 () =>
                   setSettings({
                     ...settings,
@@ -252,37 +223,32 @@ export function CreateSetup({
             </div>
 
             {plusV8 && (
-              <div className="notice">
-                <h3>Randomized Town lineup</h3>
+              <div className="notice create-lineup-note">
+                <h3>
+                  <ShieldCheck size={17} /> Hidden by design
+                </h3>
+                <ul>
+                  <li>
+                    Detective and Doctor are always assigned to actual Town
+                    players. Other Town roles are selected randomly when the
+                    game starts.
+                  </li>
 
-                <p>
-                  Detective and Doctor are always
-                  assigned to actual Town players.
-                  Other Town roles are selected
-                  randomly when the game starts.
-                </p>
+                  <li>
+                    Every Mafia member receives a different secret Town
+                    identity. These identities are not assigned to actual Town
+                    players and do not grant additional abilities.
+                  </li>
 
-                <p>
-                  Every Mafia member receives a
-                  different secret Town identity.
-                  These identities are not assigned
-                  to actual Town players and do not
-                  grant additional abilities.
-                </p>
-
-                <p>
-                  Ordinary Town may be assigned to
-                  multiple actual Town players when
-                  needed.
-                </p>
+                  <li>
+                    Ordinary Town may be assigned to multiple actual Town
+                    players when needed.
+                  </li>
+                </ul>
               </div>
             )}
 
-            {plusV8 && (
-              <div className="eyebrow">
-                MAFIA CONFIGURATION
-              </div>
-            )}
+            {plusV8 && <div className="eyebrow">MAFIA CONFIGURATION</div>}
 
             <div className="role-counts">
               {editableRoles.map((r) => (
@@ -296,62 +262,40 @@ export function CreateSetup({
                     aria-label={`${r} count`}
                     type="number"
                     min="0"
-                    max={
-                      ["Town", "Mafia"].includes(r)
-                        ? 16
-                        : 1
-                    }
+                    max={["Town", "Mafia"].includes(r) ? 16 : 1}
                     disabled={!settings.custom}
-                    value={
-                      lineup.filter((x) => x === r)
-                        .length
-                    }
+                    value={lineup.filter((x) => x === r).length}
                     onChange={(e) => {
                       const n = Math.max(
                         0,
                         Math.min(
-                          ["Town", "Mafia"].includes(r)
-                            ? 16
-                            : 1,
-                          Math.floor(
-                            Number(e.target.value) || 0,
-                          ),
+                          ["Town", "Mafia"].includes(r) ? 16 : 1,
+                          Math.floor(Number(e.target.value) || 0),
                         ),
                       );
 
                       if (plusV8) {
                         const mafiaRoles = [
                           ...lineup.filter(
-                            (x) =>
-                              team(x) === "Mafia" &&
-                              x !== r,
+                            (x) => team(x) === "Mafia" && x !== r,
                           ),
                           ...Array<Role>(n).fill(r),
                         ];
 
-                        const remaining =
-                          settings.size -
-                          mafiaRoles.length;
+                        const remaining = settings.size - mafiaRoles.length;
 
                         const townRoles: Role[] =
                           remaining >= 2
                             ? [
                                 "Detective",
                                 "Doctor",
-                                ...Array<Role>(
-                                  remaining - 2,
-                                ).fill("Town"),
+                                ...Array<Role>(remaining - 2).fill("Town"),
                               ]
-                            : Array<Role>(
-                                Math.max(0, remaining),
-                              ).fill("Town");
+                            : Array<Role>(Math.max(0, remaining)).fill("Town");
 
                         setSettings({
                           ...settings,
-                          lineup: [
-                            ...mafiaRoles,
-                            ...townRoles,
-                          ],
+                          lineup: [...mafiaRoles, ...townRoles],
                         });
 
                         return;
@@ -360,9 +304,7 @@ export function CreateSetup({
                       setSettings({
                         ...settings,
                         lineup: [
-                          ...settings.lineup.filter(
-                            (x) => x !== r,
-                          ),
+                          ...settings.lineup.filter((x) => x !== r),
                           ...Array<Role>(n).fill(r),
                         ],
                       });
@@ -373,31 +315,28 @@ export function CreateSetup({
             </div>
 
             {plusV8 && (
-              <>
-                <div className="divider" />
-
-                <div className="eyebrow">
-                  POSSIBLE TOWN ROLES
-                </div>
+              <details className="create-role-reference">
+                <summary>
+                  <span>
+                    Possible Town roles{" "}
+                    <small>
+                      {possibleTownRoles.length} identities in the pool
+                    </small>
+                  </span>
+                  <ChevronDown size={18} />
+                </summary>
 
                 <p className="muted">
-                  The exact Town lineup remains
-                  hidden until the game ends.
+                  The exact Town lineup remains hidden until the game ends.
                 </p>
 
                 <div className="role-counts">
                   {possibleTownRoles.map((r) => (
-                    <div
-                      className="player"
-                      key={r}
-                    >
-                      <span>
-                        {label(r, settings.mode)}
-                      </span>
+                    <div className="player" key={r}>
+                      <span>{label(r, settings.mode)}</span>
 
                       <small>
-                        {r === "Detective" ||
-                        r === "Doctor"
+                        {r === "Detective" || r === "Doctor"
                           ? "Guaranteed"
                           : r === "Town"
                             ? "Repeatable"
@@ -406,18 +345,17 @@ export function CreateSetup({
                     </div>
                   ))}
                 </div>
-              </>
+              </details>
             )}
 
-            <div className="notice">
-              {mafiaCount} Mafia · {townCount} Town
-              · {lineup.length} / {settings.size} seats
+            <div className="notice create-seat-summary">
+              {mafiaCount} Mafia · {townCount} Town · {lineup.length} /{" "}
+              {settings.size} seats
             </div>
 
             {mafiaCount / settings.size > 0.32 && (
               <p className="warning">
-                A high Mafia count may favor Mafia.
-                Recommended presets are not
+                A high Mafia count may favor Mafia. Recommended presets are not
                 win-rate guarantees.
               </p>
             )}
@@ -446,10 +384,8 @@ export function CreateSetup({
                   {
                     {
                       night: "Night actions",
-                      minDiscussion:
-                        "Minimum discussion",
-                      maxDiscussion:
-                        "Maximum discussion",
+                      minDiscussion: "Minimum discussion",
+                      maxDiscussion: "Maximum discussion",
                       voting: "Voting target",
                       morning: "Morning results",
                       results: "Voting results",
@@ -485,10 +421,8 @@ export function CreateSetup({
             )}
 
             <p className="muted">
-              Night confirmation countdown:
-              5 seconds. Voting waits for every
-              living voter even after its target
-              timer.
+              Night confirmation countdown: 5 seconds. Voting waits for every
+              living voter even after its target timer.
             </p>
 
             {validateSettings(settings).map((e) => (
@@ -499,30 +433,29 @@ export function CreateSetup({
           </>
         )}
 
-        {step < 2
-          ? btn(
-              "Continue",
-              () => setStep(step + 1),
-              false,
-              !name.trim(),
-            )
-          : btn(
-              "Create private room",
-              () => {
-                localStorage.setItem(
-                  "mn.name",
-                  name.trim(),
-                );
+        <div className="create-continue">
+          {step < 2
+            ? btn("Continue", () => setStep(step + 1), false, !name.trim())
+            : btn(
+                "Create private room",
+                () => {
+                  localStorage.setItem("mn.name", name.trim());
 
-                void run("create", {
-                  name,
-                  settings,
-                });
-              },
-              false,
-              validateSettings(settings).length > 0,
-            )}
+                  void run("create", {
+                    name,
+                    settings,
+                  });
+                },
+                false,
+                validateSettings(settings).length > 0,
+              )}
+          <span className="create-footnote">
+            {step < 2
+              ? "Your room is created after the final step."
+              : "Private by invitation. Your settings, your table."}
+          </span>
+        </div>
       </section>
-    </>
+    </div>
   );
 }
