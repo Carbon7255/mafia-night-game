@@ -6,7 +6,7 @@ import {
   Settings as SettingsIcon,
   KeyRound,
 } from "lucide-react";
-import { defaults, recommended, type Settings } from "../../shared/model";
+import type { Settings } from "../../shared/model";
 import "./menu.css";
 interface Props {
   isOwner: boolean;
@@ -23,19 +23,7 @@ interface Props {
     disabled?: boolean,
   ) => ReactNode;
 }
-export function Home({
-  isOwner,
-  active,
-  setStep,
-  setSettings,
-  setScreen,
-  btn,
-}: Props) {
-  function choose(mode: Settings["mode"]) {
-    setSettings({ ...defaults, mode, lineup: recommended(8, mode) });
-    setStep(0);
-    setScreen("create");
-  }
+export function Home({ isOwner, active, setStep, setScreen }: Props) {
   return (
     <div className="noir-menu">
       <div className="noir-menu-star" aria-hidden="true">
@@ -47,15 +35,6 @@ export function Home({
           <span>NIGHT</span>
         </h1>
         <p>THE SOCIAL DEDUCTION GAME</p>
-      </div>
-      <div className="noir-menu-art">
-        <img
-          src="/art/mafia-night-noir.png"
-          alt="A mysterious Mafia figure, a detective and a doctor beneath a red moon over the town"
-          width="1536"
-          height="1024"
-          fetchPriority="high"
-        />
       </div>
       <p className="noir-menu-motto">
         <span>Trust no one.</span>
@@ -104,14 +83,7 @@ export function Home({
           {isOwner ? "Owner account" : "Owner sign-in"}
         </button>
       </div>
-      <div className="noir-menu-modes" aria-label="Quick-create game mode">
-        <button onClick={() => choose("plus")}>Mafia Plus</button>
-        <span aria-hidden="true">/</span>
-        <button onClick={() => choose("classic")}>Classic Mafia</button>
-        <span className="noir-menu-player-count">
-          8–16 friends · Invite only
-        </span>
-      </div>
+      <span className="noir-menu-player-count">8–16 friends · Invite only</span>
     </div>
   );
 }

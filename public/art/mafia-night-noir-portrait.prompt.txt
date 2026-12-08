@@ -1,0 +1,4 @@
+Created with the built-in image-generation tool from public/art/mafia-night-noir.png.
+
+Prompt:
+Recompose this existing Mafia Night illustration as a tall portrait 2:3 full-screen mobile background. Preserve exactly the faceless angular paper-cut Mafia figure, slate blue detective with magnifying glass, ivory doctor, muted vermilion moon and clocktower, charcoal ivory red blue palette, textured screenprinted grain. Fit all three characters across the middle third, with the Mafia foreground center, and expand the charcoal night sky above and dark coat shapes below to create generous quiet negative space for a title at the top and readable buttons in the lower third. Full bleed edge to edge, premium vintage noir poster art. No text, no logos, no buttons, no UI. Portrait composition, not landscape. This is a background asset, retain subtle visual detail throughout without bright areas behind the bottom controls.

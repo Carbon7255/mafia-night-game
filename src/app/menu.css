@@ -1,4 +1,4 @@
-/* The poster treatment is deliberately scoped to the main menu. */
+/* Full-screen poster menu. All styling remains local to the home screen. */
 .app[data-screen="home"] {
   --ink: #eadbc5;
   --paper: #181817;
@@ -7,55 +7,46 @@
   --muted: #baad99;
   --line: #695c4b;
   --accent: #a3433e;
-  min-height: 100svh;
-  background: #181817;
+  height: 100svh;
+  height: 100dvh;
+  min-height: 0;
   color: #eadbc5;
-  isolation: isolate;
+  background: #181817;
   position: relative;
-  overflow: clip;
+  isolation: isolate;
+  overflow: hidden;
 }
 .app[data-screen="home"]::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
+  background: url("/art/mafia-night-noir-portrait.png") center 44% / cover
+    no-repeat;
   pointer-events: none;
-  opacity: 0.08;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
 }
 .app[data-screen="home"]::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: -1;
   pointer-events: none;
-  background:
-    linear-gradient(
-        139deg,
-        transparent 3%,
-        #a3433e 3.1%,
-        #7d332f 10%,
-        transparent 10.1%
-      )
-      top left / min(54vw, 430px) 340px no-repeat,
-    linear-gradient(
-        130deg,
-        transparent 60%,
-        #9e413a 60.1%,
-        #632c29 77%,
-        transparent 77.1%
-      )
-      bottom right / min(45vw, 340px) 350px no-repeat,
-    radial-gradient(ellipse at 50% 25%, #29252160, transparent 68%);
+  background: linear-gradient(
+    180deg,
+    #12121166 0%,
+    #12121105 32%,
+    #12121130 52%,
+    #12121199 100%
+  );
 }
 .app[data-screen="home"] > header {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
-  min-height: 36px;
+  min-height: 28px;
   height: auto;
-  padding: 10px 16px;
+  padding: 5px 12px;
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -69,99 +60,93 @@
   display: none;
 }
 .app[data-screen="home"] > header .connection {
-  color: #c7b7a1;
-  font-size: 10px;
-  background: transparent;
+  color: #d7c7ae;
+  font-size: 9px;
+  background: #18181766;
   border-color: transparent;
 }
 .app[data-screen="home"] > main.shell {
   max-width: none;
   width: 100%;
+  height: 100%;
   padding: 0;
   margin: 0;
 }
 .app[data-screen="home"] > main > .error,
 .app[data-screen="home"] > main > .notice {
-  position: relative;
-  z-index: 3;
-  margin: 44px 16px 0;
+  position: absolute;
+  z-index: 30;
+  top: 32px;
+  left: 12px;
+  right: 12px;
+  max-height: 28dvh;
+  overflow: auto;
+  margin: 0;
 }
 .noir-menu {
   --poster-serif: "Bodoni MT", Didot, "Times New Roman", serif;
-  max-width: 510px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 30px 24px max(24px, env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
   align-items: center;
+  justify-items: center;
+  gap: clamp(3px, 0.6dvh, 7px);
+  width: 100%;
+  max-width: 450px;
+  height: 100%;
+  margin: 0 auto;
+  padding: max(22px, env(safe-area-inset-top)) 24px
+    max(10px, env(safe-area-inset-bottom));
   text-align: center;
 }
 .noir-menu-star {
-  color: #ac4c45;
-  font-size: 36px;
+  color: #b9554d;
+  font-size: clamp(16px, 2.5dvh, 23px);
   line-height: 1;
-  margin: 0 0 13px;
+  text-shadow: 0 1px 12px #181817;
 }
 .noir-menu-title {
-  position: relative;
-  z-index: 1;
   width: 100%;
+  padding: 8px 12px 9px;
+  border-radius: 18px;
+  background: #15151455;
+  backdrop-filter: blur(2px);
 }
 .noir-menu-title h1 {
   font-family: var(--poster-serif);
-  font-size: clamp(60px, 17.8vw, 100px);
+  font-size: clamp(46px, 8.8dvh, 78px);
   font-weight: 400;
   letter-spacing: -0.045em;
   line-height: 0.83;
   margin: 0;
-  color: #ecddc6;
+  color: #f2e4ce;
+  text-shadow: 0 2px 20px #0006;
 }
 .noir-menu-title h1 span {
   display: block;
 }
 .noir-menu-title h1 span + span {
-  margin-top: 8px;
+  margin-top: 5px;
 }
 .noir-menu-title > p {
-  margin: 16px -6px 0;
-  font-size: clamp(8px, 2.28vw, 11px);
+  margin: 9px 0 0;
+  font-size: clamp(7px, 1.1dvh, 9px);
+  line-height: 1.3;
   font-weight: 400;
-  letter-spacing: 0.31em;
+  letter-spacing: 0.27em;
   color: #e6d5ba;
 }
-.noir-menu-art {
-  width: calc(100% + 48px);
-  margin: 6px -24px -19px;
-  position: relative;
-}
-.noir-menu-art img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-}
-.noir-menu-art::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    #181817 0%,
-    transparent 9%,
-    transparent 75%,
-    #181817 100%
-  );
-  pointer-events: none;
-}
 .noir-menu-motto {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 24px;
-  color: #eadbc5;
-  font: italic 400 clamp(21px, 5.5vw, 28px)/1.17 var(--poster-serif);
+  align-self: end;
+  margin: 0 0 3px;
+  padding: 5px 18px;
+  border-radius: 12px;
+  background: #15151466;
+  backdrop-filter: blur(2px);
+  color: #f0e1c9;
+  font: italic 400 clamp(16px, 2.6dvh, 23px)/1.13 var(--poster-serif);
   letter-spacing: 0.02em;
+  text-shadow: 0 1px 6px #0008;
 }
 .noir-menu-motto span {
   display: block;
@@ -169,21 +154,22 @@
 .noir-menu-actions {
   display: grid;
   width: 100%;
-  gap: 13px;
+  gap: clamp(7px, 1dvh, 11px);
 }
 .noir-menu-action {
   display: grid;
-  grid-template-columns: 24% 1fr;
+  grid-template-columns: 23% 1fr;
   align-items: center;
-  min-height: 58px;
+  min-height: clamp(44px, 6.8dvh, 57px);
   width: 100%;
-  padding: 11px 16px 11px 5px;
-  border: 1.5px solid #deceb6;
+  padding: 6px 14px 6px 5px;
+  border: 1px solid #e0ceb6bb;
   border-radius: 999px;
-  background: transparent;
-  color: #ecddc6;
-  box-shadow: none;
-  font: 400 clamp(25px, 7.4vw, 38px)/1 var(--poster-serif);
+  background: #161615b3;
+  backdrop-filter: blur(6px);
+  color: #efdfc7;
+  box-shadow: 0 4px 16px #0002;
+  font: 400 clamp(24px, 3.9dvh, 32px)/1 var(--poster-serif);
   text-align: center;
   letter-spacing: -0.015em;
 }
@@ -191,25 +177,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 34px;
-  border-right: 1px solid #d9c4a6;
+  height: 28px;
+  border-right: 1px solid #d9c4a699;
   margin-right: 8px;
 }
 .noir-menu-icon svg {
-  width: 27px;
-  height: 27px;
+  width: 24px;
+  height: 24px;
   stroke-width: 1.6;
 }
 .noir-menu-create {
-  background: #a3433e;
-  border-color: #a3433e;
+  background: #a3433eeb;
+  border-color: #b75850;
 }
 .noir-menu-create .noir-menu-icon svg {
   fill: #e8d8bf;
   stroke-width: 1.1;
 }
 .noir-menu-action:hover:not(:disabled) {
-  background: #eadbc512;
+  background: #38322ad9;
   color: #fff0d7;
   border-color: #fff0d7;
 }
@@ -221,106 +207,147 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin: 20px 0 8px;
-  border: 1px solid #9c8a72;
+  gap: 11px;
+  margin: 0;
+  border: 1px solid #ae977e99;
   border-radius: 999px;
   min-height: 44px;
-  padding: 8px 25px;
-  color: #e1d0b6;
-  background: transparent;
-  font: 400 21px/1.2 var(--poster-serif);
+  padding: 6px 24px;
+  color: #e9d7be;
+  background: #161615a6;
+  backdrop-filter: blur(5px);
+  font: 400 19px/1.2 var(--poster-serif);
   box-shadow: none;
 }
 .noir-menu-settings svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
 }
 .noir-menu-settings:hover:not(:disabled) {
-  background: #eadbc510;
+  background: #38322ad9;
   color: #fff0d7;
 }
-.noir-menu-utilities,
-.noir-menu-modes {
+.noir-menu-utilities {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 3px 10px;
+  gap: 8px;
+  width: 100%;
+  padding: 0 5px;
+  border-radius: 14px;
+  background: #15151480;
+  backdrop-filter: blur(3px);
   color: #b6a58c;
 }
-.noir-menu-utilities button,
-.noir-menu-modes button {
+.noir-menu-utilities button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   background: transparent;
-  border: none;
+  border: 0;
   border-radius: 6px;
   min-height: 44px;
   padding: 5px 2px;
-  color: #c9b89e;
-  font-size: 11px;
+  color: #e2cfb3;
+  font-size: 10px;
   font-weight: 400;
   box-shadow: none;
 }
-.noir-menu-utilities button:hover:not(:disabled),
-.noir-menu-modes button:hover:not(:disabled) {
+.noir-menu-utilities button:hover:not(:disabled) {
   background: transparent;
   color: #fff0d7;
   text-decoration: underline;
 }
-.noir-menu-modes {
-  font-size: 10px;
-  margin-top: -2px;
-}
 .noir-menu-player-count {
-  width: 100%;
-  font-size: 9px;
+  font-size: 8px;
+  line-height: 1.2;
   letter-spacing: 0.13em;
   text-transform: uppercase;
+  color: #d5c0a2;
+  text-shadow: 0 1px 5px #000;
 }
 .noir-menu button:focus-visible {
   outline: 2px solid #f3dfb9;
-  outline-offset: 5px;
+  outline-offset: 3px;
 }
-@media (min-width: 800px) {
+@media (max-height: 620px) {
   .noir-menu {
-    padding-top: 35px;
-    max-width: 500px;
+    gap: 3px;
+    padding-top: 16px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .noir-menu-star {
+    display: none;
+  }
+  .noir-menu {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
   }
   .noir-menu-title h1 {
-    font-size: 106px;
+    font-size: 46px;
   }
-  .noir-menu-art {
-    width: 560px;
-    margin-top: 4px;
-  }
-  .noir-menu-actions {
-    max-width: 400px;
-  }
-  .noir-menu-action {
-    min-height: 68px;
+  .noir-menu-title {
+    padding: 6px 10px;
   }
   .noir-menu-motto {
-    margin-bottom: 25px;
+    font-size: 15px;
+    padding: 4px 12px;
   }
-}
-@media (max-width: 360px) {
-  .noir-menu {
-    padding-left: 20px;
-    padding-right: 20px;
+  .noir-menu-motto span {
+    display: inline;
+  }
+  .noir-menu-motto span + span::before {
+    content: " ";
   }
   .noir-menu-action {
-    min-height: 59px;
-  }
-  .noir-menu-title > p {
-    letter-spacing: 0.25em;
+    min-height: 44px;
+    font-size: 24px;
   }
 }
-
-/* Existing account/recovery dialogs retain their own readable light palette. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .noir-menu {
+    max-width: 940px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 6px 32px;
+    padding: 16px 32px;
+  }
+  .noir-menu-title {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+  }
+  .noir-menu-motto {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    align-self: end;
+  }
+  .noir-menu-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .noir-menu-settings {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .noir-menu-utilities {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .noir-menu-player-count {
+    display: none;
+  }
+}
+/* Very short zoomed windows may scroll rather than hide accessible controls. */
+@media (max-height: 440px) and (max-width: 599px) {
+  .app[data-screen="home"] {
+    overflow-y: auto;
+  }
+  .noir-menu {
+    min-height: 440px;
+  }
+}
+/* Existing dialogs keep their independent light palette and internal scrolling. */
 .app[data-screen="home"] .modal,
 .app[data-screen="home"] [role="dialog"] {
   --ink: #193346;
@@ -331,4 +358,10 @@
   --line: #e2dbcf;
   --accent: #c56b52;
   color: var(--ink);
+}
+
+.app[data-screen="home"] > main > .notice {
+  color: #f0dfc6;
+  background: #24211ff2;
+  border: 1px solid #9a8060;
 }
