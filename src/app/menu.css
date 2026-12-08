@@ -1,0 +1,334 @@
+/* The poster treatment is deliberately scoped to the main menu. */
+.app[data-screen="home"] {
+  --ink: #eadbc5;
+  --paper: #181817;
+  --card: #22211f;
+  --bg: #181817;
+  --muted: #baad99;
+  --line: #695c4b;
+  --accent: #a3433e;
+  min-height: 100svh;
+  background: #181817;
+  color: #eadbc5;
+  isolation: isolate;
+  position: relative;
+  overflow: clip;
+}
+.app[data-screen="home"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.7' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+.app[data-screen="home"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+        139deg,
+        transparent 3%,
+        #a3433e 3.1%,
+        #7d332f 10%,
+        transparent 10.1%
+      )
+      top left / min(54vw, 430px) 340px no-repeat,
+    linear-gradient(
+        130deg,
+        transparent 60%,
+        #9e413a 60.1%,
+        #632c29 77%,
+        transparent 77.1%
+      )
+      bottom right / min(45vw, 340px) 350px no-repeat,
+    radial-gradient(ellipse at 50% 25%, #29252160, transparent 68%);
+}
+.app[data-screen="home"] > header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  min-height: 36px;
+  height: auto;
+  padding: 10px 16px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  justify-content: flex-end;
+}
+.app[data-screen="home"] > header .brand,
+.app[data-screen="home"] > header .profile-button,
+.app[data-screen="home"] > .bottom-nav,
+.app[data-screen="home"] > main > footer {
+  display: none;
+}
+.app[data-screen="home"] > header .connection {
+  color: #c7b7a1;
+  font-size: 10px;
+  background: transparent;
+  border-color: transparent;
+}
+.app[data-screen="home"] > main.shell {
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+.app[data-screen="home"] > main > .error,
+.app[data-screen="home"] > main > .notice {
+  position: relative;
+  z-index: 3;
+  margin: 44px 16px 0;
+}
+.noir-menu {
+  --poster-serif: "Bodoni MT", Didot, "Times New Roman", serif;
+  max-width: 510px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 30px 24px max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.noir-menu-star {
+  color: #ac4c45;
+  font-size: 36px;
+  line-height: 1;
+  margin: 0 0 13px;
+}
+.noir-menu-title {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+.noir-menu-title h1 {
+  font-family: var(--poster-serif);
+  font-size: clamp(60px, 17.8vw, 100px);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.83;
+  margin: 0;
+  color: #ecddc6;
+}
+.noir-menu-title h1 span {
+  display: block;
+}
+.noir-menu-title h1 span + span {
+  margin-top: 8px;
+}
+.noir-menu-title > p {
+  margin: 16px -6px 0;
+  font-size: clamp(8px, 2.28vw, 11px);
+  font-weight: 400;
+  letter-spacing: 0.31em;
+  color: #e6d5ba;
+}
+.noir-menu-art {
+  width: calc(100% + 48px);
+  margin: 6px -24px -19px;
+  position: relative;
+}
+.noir-menu-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.noir-menu-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    #181817 0%,
+    transparent 9%,
+    transparent 75%,
+    #181817 100%
+  );
+  pointer-events: none;
+}
+.noir-menu-motto {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 24px;
+  color: #eadbc5;
+  font: italic 400 clamp(21px, 5.5vw, 28px)/1.17 var(--poster-serif);
+  letter-spacing: 0.02em;
+}
+.noir-menu-motto span {
+  display: block;
+}
+.noir-menu-actions {
+  display: grid;
+  width: 100%;
+  gap: 13px;
+}
+.noir-menu-action {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  align-items: center;
+  min-height: 58px;
+  width: 100%;
+  padding: 11px 16px 11px 5px;
+  border: 1.5px solid #deceb6;
+  border-radius: 999px;
+  background: transparent;
+  color: #ecddc6;
+  box-shadow: none;
+  font: 400 clamp(25px, 7.4vw, 38px)/1 var(--poster-serif);
+  text-align: center;
+  letter-spacing: -0.015em;
+}
+.noir-menu-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border-right: 1px solid #d9c4a6;
+  margin-right: 8px;
+}
+.noir-menu-icon svg {
+  width: 27px;
+  height: 27px;
+  stroke-width: 1.6;
+}
+.noir-menu-create {
+  background: #a3433e;
+  border-color: #a3433e;
+}
+.noir-menu-create .noir-menu-icon svg {
+  fill: #e8d8bf;
+  stroke-width: 1.1;
+}
+.noir-menu-action:hover:not(:disabled) {
+  background: #eadbc512;
+  color: #fff0d7;
+  border-color: #fff0d7;
+}
+.noir-menu-create:hover:not(:disabled) {
+  background: #b24d45;
+  border-color: #b24d45;
+}
+.noir-menu-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 20px 0 8px;
+  border: 1px solid #9c8a72;
+  border-radius: 999px;
+  min-height: 44px;
+  padding: 8px 25px;
+  color: #e1d0b6;
+  background: transparent;
+  font: 400 21px/1.2 var(--poster-serif);
+  box-shadow: none;
+}
+.noir-menu-settings svg {
+  width: 22px;
+  height: 22px;
+}
+.noir-menu-settings:hover:not(:disabled) {
+  background: #eadbc510;
+  color: #fff0d7;
+}
+.noir-menu-utilities,
+.noir-menu-modes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px 10px;
+  color: #b6a58c;
+}
+.noir-menu-utilities button,
+.noir-menu-modes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 5px 2px;
+  color: #c9b89e;
+  font-size: 11px;
+  font-weight: 400;
+  box-shadow: none;
+}
+.noir-menu-utilities button:hover:not(:disabled),
+.noir-menu-modes button:hover:not(:disabled) {
+  background: transparent;
+  color: #fff0d7;
+  text-decoration: underline;
+}
+.noir-menu-modes {
+  font-size: 10px;
+  margin-top: -2px;
+}
+.noir-menu-player-count {
+  width: 100%;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.noir-menu button:focus-visible {
+  outline: 2px solid #f3dfb9;
+  outline-offset: 5px;
+}
+@media (min-width: 800px) {
+  .noir-menu {
+    padding-top: 35px;
+    max-width: 500px;
+  }
+  .noir-menu-title h1 {
+    font-size: 106px;
+  }
+  .noir-menu-art {
+    width: 560px;
+    margin-top: 4px;
+  }
+  .noir-menu-actions {
+    max-width: 400px;
+  }
+  .noir-menu-action {
+    min-height: 68px;
+  }
+  .noir-menu-motto {
+    margin-bottom: 25px;
+  }
+}
+@media (max-width: 360px) {
+  .noir-menu {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .noir-menu-action {
+    min-height: 59px;
+  }
+  .noir-menu-title > p {
+    letter-spacing: 0.25em;
+  }
+}
+
+/* Existing account/recovery dialogs retain their own readable light palette. */
+.app[data-screen="home"] .modal,
+.app[data-screen="home"] [role="dialog"] {
+  --ink: #193346;
+  --paper: #fffdf8;
+  --card: #fffdf8;
+  --bg: #f5f0e7;
+  --muted: #69777b;
+  --line: #e2dbcf;
+  --accent: #c56b52;
+  color: var(--ink);
+}
