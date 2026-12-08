@@ -1,5 +1,5 @@
 /* Create Game only. Game screens and configuration behavior stay independent. */
-.app[data-screen="create"] {
+.app:is([data-screen="create"], [data-screen="join"]) {
   --ink: #eedfc8;
   --paper: #191817;
   --card: #211e1b;
@@ -16,7 +16,7 @@
   isolation: isolate;
   color-scheme: dark;
 }
-.app[data-screen="create"]::before {
+.app:is([data-screen="create"], [data-screen="join"])::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -25,7 +25,7 @@
     no-repeat;
   pointer-events: none;
 }
-.app[data-screen="create"]::after {
+.app:is([data-screen="create"], [data-screen="join"])::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -33,44 +33,45 @@
   background: linear-gradient(180deg, #151413c9, #151413a3 42%, #151413e8);
   pointer-events: none;
 }
-.app[data-screen="create"] > header {
+.app:is([data-screen="create"], [data-screen="join"]) > header {
   height: 58px;
   background: #171615d9;
   border-color: #b69b7029;
   backdrop-filter: blur(14px);
 }
-.app[data-screen="create"] .brand,
-.app[data-screen="create"] .brand b {
+.app:is([data-screen="create"], [data-screen="join"]) .brand,
+.app:is([data-screen="create"], [data-screen="join"]) .brand b {
   color: #eedfc8;
 }
-.app[data-screen="create"] .brand-mark {
+.app:is([data-screen="create"], [data-screen="join"]) .brand-mark {
   color: #bd655b;
 }
-.app[data-screen="create"] .edition,
-.app[data-screen="create"] .connection {
+.app:is([data-screen="create"], [data-screen="join"]) .edition,
+.app:is([data-screen="create"], [data-screen="join"]) .connection {
   color: #c4b39a;
 }
-.app[data-screen="create"] .profile-button,
-.app[data-screen="create"] .profile-button:hover:not(:disabled) {
+.app:is([data-screen="create"], [data-screen="join"]) .profile-button,
+.app:is([data-screen="create"], [data-screen="join"])
+  .profile-button:hover:not(:disabled) {
   color: #eedfc8;
   background: #eadbc50b;
   border: 1px solid #eadbc529;
 }
-.app[data-screen="create"] > .bottom-nav,
-.app[data-screen="create"] > main > footer {
+.app:is([data-screen="create"], [data-screen="join"]) > .bottom-nav,
+.app:is([data-screen="create"], [data-screen="join"]) > main > footer {
   display: none;
 }
-.app[data-screen="create"] > main.shell {
+.app:is([data-screen="create"], [data-screen="join"]) > main.shell {
   max-width: 720px;
   padding: 0 18px max(20px, env(safe-area-inset-bottom));
 }
-.app[data-screen="create"] .setup {
+.app:is([data-screen="create"], [data-screen="join"]) .setup {
   max-width: 650px;
   width: 100%;
   margin: 0 auto;
   padding-top: 9px;
 }
-.app[data-screen="create"] .setup > .back {
+.app:is([data-screen="create"], [data-screen="join"]) .setup > .back {
   min-height: 40px;
   margin: 0 0 5px;
   padding: 5px 0;
@@ -416,8 +417,8 @@
   color: #b3a189;
 }
 /* Account dialogs retain their current independent appearance. */
-.app[data-screen="create"] .modal,
-.app[data-screen="create"] [role="dialog"] {
+.app:is([data-screen="create"], [data-screen="join"]) .modal,
+.app:is([data-screen="create"], [data-screen="join"]) [role="dialog"] {
   --ink: #193346;
   --paper: #fffdf8;
   --card: #fffdf8;
@@ -429,7 +430,7 @@
   color-scheme: light;
 }
 @media (min-width: 700px) {
-  .app[data-screen="create"] > main.shell {
+  .app:is([data-screen="create"], [data-screen="join"]) > main.shell {
     padding-top: 10px;
   }
   .create-noir .create-panel {
@@ -446,7 +447,7 @@
   }
 }
 @media (max-width: 360px) {
-  .app[data-screen="create"] > main.shell {
+  .app:is([data-screen="create"], [data-screen="join"]) > main.shell {
     padding-left: 12px;
     padding-right: 12px;
   }
@@ -462,4 +463,657 @@
     padding: 0 5px;
     font-size: 8px;
   }
+}
+
+/* Reference-inspired paper-cut forms; only the existing create/join flows. */
+.app:is([data-screen="create"], [data-screen="join"])::before {
+  background:
+    linear-gradient(128deg, #d9c5a1 0 11%, transparent 11.2%) 0 0 / 230px 240px
+      no-repeat,
+    radial-gradient(ellipse at 125% -10%, #9e3029 0 40%, transparent 40.3%)
+      right top / 280px 430px no-repeat,
+    radial-gradient(ellipse at 140% 110%, #932e28 0 43%, transparent 43.3%)
+      right bottom / 250px 500px no-repeat,
+    #171615;
+}
+.app:is([data-screen="create"], [data-screen="join"])::after {
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23ddd' filter='url(%23g)' opacity='.14' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  opacity: 0.3;
+}
+.app:is([data-screen="create"], [data-screen="join"]) > header {
+  height: 82px;
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+.app:is([data-screen="create"], [data-screen="join"]) > header .brand {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  min-height: 60px;
+  color: #efddc0;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.5em;
+  line-height: 1.5;
+}
+.app:is([data-screen="create"], [data-screen="join"]) > header .brand b {
+  font-weight: 400;
+}
+.app:is([data-screen="create"], [data-screen="join"]) > header .brand::after {
+  content: "✦";
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.app:is([data-screen="create"], [data-screen="join"]) > header .brand-mark,
+.app:is([data-screen="create"], [data-screen="join"]) > header .edition,
+.app:is([data-screen="create"], [data-screen="join"]) > header .profile-button {
+  display: none;
+}
+.app:is([data-screen="create"], [data-screen="join"]) > header .header-right {
+  margin-left: auto;
+  align-self: start;
+  padding-top: 9px;
+}
+.app:is([data-screen="create"], [data-screen="join"]) > header .connection {
+  font-size: 9px;
+}
+.app:is([data-screen="create"], [data-screen="join"]) .setup > .back {
+  position: fixed;
+  z-index: 20;
+  left: max(14px, env(safe-area-inset-left));
+  top: 15px;
+  width: 43px;
+  height: 43px;
+  min-height: 43px;
+  border-radius: 50%;
+  background: #171615;
+  border: 1px solid #cfbfa16b;
+  color: #f0dec0;
+  font-size: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.app:is([data-screen="create"], [data-screen="join"]) .setup > .back svg {
+  width: 22px;
+  height: 22px;
+}
+.create-noir .setup-steps {
+  margin-bottom: 15px;
+}
+.create-noir .setup-steps li {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #c4a6773b;
+  min-height: 33px;
+  padding: 5px 0;
+}
+.create-noir .setup-steps li.current {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid #b94e43;
+}
+.create-intro {
+  display: block;
+  text-align: center;
+  margin: 5px 0 25px;
+}
+.create-intro .create-emblem,
+.create-intro > .eyebrow {
+  display: none;
+}
+.create-intro h1 {
+  font-size: clamp(30px, 7.7vw, 43px);
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+}
+.create-intro h1::after {
+  content: "✦";
+  display: block;
+  color: #ac3b32;
+  font-size: 20px;
+  line-height: 1;
+  margin: 8px 0;
+}
+.create-intro .create-subtitle {
+  margin: 0 auto;
+  max-width: 100%;
+  color: #ddcbb0;
+  font-size: 12px;
+  letter-spacing: 0.07em;
+}
+.create-noir .create-panel {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.form-section-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    600 10px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #e8d3b4;
+  margin: 20px 0 12px;
+}
+.form-section-label::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, #ceb79280, transparent);
+}
+.mode-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin-bottom: 16px;
+}
+.create-panel .poster-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0 10px 15px;
+  margin: 0;
+  text-align: center;
+  border: 1px solid #dcc6a48c;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #e1d4b115, transparent 55%), #171615d9;
+  cursor: pointer;
+  overflow: hidden;
+  letter-spacing: 0;
+}
+.create-panel .poster-choice.is-selected {
+  border-color: #e56756;
+  box-shadow:
+    inset 0 0 0 1px #d94c3e,
+    0 0 12px #b03f252b;
+  background: linear-gradient(140deg, #a63b304a, transparent 60%), #171615d9;
+}
+.create-panel .poster-choice > input {
+  appearance: none;
+  position: absolute;
+  z-index: 2;
+  top: 11px;
+  right: 11px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #eadbc2;
+  margin: 0;
+  padding: 0;
+  background: #171615;
+  box-shadow: none;
+}
+.create-panel .poster-choice > input:checked {
+  background: radial-gradient(circle, #f3e4ca 0 42%, #ac3f35 47%);
+  box-shadow: 0 0 9px #d7513e55;
+}
+.poster-choice strong {
+  font:
+    400 clamp(19px, 5.1vw, 27px)/1.1 "Bodoni MT",
+    Didot,
+    "Times New Roman",
+    serif;
+  color: #f1dec0;
+}
+.poster-choice small {
+  font-size: 10px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+  color: #d1bfa3;
+  max-width: 180px;
+}
+.mode-portrait {
+  display: block;
+  width: calc(100% + 20px);
+  height: clamp(110px, 32vw, 180px);
+  background-image: url("/art/mafia-mode-portraits.png");
+  background-size: 200% auto;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(#000 0 76%, transparent);
+}
+.portrait-classic {
+  background-position: left 25%;
+}
+.portrait-plus {
+  background-position: right 25%;
+}
+.create-panel .style-choice {
+  justify-content: center;
+  min-height: 137px;
+  padding: 18px 8px 13px;
+}
+.style-choice > svg {
+  width: 33px;
+  height: 33px;
+  margin-bottom: 10px;
+  color: #ebd6b5;
+  stroke-width: 1.4;
+}
+.player-selector {
+  margin: 0 0 17px;
+}
+.player-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+}
+.create-panel .stepper-button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 13px;
+  background: #d0b99510;
+  border: 1px solid #dbc6a28c;
+  color: #f1ddbc;
+}
+.stepper-button svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.5;
+}
+.player-count-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #dbc6a28c;
+  border-radius: 19px;
+  background: #171615ba;
+}
+.player-count-control > svg {
+  width: 26px;
+  height: 26px;
+  color: #e8d0a8;
+}
+.create-panel .player-count-control select {
+  width: 75px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #f2dfbe;
+  font:
+    400 35px/1 "Bodoni MT",
+    Didot,
+    "Times New Roman",
+    serif;
+  margin: 0;
+  padding: 4px;
+  min-height: 54px;
+  text-align: center;
+}
+.selection-caption {
+  display: block;
+  text-align: center;
+  color: #c7b496;
+  font-size: 10px;
+  margin-top: 7px;
+}
+.cast-context {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 0 0 15px;
+}
+.cast-context > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #d5bf9a80;
+  border-radius: 999px;
+  min-height: 39px;
+  color: #ead5b3;
+  font:
+    400 17px/1.1 Georgia,
+    serif;
+}
+.create-panel .cast-config {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0;
+}
+.create-panel .cast-config > .cast-card {
+  display: grid;
+  grid-template-columns: 35px 1fr;
+  gap: 6px 9px;
+  border: 1px solid #d45e4d9c;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #a3433e3d, transparent 65%), #171615cc;
+  padding: 13px 10px;
+}
+.role-glyph {
+  display: inline-grid;
+  place-items: center;
+  color: #ead5b1;
+}
+.role-glyph svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.4;
+}
+.cast-card > .role-glyph {
+  grid-row: span 2;
+}
+.cast-card > span:not(.role-glyph) {
+  font-family: Georgia, serif;
+  font-size: 15px;
+}
+.create-panel .cast-card input {
+  grid-column: 2;
+  width: 60px;
+  min-height: 40px;
+}
+.create-panel .cast-card.town {
+  border-color: #d0b99580;
+  background: linear-gradient(135deg, #d0b99512, transparent 65%), #171615cc;
+}
+.create-panel .cast-pool-card {
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.cast-pool-card .role-glyph svg {
+  width: 23px;
+  height: 23px;
+}
+.create-panel .timer-card-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 17px;
+}
+.timer-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #d1b68e80;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #caa15c15, transparent 55%), #171615ba;
+}
+.timer-card-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #ead5b5;
+  font:
+    400 17px/1.2 Georgia,
+    serif;
+}
+.timer-card-title > svg {
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  stroke-width: 1.4;
+}
+.timer-clock {
+  font:
+    400 24px/1 Georgia,
+    serif;
+  color: #f3dfbe;
+}
+.timer-adjustment {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 10px;
+  align-items: center;
+}
+.timer-adjustment .input-unit {
+  margin: 0;
+}
+.create-panel .timer-adjustment input {
+  min-height: 44px;
+  text-align: center;
+}
+.create-panel .timer-night {
+  background: linear-gradient(135deg, #54758e24, transparent 55%), #171615ba;
+}
+.create-panel .timer-voting {
+  border-color: #c65c4c99;
+  background: linear-gradient(135deg, #a63d3224, transparent 55%), #171615ba;
+}
+.create-continue {
+  border: 0;
+  margin-top: 20px;
+}
+.create-continue > button,
+.join-submit > button {
+  background: linear-gradient(110deg, #bd382f, #972821);
+  border: 1px solid #cc5a47;
+  min-height: 54px;
+  font:
+    500 15px/1.1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.join-noir {
+  max-width: 460px;
+  margin: 0 auto;
+  text-align: center;
+}
+.join-portrait {
+  height: clamp(140px, 23svh, 230px);
+  max-width: 330px;
+  margin: -5px auto -4px;
+  background: url("/art/mafia-mode-portraits.png") right 20% / 200% auto
+    no-repeat;
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 75%);
+}
+.noir-heading-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #d7bb90;
+  font-size: 17px;
+}
+.noir-heading-rule::before,
+.noir-heading-rule::after {
+  content: "";
+  height: 1px;
+  width: 60px;
+  background: #b99a6a80;
+}
+.join-noir > h1 {
+  margin: 9px 0;
+  color: #f0ddbf;
+  text-transform: uppercase;
+  font:
+    400 clamp(34px, 9vw, 47px)/1.1 "Bodoni MT",
+    Didot,
+    "Times New Roman",
+    serif;
+  letter-spacing: 0.025em;
+}
+.join-subtitle {
+  max-width: 330px;
+  margin: 0 auto 22px;
+  font-size: 12px;
+  color: #dcc8a8;
+  letter-spacing: 0.045em;
+}
+.join-noir .join-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-align: left;
+}
+.join-panel label {
+  margin-bottom: 18px;
+}
+.join-panel .form-section-label {
+  margin-top: 14px;
+  font-size: 10px;
+}
+.join-panel input {
+  background: #1b1916ba;
+  color: #f3e0bf;
+  border: 1px solid #d7c09a9c;
+  border-radius: 999px;
+  min-height: 51px;
+  padding: 12px 18px;
+  font-size: 16px;
+}
+.join-panel input::placeholder {
+  color: #b8a98e;
+}
+.join-panel input:focus {
+  outline: 2px solid #b65c4b;
+  outline-offset: 3px;
+  border-color: #e2c8a0;
+}
+.join-panel .code-input {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.24em;
+  font-size: 22px;
+  text-align: center;
+}
+.join-code-note {
+  color: #c1af92;
+  font-size: 10px;
+  text-align: center;
+  margin-top: -6px;
+  line-height: 1.6;
+}
+.join-submit > button {
+  width: 100%;
+  border-radius: 999px;
+  color: #f6e8d1;
+  box-shadow: none;
+}
+.join-submit > button:hover:not(:disabled) {
+  background: #ba382f;
+}
+.join-separator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 12px;
+  color: #ccb797;
+  font-size: 10px;
+}
+.join-separator::before,
+.join-separator::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #c0a07766;
+}
+.join-panel .join-recovery {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  background: #d0b9950a;
+  border: 1px solid #c8ae87a6;
+  border-radius: 999px;
+  color: #e6d0af;
+  font-size: 11px;
+  box-shadow: none;
+}
+.join-panel .join-recovery:hover:not(:disabled) {
+  background: #d0b99518;
+  color: #f5e6cd;
+}
+@media (min-width: 600px) {
+  .create-panel .timer-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .create-panel .cast-config {
+    grid-template-columns: 1fr;
+  }
+  .poster-choice strong {
+    font-size: 18px;
+  }
+  .join-portrait {
+    height: 145px;
+  }
+}
+
+.create-role-reference .role-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.create-panel .cast-pool-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  padding: 12px 8px;
+  border: 1px solid #d2b9926e;
+  border-radius: 15px;
+  background: linear-gradient(140deg, #cfb7930d, transparent), #171615b3;
+  gap: 5px;
+  text-align: center;
+}
+.create-panel .cast-pool-card > span:not(.role-glyph) {
+  font:
+    400 17px/1.15 Georgia,
+    serif;
+  color: #e8d3b2;
+}
+.create-panel .cast-pool-card .role-glyph svg {
+  width: 29px;
+  height: 29px;
+}
+.create-panel .cast-pool-card .role-caption {
+  color: #c4b295;
+  font-size: 10px;
+  line-height: 1.4;
+  margin: 0;
+}
+.create-panel .cast-pool-card small {
+  color: #c5aa7c;
+  font-size: 9px;
+  text-align: center;
+}
+.create-panel .guaranteed-role {
+  border-color: #b84d409e;
+  background: linear-gradient(140deg, #a3433e22, transparent), #171615b3;
+}
+
+.create-continue > button::after,
+.join-submit > button::after {
+  content: " →";
+  display: inline-block;
+  margin-left: 12px;
+  font-size: 23px;
+  line-height: 0.7;
+  vertical-align: -1px;
+  letter-spacing: 0;
 }

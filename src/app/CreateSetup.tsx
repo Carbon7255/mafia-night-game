@@ -5,8 +5,19 @@ import {
   Timer,
   ChevronDown,
   ShieldCheck,
+  Users,
+  Monitor,
+  Minus,
+  Plus,
+  Moon,
+  Sun,
+  Vote,
+  Sunrise,
+  ScrollText,
+  LockKeyhole,
 } from "lucide-react";
 import "./create.css";
+import { RoleGlyph, roleCaptions } from "./RoleGlyph";
 import {
   recommended,
   team,
@@ -98,13 +109,13 @@ export function CreateSetup({
           HOST A PRIVATE GAME · STEP {step + 1} OF 3
         </div>
 
-        <h1>{["Set the scene.", "Choose the cast.", "Set the pace."][step]}</h1>
+        <h1>{["Create Game", "Choose the Cast", "Game Settings"][step]}</h1>
         <p className="create-subtitle">
           {
             [
-              "A private table. A few familiar faces. Nobody quite as they seem.",
-              "Choose the balance of power. Keep the identities in the shadows.",
-              "Give every secret its moment. Set the rhythm of your night.",
+              "Set the scene for tonight.",
+              "The cast changes. The secrets stay hidden.",
+              "Set the timer limits for each phase.",
             ][step]
           }
         </p>
@@ -123,67 +134,151 @@ export function CreateSetup({
               />
             </label>
 
-            <div className="create-room-pair">
-              <label>
-                Game mode
-                <select
-                  value={settings.mode}
-                  onChange={(e) =>
+            <div className="form-section-label">Game mode</div>
+            <div
+              className="mode-choice-grid"
+              role="radiogroup"
+              aria-label="Game mode"
+            >
+              {(["classic", "plus"] as const).map((mode) => (
+                <label
+                  key={mode}
+                  className={`poster-choice mode-choice ${settings.mode === mode ? "is-selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="game-mode"
+                    value={mode}
+                    checked={settings.mode === mode}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        mode: e.target.value as Settings["mode"],
+                        lineup: recommended(
+                          settings.size,
+                          e.target.value as Settings["mode"],
+                        ),
+                        custom: false,
+                      })
+                    }
+                  />
+                  <span
+                    className={`mode-portrait portrait-${mode}`}
+                    aria-hidden="true"
+                  />
+                  <strong>
+                    {mode === "classic" ? "Classic Mafia" : "Mafia Plus"}
+                  </strong>
+                  <small>
+                    {mode === "classic"
+                      ? "Classic roles. Pure deduction."
+                      : "Hidden powers. More possibilities."}
+                  </small>
+                </label>
+              ))}
+            </div>
+            <div className="player-selector">
+              <span className="form-section-label">Players</span>
+              <span className="player-stepper">
+                <button
+                  type="button"
+                  className="stepper-button"
+                  aria-label="Fewer players"
+                  disabled={settings.size <= 8}
+                  onClick={() =>
                     setSettings({
                       ...settings,
-                      mode: e.target.value as Settings["mode"],
-                      lineup: recommended(
-                        settings.size,
-                        e.target.value as Settings["mode"],
-                      ),
-                      custom: false,
+                      size: settings.size - 1,
+                      lineup: recommended(settings.size - 1, settings.mode),
+                      vests: 1,
                     })
                   }
                 >
-                  <option value="plus">Mafia Plus</option>
-                  <option value="classic">Classic Mafia</option>
-                </select>
-              </label>
-
-              <label>
-                Players
-                <select
-                  value={settings.size}
-                  onChange={(e) => {
-                    const size = Number(e.target.value);
-
+                  <Minus />
+                </button>
+                <span className="player-count-control">
+                  <Users aria-hidden="true" />
+                  <select
+                    aria-label="Number of players"
+                    value={settings.size}
+                    onChange={(e) => {
+                      const size = Number(e.target.value);
+                      setSettings({
+                        ...settings,
+                        size,
+                        lineup: recommended(size, settings.mode),
+                        vests: 1,
+                      });
+                    }}
+                  >
+                    {Array.from({ length: 9 }, (_, i) => (
+                      <option key={i} value={i + 8}>
+                        {i + 8}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+                <button
+                  type="button"
+                  className="stepper-button"
+                  aria-label="More players"
+                  disabled={settings.size >= 16}
+                  onClick={() =>
                     setSettings({
                       ...settings,
-                      size,
-                      lineup: recommended(size, settings.mode),
+                      size: settings.size + 1,
+                      lineup: recommended(settings.size + 1, settings.mode),
                       vests: 1,
-                    });
-                  }}
+                    })
+                  }
                 >
-                  {Array.from({ length: 9 }, (_, i) => (
-                    <option key={i} value={i + 8}>
-                      {i + 8} players
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  <Plus />
+                </button>
+              </span>
+              <small className="selection-caption">
+                8–16 players · Every seat must be filled to start
+              </small>
             </div>
-
-            <label>
-              Playing style
-              <select
-                value={settings.playingStyle}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    playingStyle: e.target.value as Settings["playingStyle"],
-                  })
-                }
-              >
-                <option value="in-person">In Person</option>
-                <option value="online">Online · external voice chat</option>
-              </select>
-            </label>
+            <div className="form-section-label">Playing style</div>
+            <div
+              className="mode-choice-grid"
+              role="radiogroup"
+              aria-label="Playing style"
+            >
+              {(["in-person", "online"] as const).map((style) => (
+                <label
+                  key={style}
+                  className={`poster-choice style-choice ${settings.playingStyle === style ? "is-selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="playing-style"
+                    value={style}
+                    checked={settings.playingStyle === style}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        playingStyle: e.target
+                          .value as Settings["playingStyle"],
+                      })
+                    }
+                  />
+                  {style === "in-person" ? (
+                    <Users aria-hidden="true" />
+                  ) : (
+                    <Monitor aria-hidden="true" />
+                  )}
+                  <strong>
+                    {style === "in-person" ? "In Person" : "Online"}
+                  </strong>
+                  <small>
+                    {style === "in-person"
+                      ? "Together in the same room."
+                      : "Remote play. Use your own call app."}
+                  </small>
+                </label>
+              ))}
+            </div>
 
             <p className="muted">
               {settings.playingStyle === "online"
@@ -191,13 +286,18 @@ export function CreateSetup({
                 : "Play together using your own devices. No camera or microphone access."}{" "}
               This choice stays fixed for the game.
             </p>
-
-            <p className="muted">
-              The game starts once every configured seat is filled.
-            </p>
           </>
         ) : step === 1 ? (
           <>
+            <div className="cast-context">
+              <span>
+                <Users size={16} /> {settings.size} players
+              </span>
+              <span>
+                <VenetianMask size={16} />{" "}
+                {settings.mode === "plus" ? "Mafia Plus" : "Classic Mafia"}
+              </span>
+            </div>
             <div className="actions">
               {btn(
                 settings.custom ? "Use recommended" : "Recommended lineup",
@@ -250,9 +350,10 @@ export function CreateSetup({
 
             {plusV8 && <div className="eyebrow">MAFIA CONFIGURATION</div>}
 
-            <div className="role-counts">
+            <div className="role-counts cast-config">
               {editableRoles.map((r) => (
-                <label key={r}>
+                <label key={r} className={`cast-card ${team(r).toLowerCase()}`}>
+                  <RoleGlyph role={r} />
                   <span>
                     {label(r, settings.mode)}
                     <small>{team(r)} team</small>
@@ -332,8 +433,13 @@ export function CreateSetup({
 
                 <div className="role-counts">
                   {possibleTownRoles.map((r) => (
-                    <div className="player" key={r}>
+                    <div
+                      className={`player cast-pool-card ${["Detective", "Doctor"].includes(r) ? "guaranteed-role" : ""}`}
+                      key={r}
+                    >
+                      <RoleGlyph role={r} />
                       <span>{label(r, settings.mode)}</span>
+                      <p className="role-caption">{roleCaptions[r]}</p>
 
                       <small>
                         {r === "Detective" || r === "Doctor"
@@ -369,7 +475,7 @@ export function CreateSetup({
           </>
         ) : (
           <>
-            <div className="fields-grid">
+            <div className="fields-grid timer-card-grid">
               {(
                 [
                   "night",
@@ -380,35 +486,82 @@ export function CreateSetup({
                   "results",
                 ] as const
               ).map((k) => (
-                <label key={k}>
-                  {
+                <div key={k} className={`timer-card timer-${k}`}>
+                  <span className="timer-card-title">
+                    {k === "night" ? (
+                      <Moon />
+                    ) : k === "voting" ? (
+                      <Vote />
+                    ) : k === "morning" ? (
+                      <Sunrise />
+                    ) : k === "results" ? (
+                      <ScrollText />
+                    ) : (
+                      <Sun />
+                    )}
                     {
-                      night: "Night actions",
-                      minDiscussion: "Minimum discussion",
-                      maxDiscussion: "Maximum discussion",
-                      voting: "Voting target",
-                      morning: "Morning results",
-                      results: "Voting results",
-                    }[k]
-                  }
-
-                  <span className="input-unit">
-                    <input
-                      type="number"
-                      min="1"
-                      max="3600"
-                      value={settings[k]}
-                      onChange={(e) =>
+                      {
+                        night: "Night actions",
+                        minDiscussion: "Minimum discussion",
+                        maxDiscussion: "Maximum discussion",
+                        voting: "Voting target",
+                        morning: "Morning results",
+                        results: "Voting results",
+                      }[k]
+                    }
+                  </span>
+                  <span className="timer-clock">
+                    {Math.floor(settings[k] / 60)}:
+                    {String(settings[k] % 60).padStart(2, "0")}
+                  </span>
+                  <span className="timer-adjustment">
+                    <button
+                      type="button"
+                      className="stepper-button"
+                      aria-label={`Decrease ${k} by 15 seconds`}
+                      disabled={settings[k] <= 1}
+                      onClick={() =>
                         setSettings({
                           ...settings,
-                          [k]: Number(e.target.value),
+                          [k]: Math.max(1, settings[k] - 15),
                         })
                       }
-                    />
+                    >
+                      <Minus />
+                    </button>
+                    <span className="input-unit">
+                      <input
+                        type="number"
+                        min="1"
+                        max="3600"
+                        value={settings[k]}
+                        aria-label={`${k} duration in seconds`}
+                        onChange={(e) =>
+                          setSettings({
+                            ...settings,
+                            [k]: Number(e.target.value),
+                          })
+                        }
+                      />
 
-                    <small>seconds</small>
+                      <small>sec</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="stepper-button"
+                      aria-label={`Increase ${k} by 15 seconds`}
+                      disabled={settings[k] >= 3600}
+                      onClick={() =>
+                        setSettings({
+                          ...settings,
+                          [k]: Math.min(3600, settings[k] + 15),
+                        })
+                      }
+                    >
+                      <Plus />
+                    </button>
                   </span>
-                </label>
+                </div>
               ))}
             </div>
 

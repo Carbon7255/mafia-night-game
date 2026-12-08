@@ -49,6 +49,7 @@ import { GameHeading } from "./GameHeading";
 import { WhisperBoard } from "./NightSignal";
 import { Home } from "./Home";
 import { CreateSetup } from "./CreateSetup";
+import { JoinGame } from "./JoinGame";
 import { VoteResults } from "./VoteResults";
 import { MorningBriefing } from "./MorningBriefing";
 import { PlayerList } from "./PlayerList";
@@ -660,51 +661,9 @@ export default function App() {
                 }}
               />
             ) : screen === "join" ? (
-              <>
-                <div className="eyebrow">YOUR INVITATION TO THE NIGHT</div>
-                <h1>Take your seat.</h1>
-                <section className="card">
-                  <label>
-                    Your display name
-                    <input
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      maxLength={24}
-                    />
-                  </label>
-                  <label>
-                    Room code
-                    <input
-                      className="code-input"
-                      value={code}
-                      onChange={(e) =>
-                        setCode(
-                          e.target.value
-                            .toUpperCase()
-                            .replace(/[^A-Z2-9]/g, "")
-                            .slice(0, 6),
-                        )
-                      }
-                      placeholder="ABC234"
-                    />
-                  </label>
-                  {btn(
-                    "Join private room",
-                    () => {
-                      localStorage.setItem("mn.name", name.trim());
-                      void run("join", { name });
-                    },
-                    false,
-                    code.length !== 6 || !name.trim(),
-                  )}
-                  <button
-                    className="text-button"
-                    onClick={() => setScreen("recover")}
-                  >
-                    Reclaim an existing seat <ArrowRight size={15} />
-                  </button>
-                </section>
-              </>
+              <JoinGame
+                {...{ name, code, setName, setCode, setScreen, run, btn }}
+              />
             ) : screen === "recover" ? (
               <>
                 <div className="eyebrow">PICK UP WHERE YOU LEFT OFF</div>
