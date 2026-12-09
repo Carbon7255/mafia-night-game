@@ -65,7 +65,9 @@ describe("configuration", () => {
       expect(r.filter((x) => team(x) === "Mafia")).toHaveLength(
         [2, 2, 3, 3, 4, 4, 5, 5, 6][n - 8],
       );
-      expect(r.includes("Bodyguard")).toBe(n >= 12);
+      expect(
+        r.filter((role) => team(role) === "Town" && role !== "Town"),
+      ).toEqual(["Detective", "Doctor"]);
       expect(validateSettings({ ...defaults, size: n, lineup: r })).toEqual([]);
       expect(recommended(n, "classic")).toHaveLength(n);
     });

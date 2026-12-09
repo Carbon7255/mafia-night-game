@@ -30,23 +30,17 @@ it.each([8, 9, 10, 11, 12, 13, 14, 15, 16])(
   "new Plus games have the approved Mafia team size at %i players",
   (size) => {
     const lineup = recommended(size);
-    const previous = recommended(size, "plus", 2);
     expect(lineup).toHaveLength(size);
     const count = [2, 2, 3, 3, 4, 4, 5, 5, 6][size - 8];
     expect(lineup.filter((r) => team(r) === "Mafia")).toHaveLength(count);
     expect(lineup.filter((r) => r === "Godfather")).toHaveLength(1);
     expect(lineup).not.toContain("Killer");
     expect(lineup.filter((r) => r === "Mafia")).toHaveLength(count - 1);
-    expect(lineup.filter((r) => team(r) === "Town" && r !== "Town")).toEqual(
-      previous
-        .filter((r) => team(r) === "Town" && r !== "Town")
-        .map((r) => (r === "Hitman" ? "Heir" : r)),
-    );
-    expect(lineup.filter((r) => r === "Town")).toHaveLength(
-      size -
-        count -
-        previous.filter((r) => team(r) === "Town" && r !== "Town").length,
-    );
+    expect(lineup.filter((r) => team(r) === "Town" && r !== "Town")).toEqual([
+      "Detective",
+      "Doctor",
+    ]);
+    expect(lineup.filter((r) => r === "Town")).toHaveLength(size - count - 2);
     expect(validateSettings({ ...defaults, size, lineup })).toEqual([]);
   },
 );
@@ -82,7 +76,7 @@ it("Godfather's existing shot is not converted into a sacrifice and Bodyguard ca
   expect(guard.vests).toBe(0);
   expect(gf.bullet).toBe(false);
 });
-it("new Godfather shots unlock on Day 2 discussion without requiring a teammate's death", () => {
+it("persisted v7 Godfather shots unlock on Day 2 discussion", () => {
   const g = fixture();
   const gf = g.players.find((p) => p.role === "Godfather")!;
   const killer = g.players.find((p) => p.role === "Mafia")!;

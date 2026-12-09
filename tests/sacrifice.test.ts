@@ -15,7 +15,10 @@ function fixture(size = 16) {
     { ...defaults, size },
     1000,
   );
-  g.players = recommended(size).map((_, i) =>
+  // Persisted v7 matches retain the sacrifice shot. New v8 rooms do not.
+  g.rulesVersion = 7;
+  delete g.analystAtNight;
+  g.players = recommended(size, "plus", 7).map((_, i) =>
     newPlayer(String(i), `u${i}`, `P${i}`, 1000),
   );
   e.start(g, g.host, 1000, random);

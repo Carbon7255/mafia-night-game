@@ -56,7 +56,9 @@ it("the collective highest choice produces one night casualty, with no Godfather
   const g = fixture(),
     mafia = g.players.filter((p) => team(p.role) === "Mafia"),
     target = g.players.find((p) => p.role === "Doctor")!,
-    spared = g.players.find((p) => p.role === "Spy")!;
+    spared = g.players.find(
+      (p) => team(p.role) === "Town" && p.role !== "Doctor",
+    )!;
   for (const [i, p] of mafia.entries())
     g.actions[p.id] = {
       target: i === 0 || i === 5 ? spared.id : target.id,
@@ -72,17 +74,29 @@ it("an equal highest tie is random rather than decided by Godfather", () => {
   const g = fixture(),
     mafia = g.players.filter((p) => team(p.role) === "Mafia"),
     gfTarget = g.players.find((p) => p.role === "Doctor")!,
-    other = g.players.find((p) => p.role === "Spy")!;
+    other = g.players.find(
+      (p) => team(p.role) === "Town" && p.role !== "Doctor",
+    )!;
   for (const [i, p] of mafia.entries())
     g.actions[p.id] = {
       target: i < 3 ? gfTarget.id : other.id,
       active: false,
       confirmed: true,
     };
-  e.resolveNight(g, g.deadline!, random);
+  // Numeric seat IDs enumerate in numeric order, independently of ballot order.
+  const tied = [gfTarget.id, other.id].sort((a, b) => Number(a) - Number(b));
+  const alternate = structuredClone(g);
+  e.resolveNight(g, g.deadline!, () => tied.indexOf(other.id));
   expect(gfTarget.alive).toBe(true);
   expect(other.alive).toBe(false);
   expect(g.deaths).toHaveLength(1);
+  e.resolveNight(alternate, alternate.deadline!, () =>
+    tied.indexOf(gfTarget.id),
+  );
+  expect(alternate.players.find((p) => p.id === gfTarget.id)!.alive).toBe(
+    false,
+  );
+  expect(alternate.players.find((p) => p.id === other.id)!.alive).toBe(true);
 });
 it("team sizes include the final 14-player and 16-player corrections", () => {
   for (let size = 8; size <= 16; size++) {

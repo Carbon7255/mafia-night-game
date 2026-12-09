@@ -168,6 +168,7 @@ function fixture(n = 16) {
     vests: r === "Bodyguard" ? 1 : 0,
   }));
   g.rulesVersion = 2;
+  delete g.analystAtNight; // Absent on already-assigned v2 rooms.
   g.phase = "reveal";
   g.deadline = 2000;
   e.advance(g, 2000, seeded());

@@ -237,8 +237,11 @@ it.each(["in-person", "online"] as const)(
       settings: { ...defaults, size: 16, playingStyle, minDiscussion: 1 },
     });
     const code = made.code;
-    // An existing v2 lobby keeps its original roles after the v3 rollout.
-    await db.doc(`gamesV2/${code}`).update({ rulesVersion: 2 });
+    // Model a persisted v2 lobby, before nighttime Analyst was introduced.
+    await db.doc(`gamesV2/${code}`).update({
+      rulesVersion: 2,
+      analystAtNight: false,
+    });
     const credentials = new Map<string, string>([[host.uid, made.recovery]]);
     for (let i = 1; i < clients.length; i++) {
       const joined = await call(clients[i], "join", {

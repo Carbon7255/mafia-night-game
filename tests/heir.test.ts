@@ -21,6 +21,37 @@ function fixture() {
     newPlayer(String(i), `u${i}`, `P${i}`, 1000),
   );
   engine.start(g, g.host, 1000, random);
+  // Explicit assigned v8 scenario; randomized production deals need not include Heir.
+  const roles: Role[] = [
+    "Godfather",
+    ...Array<Role>(5).fill("Mafia"),
+    "Detective",
+    "Doctor",
+    "Spy",
+    "Heir",
+    "Analyst",
+    "Bodyguard",
+    "Town",
+    "Town",
+    "Town",
+    "Town",
+  ];
+  const covers: Role[] = [
+    "Lawyer",
+    "Interrogator",
+    "Informant",
+    "Mayor",
+    "Journalist",
+    "Judge",
+  ];
+  g.players.forEach((p, i) => {
+    delete p.originalRole;
+    p.role = roles[i];
+    p.vests = p.role === "Bodyguard" ? 1 : 0;
+    if (p.role === "Heir") p.originalRole = "Heir";
+    if (team(p.role) === "Mafia") p.secretIdentity = covers.pop()!;
+    else delete p.secretIdentity;
+  });
   engine.advance(g, g.deadline!, random);
   return g;
 }
@@ -72,13 +103,12 @@ it("Heir can inherit on a later day, keeps spent powers spent, and never inherit
   const g = fixture(),
     heir = person(g, "Heir"),
     analyst = person(g, "Analyst"),
-    doctor = person(g, "Doctor"),
-    gf = person(g, "Godfather");
+    doctor = person(g, "Doctor");
   g.day = 3;
   g.phase = "discussion";
   analyst.used = true;
   g.reports[analyst.id] = [{ night: 2, text: "PRIVATE ANALYST RESULT" }];
-  engine.shoot(g, gf, analyst.id, 10000);
+  voteOut(g, analyst.id);
   expect(heir.role).toBe("Analyst");
   expect(heir.used).toBe(true);
   expect(engine.privateView(g, heir).analystTargets).toEqual([]);
@@ -115,12 +145,11 @@ it("a dead Heir never inherits and a canceled vote is not a death", () => {
 it("an inherited vest retains its remaining charge without copying active protection", () => {
   const g = fixture(),
     heir = person(g, "Heir"),
-    guard = person(g, "Bodyguard"),
-    gf = person(g, "Godfather");
+    guard = person(g, "Bodyguard");
   g.day = 2;
   g.phase = "discussion";
   guard.guard = person(g, "Doctor").id;
-  engine.shoot(g, gf, guard.id, 2000);
+  voteOut(g, guard.id);
   expect(heir.role).toBe("Bodyguard");
   expect(heir.vests).toBe(1);
   expect(heir.guard).toBe(null);
