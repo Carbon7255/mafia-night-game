@@ -671,3 +671,84 @@
 .game-info .rule-sections > .reference-row summary small {
   color: #bbaa90;
 }
+/* How to Play uses the same centered wordmark and compact status as setup. */
+.app[data-screen="rules"] > header {
+  height: 60px;
+  padding: 0 14px;
+  border: 0;
+  background: #191817f2;
+}
+.app[data-screen="rules"] > header .brand {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  min-height: 54px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.5em;
+  line-height: 1.5;
+  color: #efddc0;
+}
+.app[data-screen="rules"] > header .brand b {
+  color: #efddc0;
+  font-weight: 400;
+}
+.app[data-screen="rules"] > header .brand-mark,
+.app[data-screen="rules"] > header .edition,
+.app[data-screen="rules"] > header .profile-button,
+.app[data-screen="rules"] > header .brand::after {
+  display: none;
+}
+.app[data-screen="rules"] > header .header-right {
+  margin-left: auto;
+  align-self: flex-start;
+  padding-top: 12px;
+}
+.app[data-screen="rules"] > header .connection {
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  font-size: 9px;
+  color: #d6c1a2;
+}
+.app[data-screen="rules"] > header .status-dot {
+  background: #9cab83;
+}
+.app[data-screen="rules"] > header .offline {
+  color: #c18b78;
+}
+.app[data-screen="rules"] > header .offline .status-dot {
+  background: #bc6657;
+}
+.app[data-screen="rules"] > main > .setup > .back {
+  position: fixed;
+  z-index: 20;
+  top: 9px;
+  left: max(14px, env(safe-area-inset-left));
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  font-size: 0;
+  line-height: 0;
+  border: 1px solid #cfbfa16b;
+  border-radius: 50%;
+  background: #171615;
+  color: #f0dec0;
+}
+.app[data-screen="rules"] > main > .setup > .back svg {
+  width: 22px;
+  height: 22px;
+}
