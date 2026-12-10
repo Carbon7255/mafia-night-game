@@ -1,0 +1,225 @@
+/* Settings share the warm noir palette of the menu and setup screens. */
+.app[data-screen="profile"],
+.modal.noir-settings {
+  --ink: #eedfc8;
+  --muted: #bcae9a;
+  --paper: #191817;
+  --card: #211d19;
+  --raised: #302720;
+  --line: #c8aa7940;
+  --accent: #a3433e;
+  color: #eedfc8;
+  color-scheme: dark;
+}
+.app[data-screen="profile"] {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 100% 0, #6b292735, transparent 55%), #191817;
+}
+.app[data-screen="profile"] > header {
+  background: #191817eb;
+  border-color: #c8aa7933;
+}
+.app[data-screen="profile"] .brand,
+.app[data-screen="profile"] .profile-button {
+  color: #eedfc8;
+}
+.app[data-screen="profile"] .setup {
+  margin-top: 16px;
+}
+.app[data-screen="profile"] .setup > .back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  margin: 0 0 22px;
+  border: 1px solid #c8aa7970;
+  border-radius: 50%;
+  background: #171615;
+  color: #eedfc8;
+  font-size: 0;
+  line-height: 0;
+  gap: 0;
+}
+.app[data-screen="profile"] .setup > .back svg {
+  width: 22px;
+  height: 22px;
+}
+.app[data-screen="profile"] .setup > h1 {
+  font:
+    400 38px/1.1 Georgia,
+    serif;
+  color: #f4e2c6;
+  margin: 8px 0 24px;
+}
+.app[data-screen="profile"] .setup > .eyebrow {
+  color: #c6a67c;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+}
+.app[data-screen="profile"] .card {
+  background: linear-gradient(135deg, #a3433e12, transparent 70%), #211d19;
+  border: 1px solid #c8aa7950;
+  border-radius: 20px;
+  padding: 22px;
+}
+.app[data-screen="profile"] label,
+.modal.noir-settings label {
+  color: #decaac;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.app[data-screen="profile"] input,
+.modal.noir-settings input,
+.modal.noir-settings select {
+  background: #171615;
+  border: 1px solid #c8aa7970;
+  color: #f3e1c6;
+  -webkit-text-fill-color: #f3e1c6;
+  border-radius: 12px;
+  min-height: 48px;
+  padding: 12px;
+}
+.app[data-screen="profile"] input:focus-visible,
+.modal.noir-settings input:focus-visible,
+.modal.noir-settings select:focus-visible {
+  outline: 2px solid #c59c67;
+  outline-offset: 2px;
+}
+.app[data-screen="profile"] .card > button:not(.secondary),
+.modal.noir-settings
+  > button:not(.secondary):not(.menu-item):not(.text-button) {
+  background: linear-gradient(110deg, #ad4038, #87302d);
+  border: 1px solid #c66a55;
+  color: #ffead0;
+  border-radius: 999px;
+}
+.app[data-screen="profile"] .card > button {
+  width: 100%;
+}
+.app[data-screen="profile"] .secondary,
+.modal.noir-settings .secondary {
+  background: #29221c;
+  color: #f0d8b6;
+  border: 1px solid #b69a6d70;
+}
+.app[data-screen="profile"] .muted,
+.modal.noir-settings .muted {
+  color: #bbac97;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.app[data-screen="profile"] .bottom-nav {
+  background: #191817f2;
+  border-color: #c8aa7940;
+}
+.app[data-screen="profile"] .bottom-nav button {
+  color: #bda98c;
+}
+.app[data-screen="profile"] .bottom-nav button[aria-current="page"] {
+  background: #a3433e30;
+  color: #f5d5ae;
+}
+.app[data-screen="profile"] footer {
+  color: #bcae9a;
+  border-color: #c8aa7933;
+}
+.app[data-screen="profile"] footer button {
+  color: #d1b38a;
+}
+.modal.noir-settings {
+  background:
+    radial-gradient(ellipse at 100% 0, #a3433e1a, transparent 60%), #191817;
+  border: 1px solid #c8aa7970;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 20px max(22px, env(safe-area-inset-bottom));
+}
+.modal.noir-settings::before {
+  background: #bda27a70;
+}
+.modal.noir-settings > .modal-heading {
+  top: -18px;
+  margin: 0 0 18px;
+  padding: 8px 0 12px;
+  background: #191817;
+}
+.modal.noir-settings .modal-heading button {
+  background: transparent;
+  color: #d9c3a2;
+}
+.modal.noir-settings > .eyebrow {
+  color: #bd9b70;
+  font-size: 9px;
+}
+.modal.noir-settings h2 {
+  font:
+    400 31px/1.15 Georgia,
+    serif;
+  color: #f4e1c3;
+  margin: 6px 0 22px;
+}
+.modal.noir-settings h3 {
+  font:
+    400 23px/1.2 Georgia,
+    serif;
+  color: #edcfaa;
+}
+.modal.noir-settings p {
+  color: #c9b9a2;
+  line-height: 1.65;
+  font-size: 12px;
+}
+.modal.noir-settings .menu-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 13px 12px;
+  min-height: 48px;
+  background: #211d19;
+  border: 1px solid #b4966c40;
+  border-radius: 12px;
+  color: #eedbc0;
+  font-size: 13px;
+}
+.modal.noir-settings .menu-item > svg:first-child {
+  color: #cca475;
+}
+.modal.noir-settings .menu-item > svg:last-child {
+  margin-left: auto;
+  color: #ac8f69;
+}
+.modal.noir-settings .menu-item:hover:not(:disabled) {
+  background: #39251f;
+  border-color: #b6755e;
+}
+.modal.noir-settings .danger-box {
+  background: #55262240;
+  border: 1px solid #ad5d4c70;
+  color: #ead0ad;
+}
+.modal.noir-settings .divider {
+  background: #c8aa7933;
+}
+.modal.noir-settings option {
+  background: #191817;
+  color: #eedfc8;
+}
+@media (min-width: 700px) {
+  .modal.noir-settings {
+    border-radius: 22px;
+  }
+}
+/* Menu pages use their own back controls; no floating navigation space. */
+.app:is(
+    [data-screen="rules"],
+    [data-screen="profile"],
+    [data-screen="recover"],
+    [data-screen="owner"]
+  )
+  > main.shell {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}

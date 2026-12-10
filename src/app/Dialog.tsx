@@ -3,9 +3,11 @@ export function Dialog({
   children,
   label,
   onClose,
+  className = "",
 }: {
   children: ReactNode;
   label: string;
+  className?: string;
   onClose?: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -62,7 +64,7 @@ export function Dialog({
     >
       <section
         ref={ref}
-        className="modal"
+        className={`modal ${className}`}
         role="dialog"
         aria-modal="true"
         aria-label={label}

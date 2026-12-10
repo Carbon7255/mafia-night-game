@@ -20,7 +20,6 @@ import {
   Crown,
   LogOut,
   UserRound,
-  House,
 } from "lucide-react";
 import {
   auth,
@@ -56,6 +55,7 @@ import { PlayerList } from "./PlayerList";
 import { Guide } from "./Guide";
 import { GameInfo } from "./GameInfo";
 import { Dialog } from "./Dialog";
+import "./settings.css";
 import { OwnerDashboard } from "./OwnerDashboard";
 type Screen =
   | "home"
@@ -729,7 +729,7 @@ export default function App() {
             ) : screen === "profile" ? (
               <>
                 <div className="eyebrow">ONE IDENTITY. EVERY NIGHT.</div>
-                <h1>My profile.</h1>
+                <h1>Settings</h1>
                 <section className="card">
                   <label>
                     Display name
@@ -774,67 +774,38 @@ export default function App() {
           </button>
         </footer>
       </main>
-      <nav
-        className="bottom-nav"
-        aria-label={screen === "game" ? "Game navigation" : "Main navigation"}
-      >
-        {screen === "game" ? (
-          <>
-            <button
-              aria-pressed={panel === "role"}
-              onClick={() => setPanel("role")}
-            >
-              <Shield />
-              <span>My role</span>
-            </button>
-            <button
-              aria-pressed={panel === "info"}
-              onClick={() => setPanel("info")}
-            >
-              <Users />
-              <span>The table</span>
-            </button>
-            <button
-              aria-pressed={panel === "rules"}
-              onClick={() => setPanel("rules")}
-            >
-              <BookOpen />
-              <span>Guide</span>
-            </button>
-            <button
-              aria-pressed={panel === "menu"}
-              onClick={() => setPanel("menu")}
-            >
-              <Menu />
-              <span>More</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              aria-current={screen === "home" ? "page" : undefined}
-              onClick={() => setScreen("home")}
-            >
-              <House />
-              <span>Home</span>
-            </button>
-            <button
-              aria-current={screen === "rules" ? "page" : undefined}
-              onClick={() => setScreen("rules")}
-            >
-              <BookOpen />
-              <span>Playbook</span>
-            </button>
-            <button
-              aria-current={screen === "profile" ? "page" : undefined}
-              onClick={() => setScreen("profile")}
-            >
-              <UserRound />
-              <span>Profile</span>
-            </button>
-          </>
-        )}
-      </nav>
+      {screen === "game" && (
+        <nav className="bottom-nav" aria-label="Game navigation">
+          <button
+            aria-pressed={panel === "role"}
+            onClick={() => setPanel("role")}
+          >
+            <Shield />
+            <span>My role</span>
+          </button>
+          <button
+            aria-pressed={panel === "info"}
+            onClick={() => setPanel("info")}
+          >
+            <Users />
+            <span>The table</span>
+          </button>
+          <button
+            aria-pressed={panel === "rules"}
+            onClick={() => setPanel("rules")}
+          >
+            <BookOpen />
+            <span>Guide</span>
+          </button>
+          <button
+            aria-pressed={panel === "menu"}
+            onClick={() => setPanel("menu")}
+          >
+            <Menu />
+            <span>More</span>
+          </button>
+        </nav>
+      )}
 
       {endGameOpen && room && host && room.phase !== "over" && (
         <Dialog
@@ -913,6 +884,11 @@ export default function App() {
       {panel && (
         <Dialog
           key={panel}
+          className={
+            ["menu", "profile", "recovery"].includes(panel)
+              ? "noir-settings"
+              : ""
+          }
           label={
             panel === "role"
               ? "My private role"
@@ -944,7 +920,8 @@ export default function App() {
           </div>
           {panel === "menu" ? (
             <>
-              <h2>At your table.</h2>
+              <span className="eyebrow">YOUR PRIVATE TABLE</span>
+              <h2>Game settings</h2>
               {(
                 [
                   ["role", "My Role", Shield],
