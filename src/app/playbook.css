@@ -1104,3 +1104,65 @@
 .guide .objective-cards .objective > span:not(.guide-team-icon) {
   color: #d1b68a;
 }
+/* Identical segmented controls for mode and Playbook section. */
+.guide > .segmented,
+.guide > .guide-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 4px;
+  margin: 0;
+  background: #211d19;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.guide > .segmented > button,
+.guide > .guide-tabs > button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #cbb69a;
+  font-size: 12px;
+  box-shadow: none;
+}
+.guide > .segmented > button[aria-pressed="true"],
+.guide > .guide-tabs > button[aria-pressed="true"] {
+  background: #7f302b;
+  border: 1px solid #b76c54;
+  color: #fff0d7;
+}
+.guide > .segmented > button:hover:not(:disabled),
+.guide > .guide-tabs > button:hover:not(:disabled) {
+  background: #382a22;
+  color: #ffe5bf;
+}
+.guide > .segmented > button[aria-pressed="true"]:hover,
+.guide > .guide-tabs > button[aria-pressed="true"]:hover {
+  background: #944039;
+}
+/* Phase choices never pick up the legacy ivory hover/selected backgrounds. */
+.guide .round-walkthrough .flow-picker > button {
+  background: #211d19;
+  color: #dfc8a6;
+  border: 1px solid #a3865a50;
+  box-shadow: none;
+}
+.guide .round-walkthrough .flow-picker > button[aria-pressed="true"] {
+  background: #50251f;
+  border-color: #c18465;
+  color: #fff0d7;
+  box-shadow: none;
+}
+.guide .round-walkthrough .flow-picker > button:hover:not(:disabled),
+.guide .round-walkthrough .flow-picker > button:active:not(:disabled) {
+  background: #382a22;
+  color: #ffe5bf;
+}
+.guide .round-walkthrough .flow-picker > button[aria-pressed="true"]:hover,
+.guide .round-walkthrough .flow-picker > button[aria-pressed="true"]:active {
+  background: #643128;
+}
