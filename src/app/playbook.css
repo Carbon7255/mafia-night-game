@@ -1,12 +1,12 @@
-/* Fixed frames, scrollable reading windows. */
+/* Normal page flow; only role notes use a bounded reading window. */
 .role-deck {
   --ink: #f5e4cb;
   --muted: #c0af97;
   --line: #96774c66;
-  --paper: #08111a;
-  --raised: #14243a;
+  --paper: #191817;
+  --raised: #302720;
   --accent: #d6b27d;
-  height: min(740px, calc(100dvh - 170px));
+  height: auto;
   min-height: 0;
   width: 100%;
   display: flex;
@@ -14,7 +14,7 @@
   overflow: hidden;
   border: 1px solid #a28254;
   border-radius: 18px;
-  background: #071019;
+  background: #191817;
   color: var(--ink);
   text-align: left;
 }
@@ -42,8 +42,8 @@
 }
 .role-deck-viewport {
   display: flex;
-  flex: 1;
-  min-height: 0;
+  align-items: flex-start;
+  flex: none;
   width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
@@ -57,15 +57,10 @@
 .role-deck-page {
   flex: 0 0 100%;
   width: 100%;
-  height: 100%;
+  height: auto;
   min-width: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  overscroll-behavior-y: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #987a50 #09131f;
 }
 .role-deck-page:focus-visible {
   outline: 2px solid #d2ad75;
@@ -76,9 +71,14 @@
   border-radius: 0;
 }
 .role-deck-notes {
+  max-height: min(560px, max(220px, calc(100dvh - 220px)));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a08a6b #191817;
   padding: 20px 18px;
   background:
-    radial-gradient(ellipse at 100% 0, #152b4770, transparent 70%), #08111a;
+    radial-gradient(ellipse at 100% 0, #a3433e20, transparent 70%), #191817;
 }
 .role-notes-content h2 {
   font:
@@ -121,7 +121,7 @@
 .role-deck-notes button {
   color: #ead8bc;
   border-color: #a28254;
-  background: #14243a;
+  background: #302720;
 }
 .role-deck-navigation {
   display: flex;
@@ -157,13 +157,12 @@
 .modal:has(.role-deck),
 .modal:has(> .guide),
 .modal:has(> .game-info) {
-  height: min(900px, calc(100dvh - 20px));
+  height: auto;
   max-height: calc(100dvh - 20px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  display: block;
+  overflow: auto;
   padding: 12px;
-  background: #0c141d;
+  background: #191817;
   color: #f3e0c1;
   border: 1px solid #aa8857;
 }
@@ -195,17 +194,17 @@
 .guide {
   --ink: #f0dfc5;
   --muted: #bcab94;
-  --paper: #0c141d;
-  --card: #111d2a;
-  --raised: #18283c;
+  --paper: #191817;
+  --card: #211d19;
+  --raised: #302720;
   --line: #a3865a50;
   --accent: #d1ad78;
   color: var(--ink);
-  height: 100%;
+  height: auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
   gap: 9px;
 }
 .playbook-heading h2 {
@@ -232,7 +231,7 @@
 .guide .segmented button {
   min-height: 40px;
   color: #bca98c;
-  background: #101b29;
+  background: #211d19;
   border-color: #ad8c564d;
   padding: 8px;
   font-size: 12px;
@@ -244,13 +243,8 @@
   border-color: #a4824b;
 }
 .guide-content {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding-right: 3px;
-  scrollbar-width: thin;
-  scrollbar-color: #9e8053 #0c141d;
+  overflow: visible;
+  padding: 0;
 }
 .guide .illustrated-library {
   display: grid;
@@ -263,7 +257,7 @@
   overflow: hidden;
   border: 1px solid #ad8c5666;
   border-radius: 14px;
-  background: #06101b;
+  background: #171615;
   text-align: center;
 }
 .guide .role-cover .noir-role-card {
@@ -360,7 +354,7 @@
 }
 .guide .search-field input {
   color: #e6d4b7;
-  background: #101d2b;
+  background: #211d19;
   border-color: #a3865a50;
 }
 .guide .search-field {
@@ -370,7 +364,7 @@
   margin: 0 0 10px;
 }
 .guide .filter-row button {
-  background: #152237;
+  background: #25201b;
   color: #cbb79a;
   border-color: #a3865a50;
 }
@@ -380,7 +374,7 @@
 }
 .guide .reference-row,
 .game-info .reference-row {
-  background: #122031;
+  background: #211d19;
   border: 1px solid #a3865a40;
   border-radius: 12px;
   margin: 8px 0;
@@ -420,7 +414,7 @@
 .guide .story-note,
 .guide .objective,
 .guide .round-walkthrough {
-  background: #111e2e;
+  background: #211d19;
   color: #e7d3b1;
   border-color: #a3865a44;
 }
@@ -436,24 +430,23 @@
   color: #c9b89b;
 }
 .guide .flow-picker button {
-  background: #0b1623;
+  background: #171615;
   color: #e1cbaa;
   border-color: #a3865a44;
 }
 .guide .flow-picker button[aria-pressed="true"] {
-  background: #293449;
+  background: #6f2b27;
   border-color: #c4a16c;
 }
 .game-info {
   --ink: #f0dfc5;
   --muted: #bcab94;
-  --paper: #0c141d;
-  --card: #111d2a;
-  --raised: #18283c;
+  --paper: #191817;
+  --card: #211d19;
+  --raised: #302720;
   --line: #a3865a50;
   --accent: #d1ad78;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
   scrollbar-width: thin;
   padding-right: 4px;
   color: #e4cfac;
@@ -472,7 +465,7 @@
 }
 .game-info .info-stats {
   margin: 10px 0 18px;
-  background: #132031;
+  background: #211d19;
   border-color: #a3865a44;
 }
 .game-info .info-stats strong {
@@ -480,7 +473,7 @@
 }
 .game-info .notice {
   display: block;
-  background: #101c2a;
+  background: #211d19;
   color: #e4cfac;
   border-color: #a3865a44;
   padding: 12px;
@@ -501,7 +494,7 @@
   padding: 0 0 8px;
 }
 .game-info .lineup-chips .chip {
-  background: #0b1828;
+  background: #211d19;
   color: #ead5b2;
   border-color: #a3865a44;
 }
@@ -513,29 +506,15 @@
   color: #e0ccaa;
 }
 .app[data-screen="rules"] {
-  height: 100dvh;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: #0c141d;
-}
-.app[data-screen="rules"] > header {
-  flex-shrink: 0;
+  min-height: 100dvh;
+  background: #191817;
+  color: #eedfc8;
 }
 .app[data-screen="rules"] > main.shell {
-  flex: 1;
-  min-height: 0;
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 0 12px 88px;
+  padding: 0 12px 100px;
 }
 .app[data-screen="rules"] > main > .setup {
-  height: 100%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
   width: 100%;
   margin: 0 auto;
   padding: 0;
@@ -551,40 +530,15 @@
   display: none;
 }
 .app[data-screen="rules"] > main > .setup > .card {
-  flex: 1;
-  min-height: 0;
   margin: 0;
   padding: 12px;
-  overflow: hidden;
-  background: #0c141d;
-  border-color: #a3865a44;
+  background: transparent;
+  border: 0;
 }
 .app[data-screen="rules"] > main > footer {
   display: none;
 }
-.app[data-phase="reveal"] {
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.app[data-phase="reveal"] > header {
-  height: 54px;
-  flex-shrink: 0;
-}
-.app[data-phase="reveal"] > main.shell {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  padding: 0 12px 85px;
-}
-.app[data-phase="reveal"] .game-heading,
-.app[data-phase="reveal"] .game-tools,
-.app[data-phase="reveal"] .private-reports,
-.app[data-phase="reveal"] footer {
+.app[data-phase="reveal"] .game-heading {
   display: none;
 }
 .role-reveal {
@@ -594,7 +548,7 @@
   min-height: 0;
   padding: 12px;
   margin: 0;
-  background: #0c141d;
+  background: #191817;
   color: #e9d4b2;
   border-color: #a3865a44;
   gap: 7px;
@@ -615,7 +569,7 @@
   color: #beac90;
 }
 .role-reveal > .role-deck {
-  flex: 1;
+  flex: none;
   height: auto;
 }
 .role-reveal > button {
@@ -638,4 +592,49 @@
   max-width: 680px;
   padding: 12px;
   margin: 0 auto;
+}
+
+/* Crimson selection accents and warm, readable controls throughout the Playbook. */
+.guide .guide-tabs button[aria-pressed="true"],
+.guide .segmented button[aria-pressed="true"],
+.guide .filter-row button[aria-pressed="true"] {
+  background: #7f302b;
+  border-color: #c57962;
+  color: #fff0d7;
+}
+.guide .segmented,
+.guide .guide-tabs,
+.guide .search-field {
+  background: transparent;
+}
+.guide button:hover:not(:disabled) {
+  background: #382a22;
+  color: #ffe5bf;
+}
+.guide .guide-tabs button[aria-pressed="true"]:hover,
+.guide .segmented button[aria-pressed="true"]:hover {
+  background: #944039;
+}
+.guide .flow-picker small,
+.guide .flow-picker button > span {
+  color: #ddc5a1;
+}
+.guide .story-note {
+  color: #e3ceb0;
+}
+.guide .search-field input::placeholder {
+  color: #b5a38a;
+  opacity: 1;
+}
+.guide .reference-row summary:hover {
+  background: #30251e;
+}
+.app[data-screen="rules"] > header {
+  background: #191817;
+  border-color: #c4a77940;
+  color: #eedfc8;
+}
+.app[data-screen="rules"] > header .brand,
+.app[data-screen="rules"] > header .profile-button {
+  color: #eedfc8;
 }
