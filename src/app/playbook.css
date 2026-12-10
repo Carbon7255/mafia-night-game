@@ -638,3 +638,36 @@
 .app[data-screen="rules"] > header .profile-button {
   color: #eedfc8;
 }
+/* Override the older ivory chapter surfaces in Finer points. */
+.guide .rule-sections > .reference-row,
+.game-info .rule-sections > .reference-row {
+  background: #211d19;
+  border: 1px solid #b4976d50;
+  color: #eedfc8;
+}
+.guide .rule-sections > .reference-row > summary,
+.game-info .rule-sections > .reference-row > summary {
+  background: transparent;
+  color: #eedfc8;
+}
+.guide .rule-sections > .reference-row[open],
+.game-info .rule-sections > .reference-row[open] {
+  background: #27211c;
+}
+.guide .rule-sections > .reference-row .small-icon,
+.guide .rule-sections > .reference-row:nth-child(3n + 2) .small-icon,
+.guide .rule-sections > .reference-row:nth-child(3n + 3) .small-icon,
+.game-info .rule-sections > .reference-row .small-icon,
+.game-info .rule-sections > .reference-row:nth-child(3n + 2) .small-icon,
+.game-info .rule-sections > .reference-row:nth-child(3n + 3) .small-icon {
+  background: #a3433e24;
+  color: #d8b27e;
+}
+.guide .rule-sections > .reference-row summary strong,
+.game-info .rule-sections > .reference-row summary strong {
+  color: #efdbb8;
+}
+.guide .rule-sections > .reference-row summary small,
+.game-info .rule-sections > .reference-row summary small {
+  color: #bbaa90;
+}
