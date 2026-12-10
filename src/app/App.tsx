@@ -586,7 +586,11 @@ export default function App() {
           </>
         ) : (
           <div className="setup">
-            <button className="text-button back" onClick={back}>
+            <button
+              className="text-button back"
+              aria-label="Back"
+              onClick={back}
+            >
               <ArrowLeft size={16} /> Back
             </button>
             {screen === "owner" ? (

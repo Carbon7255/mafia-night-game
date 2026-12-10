@@ -329,7 +329,11 @@ export function CreateSetup({
                 )}
               </div>
 
-              {plusV8 && <div className="eyebrow">MAFIA CONFIGURATION</div>}
+              {plusV8 && (
+                <div className="eyebrow cast-section-title">
+                  MAFIA CONFIGURATION
+                </div>
+              )}
 
               <div className="role-counts cast-config">
                 {editableRoles.map((r) => (
@@ -539,7 +543,7 @@ export function CreateSetup({
                 className="create-help-link"
                 onClick={() => setHelp("timing")}
               >
-                Protection & timing details
+                Timing details
               </button>
 
               {validateSettings(settings).map((e) => (
@@ -582,7 +586,7 @@ export function CreateSetup({
                 ? "How roles are assigned"
                 : help === "style"
                   ? "Playing styles"
-                  : "Protection & timers"
+                  : "Timing details"
           }
           onClose={() => setHelp(null)}
         >
@@ -595,7 +599,7 @@ export function CreateSetup({
                     ? "Hidden by design"
                     : help === "style"
                       ? "Playing styles"
-                      : "Protection & timers"}
+                      : "Timing details"}
               </h2>
               <button
                 type="button"
@@ -644,13 +648,6 @@ export function CreateSetup({
             {help === "timing" && (
               <div>
                 {" "}
-                {settings.mode === "plus" && (
-                  <p className="muted">
-                    {plusV8
-                      ? "If assigned, Bodyguard has one personal vest for the entire game. It automatically blocks one Mafia night attack against the Bodyguard and cannot be replenished."
-                      : "Bodyguard has one personal vest. It cannot be replenished."}
-                  </p>
-                )}
                 <p className="muted">
                   Night confirmation countdown: 5 seconds. Voting waits for
                   every living voter even after its target timer.
