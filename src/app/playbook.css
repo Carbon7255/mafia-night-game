@@ -1089,6 +1089,18 @@
 /* Both objective panels share the same warm charcoal surface. */
 .guide .objective-cards .objective.town,
 .guide .objective-cards .objective.mafia {
-  background:#211d19;
-  border-color:#a3865a44;
+  background: #211d19;
+  border-color: #a3865a44;
+}
+/* Both How to Play objectives use identical, readable text colors. */
+.guide .objective-cards .objective.town h3,
+.guide .objective-cards .objective.mafia h3 {
+  color: #f1dcbc;
+}
+.guide .objective-cards .objective.town p,
+.guide .objective-cards .objective.mafia p {
+  color: #c9b89b;
+}
+.guide .objective-cards .objective > span:not(.guide-team-icon) {
+  color: #d1b68a;
 }
