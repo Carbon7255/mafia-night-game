@@ -752,3 +752,117 @@
   width: 22px;
   height: 22px;
 }
+/* A selected library role has one return path and a viewport-sized card. */
+.app[data-screen="rules"]:has(.role-detail-page) > main > .setup > .back,
+.modal:has(.role-detail-page) > .modal-heading > .text-button {
+  display: none;
+}
+.app[data-screen="rules"]:has(.role-detail-page) {
+  height: 100dvh;
+  overflow: hidden;
+}
+.app[data-screen="rules"]:has(.role-detail-page) > main.shell {
+  height: calc(100dvh - 60px);
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.app[data-screen="rules"]:has(.role-detail-page) > main > .setup,
+.app[data-screen="rules"]:has(.role-detail-page) > main > .setup > .card {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.guide.role-detail-page {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.guide.role-detail-page > .role-deck {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.guide.role-detail-page .role-deck-viewport {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+.guide.role-detail-page .role-deck-page {
+  height: 100%;
+  overflow: hidden;
+}
+.guide.role-detail-page .role-deck-notes {
+  max-height: none;
+  overflow-y: auto;
+}
+.guide.role-detail-page .noir-role-card {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.guide.role-detail-page .role-poster-hero {
+  flex: 1;
+  min-height: 0;
+  margin: 4px -4px 8px;
+}
+.guide.role-detail-page .role-poster-art {
+  min-height: 0;
+  overflow: hidden;
+}
+.guide.role-detail-page .role-poster-art > img {
+  object-fit: contain;
+}
+.guide.role-detail-page .town-character {
+  max-height: 100%;
+}
+.guide.role-detail-page .role-power-panel {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.modal:has(.role-detail-page) {
+  height: calc(100dvh - 20px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal:has(.role-detail-page) > .modal-heading {
+  justify-content: flex-end;
+}
+.modal > .guide.role-detail-page {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+@media (max-height: 700px) {
+  .guide.role-detail-page .role-poster-wordmark {
+    display: none;
+  }
+  .guide.role-detail-page .role-power-panel {
+    padding: 8px;
+  }
+  .guide.role-detail-page .role-power-panel h3 {
+    font-size: 13px;
+    padding: 5px;
+    margin-bottom: 7px;
+  }
+  .guide.role-detail-page .role-power-panel p {
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .guide.role-detail-page .role-poster-identity h2 {
+    font-size: clamp(20px, 5.8vw, 30px);
+    margin: 7px 0;
+  }
+  .guide.role-detail-page .role-poster-identity p {
+    font-size: 11px;
+  }
+  .guide.role-detail-page .role-poster-rule {
+    margin: 2px 0;
+    font-size: 15px;
+  }
+  .guide.role-detail-page .role-section-pill {
+    padding: 3px 10px;
+    font-size: 10px;
+  }
+}
