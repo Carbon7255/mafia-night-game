@@ -140,3 +140,27 @@ export function RolePoster({
     </article>
   );
 }
+
+export function RoleLibraryPreview({ role, mode }: { role: Role; mode: Mode }) {
+  const power =
+    mode === "classic" && role === "Godfather"
+      ? "Appears as Town to Detective. Breaks tied Mafia night votes."
+      : approvedPowers[role];
+  return (
+    <article
+      className={`library-preview ${team(role) === "Mafia" ? "preview-mafia" : "preview-town"}`}
+    >
+      <div className="library-preview-art">
+        <RolePortrait role={role} />
+        <span className="library-preview-symbol">
+          <RoleGlyph role={role} />
+        </span>
+      </div>
+      <div className="library-preview-copy">
+        <span className="library-preview-team">{team(role)} Team</span>
+        <h3>{posterLabel(role, mode)}</h3>
+        <p>{power}</p>
+      </div>
+    </article>
+  );
+}

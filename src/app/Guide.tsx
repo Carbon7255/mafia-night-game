@@ -24,7 +24,7 @@ import {
   type Mode,
   type Role,
 } from "../../shared/model";
-import { RolePoster, teamObjectives } from "./RolePoster";
+import { RolePoster, RoleLibraryPreview, teamObjectives } from "./RolePoster";
 import { RoleDeck } from "./RoleDeck";
 import { currentRuleChapters } from "./ruleChapters";
 import "./playbook.css";
@@ -1089,7 +1089,7 @@ export function Guide({
                   onClick={() => setSelectedRole(r)}
                 >
                   {version >= 8 || activeMode === "classic" ? (
-                    <RolePoster role={r} mode={activeMode} />
+                    <RoleLibraryPreview role={r} mode={activeMode} />
                   ) : (
                     <>
                       <RoleGlyph role={r} />
