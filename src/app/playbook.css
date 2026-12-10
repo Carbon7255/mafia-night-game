@@ -920,3 +920,49 @@
 .guide .objective > span:not(.guide-team-icon) {
   color: #d1b68a;
 }
+/* Role titles scale with their actual tile width, including narrow modals. */
+.guide .illustrated-library .role-cover {
+  container-type: inline-size;
+}
+.guide .illustrated-library .role-cover .noir-role-card {
+  width: 100%;
+  min-width: 0;
+}
+.guide .illustrated-library .role-cover .role-poster-identity h2 {
+  font-size: clamp(11px, 10cqi, 17px);
+  line-height: 1.2;
+  letter-spacing: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+  max-width: 100%;
+}
+.guide .illustrated-library .role-cover .role-power-panel p {
+  font-size: clamp(9px, 6.5cqi, 11px);
+}
+/* No fading or shader overlays on Mafia's library portraits and labels. */
+.guide .illustrated-library .role-cover.mafia .noir-role-card {
+  background: #100c0c;
+}
+.guide .illustrated-library .role-cover.mafia .role-poster-art,
+.guide .illustrated-library .role-cover.mafia .role-poster-identity {
+  background: none;
+  filter: none;
+  opacity: 1;
+}
+.guide .illustrated-library .role-cover.mafia .role-poster-art > img {
+  mask-image: none;
+  -webkit-mask-image: none;
+  filter: none;
+  opacity: 1;
+}
+.guide .illustrated-library .role-cover.mafia::before,
+.guide .illustrated-library .role-cover.mafia::after,
+.guide .illustrated-library .role-cover.mafia .role-poster-art::before,
+.guide .illustrated-library .role-cover.mafia .role-poster-art::after {
+  content: none;
+}
+.guide .illustrated-library .role-cover.mafia .role-poster-identity h2,
+.guide .illustrated-library .role-cover.mafia .role-power-panel p {
+  color: #fff0d7;
+  text-shadow: none;
+}

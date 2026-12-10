@@ -38,7 +38,7 @@ export function RoleGlyph({ role }: { role: Role }) {
   const Icon =
     (
       {
-        Godfather: VenetianMask,
+        Godfather: Crown,
         Mafia: VenetianMask,
         Detective: Search,
         Doctor: BriefcaseMedical,
