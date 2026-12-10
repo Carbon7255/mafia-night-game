@@ -1274,3 +1274,31 @@
   line-height: 1.65;
   color: #d5b98e;
 }
+/* Disable browser-blue tap highlights on expandable rules and their text. */
+.guide,
+.guide *,
+.game-info,
+.game-info * {
+  -webkit-tap-highlight-color: transparent;
+}
+.guide .rule-sections .reference-row > summary:active,
+.modal.noir-settings .game-info .reference-row > summary:active {
+  background: #30251e;
+  box-shadow: none;
+}
+.guide .reference-row > summary:focus:not(:focus-visible),
+.game-info .reference-row > summary:focus:not(:focus-visible) {
+  outline: none;
+}
+.guide .reference-row > summary:focus-visible,
+.game-info .reference-row > summary:focus-visible {
+  outline: 2px solid #bda071;
+  outline-offset: -3px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.guide ::selection,
+.game-info ::selection {
+  background: #785439;
+  color: #fff0d7;
+}
