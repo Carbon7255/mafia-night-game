@@ -1683,3 +1683,26 @@
 .create-noir[data-step="1"] .warning {
   font-size: 11.5px;
 }
+/* Give the room setup 15% more breathing room on taller screens. */
+@media (min-height: 741px) {
+  .create-noir[data-step="0"] {
+    gap: 5.75px;
+  }
+  .create-noir[data-step="0"] .create-step-content {
+    gap: clamp(3.45px, 0.92dvh, 8.05px);
+  }
+  .create-noir[data-step="0"] .mode-choice-grid {
+    gap: 9.2px;
+  }
+  .create-noir[data-step="0"] .player-selector {
+    gap: 3.45px;
+  }
+  .create-noir[data-step="0"] .create-step-content > label > input {
+    margin-top: 4.6px;
+  }
+  .create-noir[data-step="0"] .create-continue {
+    margin-top: 6.9px;
+    padding-top: 5.75px;
+    gap: 4.6px;
+  }
+}
