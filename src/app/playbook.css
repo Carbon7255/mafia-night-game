@@ -1166,3 +1166,111 @@
 .guide .round-walkthrough .flow-picker > button[aria-pressed="true"]:active {
   background: #643128;
 }
+/* A light, editorial walkthrough with no resizing between phase descriptions. */
+.guide .round-walkthrough {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 8px 0 0;
+}
+.guide .round-walkthrough .section-title {
+  margin-bottom: 18px;
+}
+.guide .round-walkthrough .flow-picker {
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid #b4976d30;
+  border-radius: 999px;
+  background: #211d1980;
+}
+.guide .round-walkthrough .flow-picker > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 9px 5px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+}
+.guide .round-walkthrough .flow-picker > button[aria-pressed="true"] {
+  background: #71332b;
+  border-color: #b77c5b80;
+  color: #fff0d7;
+}
+.guide .round-walkthrough .flow-picker > button > span {
+  margin: 0;
+  color: inherit;
+  font-size: 12px;
+}
+.guide .round-walkthrough .flow-picker > button > span > small {
+  display: none;
+}
+.guide .round-walkthrough .flow-picker .guide-phase-icon,
+.guide
+  .round-walkthrough
+  .flow-picker
+  > button[aria-pressed="true"]
+  .guide-phase-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+.guide .round-walkthrough .guide-phase-icon > svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.4;
+}
+.phase-story-stack {
+  display: grid;
+  margin: 22px 3px 26px;
+}
+.guide .round-walkthrough .phase-story {
+  grid-area: 1 / 1;
+  min-width: 0;
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.guide .round-walkthrough .phase-story[data-active="true"] {
+  visibility: visible;
+}
+.guide .round-walkthrough .phase-story > .eyebrow {
+  margin: 0;
+  font-size: 9px;
+  color: #c1a073;
+}
+.guide .round-walkthrough .phase-story h3 {
+  margin: 0;
+  font:
+    400 24px/1.2 Georgia,
+    serif;
+}
+.guide .round-walkthrough .phase-story p {
+  margin: 0 0 4px;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.guide .round-walkthrough .story-note {
+  margin-top: auto;
+  padding: 12px 0 0;
+  background: transparent;
+  border-top: 1px solid #b4976d30;
+  font-size: 11px;
+  line-height: 1.65;
+  color: #d5b98e;
+}

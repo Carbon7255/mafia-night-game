@@ -707,7 +707,6 @@ export function RoundWalkthrough() {
       note: "The timer never invents or skips a missing vote.",
     },
   ];
-  const page = pages[step];
   return (
     <section className="round-walkthrough">
       <div className="section-title">
@@ -739,13 +738,22 @@ export function RoundWalkthrough() {
           </button>
         ))}
       </div>
-      <div className="phase-story">
-        <span className="eyebrow">
-          0{step + 1} / {page.name.toUpperCase()}
-        </span>
-        <h3>{page.title}</h3>
-        <p>{page.text}</p>
-        <div className="story-note">{page.note}</div>
+      <div className="phase-story-stack" aria-live="polite">
+        {pages.map((page, i) => (
+          <div
+            key={page.type}
+            className="phase-story"
+            data-active={step === i}
+            aria-hidden={step !== i}
+          >
+            <span className="eyebrow">
+              0{i + 1} / {page.name.toUpperCase()}
+            </span>
+            <h3>{page.title}</h3>
+            <p>{page.text}</p>
+            <div className="story-note">{page.note}</div>
+          </div>
+        ))}
       </div>
     </section>
   );
