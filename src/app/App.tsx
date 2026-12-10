@@ -671,8 +671,8 @@ export default function App() {
             ) : screen === "recover" ? (
               <>
                 <div className="eyebrow">PICK UP WHERE YOU LEFT OFF</div>
-                <h1>Your seat is saved.</h1>
-                <section className="card">
+                <h1>Recover your seat</h1>
+                <section className="card recovery-card">
                   {active &&
                     btn("Return to my active room", () => setScreen("game"))}
                   <label>
@@ -704,9 +704,8 @@ export default function App() {
                   <div className="divider" />
                   <h3>Lost your credential?</h3>
                   <p>
-                    Request host assistance. Tell your host the request ID in
-                    person or over a trusted call. The host must explicitly
-                    match it to your original seat.
+                    Ask your host to verify your request ID privately and
+                    restore your original seat.
                   </p>
                   {btn(
                     "Request host assistance",
@@ -719,9 +718,10 @@ export default function App() {
                   )}
                   {request && (
                     <p className="private">
-                      Your request ID (valid 5 minutes):{" "}
-                      <strong>{request}</strong>. Wait for host approval; this
-                      page will restore your seat automatically.
+                      Request ID: <strong>{request}</strong>
+                      <br />
+                      Valid for 5 minutes. Your seat restores after host
+                      approval.
                     </p>
                   )}
                 </section>

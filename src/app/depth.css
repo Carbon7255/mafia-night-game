@@ -51,3 +51,28 @@
 .noir-menu-utilities button {
   box-shadow: none !important;
 }
+/* Text controls need air around the label; icon-only controls keep their shape. */
+:is(.app, .modal)
+  :is(
+    .guide-tabs,
+    .segmented,
+    .filter-row,
+    .role-deck-tabs,
+    .actions,
+    .create-continue,
+    .table-actions
+  )
+  > button,
+:is(.app, .modal) button.create-help-link,
+:is(.app, .modal) button.menu-item,
+.app:is([data-screen="profile"], [data-screen="recover"]) .card > button {
+  padding: 10px 14px !important;
+  min-height: 44px;
+  line-height: 1.4;
+}
+:is(.app, .modal) :is(.guide-tabs, .segmented, .role-deck-tabs) > button {
+  padding: 9px 10px !important;
+}
+.noir-menu .noir-menu-settings {
+  padding: 10px 20px !important;
+}
