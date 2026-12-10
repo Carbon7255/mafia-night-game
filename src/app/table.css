@@ -680,3 +680,57 @@
   background: #14243a;
   color: #fff0d4;
 }
+/* Sixteen permanent chairs; the freed vertical space belongs to the table. */
+.noir-lobby {
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.table-stage.table-sixteen {
+  width: 100%;
+  max-width: 720px;
+  overflow: hidden;
+}
+.table-sixteen .table-artwork {
+  left: -5%;
+  top: -30%;
+  width: 110%;
+  height: 160%;
+  object-fit: fill;
+}
+.table-sixteen .table-seat {
+  width: 15%;
+  max-width: 84px;
+}
+.table-sixteen .seat-avatar {
+  width: clamp(27px, 4.5dvh, 42px);
+  height: clamp(27px, 4.5dvh, 42px);
+}
+.table-sixteen .seat-name {
+  font-size: clamp(8px, 2.25vw, 11px);
+  padding: 2px 3px;
+  line-height: 1.2;
+  border-radius: 6px;
+}
+.table-sixteen .seat-host {
+  font-size: 8px;
+  padding: 1px 7px;
+}
+.table-sixteen .seat-you {
+  font-size: 7px;
+}
+.table-sixteen .is-empty .seat-avatar {
+  border-color: #92725566;
+  background: radial-gradient(ellipse, #241a14, #100d0b);
+  box-shadow: none;
+}
+.table-sixteen .is-empty .seat-name {
+  color: #947d64;
+  border-color: #92725555;
+  font-weight: 400;
+  font-size: 8px;
+}
+.noir-lobby .table-actions {
+  align-self: end;
+  min-height: 44px;
+  padding: 0 8px;
+}

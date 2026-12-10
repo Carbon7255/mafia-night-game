@@ -6,9 +6,7 @@ import {
   Copy,
   Crown,
   UserRound,
-  Clock,
   Play,
-  UserPlus,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Room } from "./types";
@@ -41,11 +39,25 @@ export function LobbyTable({
     void navigator.clipboard
       .writeText(text)
       .catch(() => onError("Copy the room code shown here."));
-  function invite() {
-    const url = new URL(location.origin);
-    url.searchParams.set("room", room.code);
-    copy(url.toString());
-  }
+  // Fixed clockwise positions keep all sixteen chairs visible before anyone joins.
+  const seats = [
+    [50, 10],
+    [67, 10],
+    [84, 10],
+    [92, 29],
+    [92, 48],
+    [92, 67],
+    [84, 86],
+    [67, 86],
+    [50, 86],
+    [33, 86],
+    [16, 86],
+    [8, 67],
+    [8, 48],
+    [8, 29],
+    [16, 10],
+    [33, 10],
+  ];
   return (
     <section className="noir-lobby" aria-label="Game table lobby">
       <div className="table-topbar">
@@ -102,54 +114,42 @@ export function LobbyTable({
           </span>
         </div>
       </div>
-      <div className="table-stage" data-crowded={players.length > 12}>
+      <div className="table-stage table-sixteen">
         <img className="table-artwork" src="/art/lobby-table.jpg" alt="" />
         <ol className="table-seats" aria-label="Players at the table">
-          {players.map((p, i) => {
-            const angle =
-              -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(8, players.length);
+          {seats.map(([x, y], i) => {
+            const p = players[i];
             const style = {
-              "--seat-x": `${50 + 41 * Math.cos(angle)}%`,
-              "--seat-y": `${50 + 37 * Math.sin(angle)}%`,
+              "--seat-x": `${x}%`,
+              "--seat-y": `${y}%`,
             } as CSSProperties;
             return (
               <li
-                key={p.id}
+                key={`seat-${i}`}
                 style={style}
-                className={`table-seat ${p.id === room.host ? "is-host" : ""}`}
-                title={p.name}
+                className={`table-seat ${!p ? "is-empty" : ""} ${p?.id === room.host ? "is-host" : ""}`}
+                title={p?.name ?? `Empty seat ${i + 1}`}
+                aria-label={
+                  p
+                    ? `${p.name}${p.id === room.host ? ", host" : ""}`
+                    : `Empty seat ${i + 1}`
+                }
               >
                 <span className="seat-chair" aria-hidden="true" />
                 <span className="seat-avatar">
-                  <UserRound aria-hidden="true" />
+                  {p && <UserRound aria-hidden="true" />}
                 </span>
-                {p.id === room.host && (
+                {p?.id === room.host && (
                   <span className="seat-host">
                     <Crown size={10} /> Host
                   </span>
                 )}
-                <strong className="seat-name">{p.name}</strong>
-                {p.id === me && <span className="seat-you">You</span>}
+                <strong className="seat-name">{p?.name ?? "Empty"}</strong>
+                {p && p.id === me && <span className="seat-you">You</span>}
               </li>
             );
           })}
         </ol>
-      </div>
-      <div className="table-flourish" aria-hidden="true">
-        <span />✦<span />
-      </div>
-      <div className="table-waiting">
-        <Clock />
-        <span>
-          <strong>{full ? "Everyone is here." : "Waiting for players…"}</strong>
-          <small>
-            {host
-              ? full
-                ? "Your table is ready. Begin when you are."
-                : `${room.settings.size - room.players.length} more needed. Invite your friends.`
-              : "The game will start once the host begins."}
-          </small>
-        </span>
       </div>
       <div className="table-actions">
         {host && (
@@ -162,10 +162,6 @@ export function LobbyTable({
             Start Game
           </button>
         )}
-        <button className="table-invite" onClick={invite}>
-          <UserPlus />
-          Invite Players
-        </button>
       </div>
     </section>
   );
