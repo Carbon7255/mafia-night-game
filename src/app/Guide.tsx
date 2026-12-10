@@ -12,6 +12,8 @@ import {
   KeyRound,
   Radio,
   Trophy,
+  Users,
+  VenetianMask,
 } from "lucide-react";
 import {
   descriptions,
@@ -26,7 +28,7 @@ import { RolePoster, teamObjectives } from "./RolePoster";
 import { RoleDeck } from "./RoleDeck";
 import { currentRuleChapters } from "./ruleChapters";
 import "./playbook.css";
-import { RoleArt, PhasePicture } from "./RoleArt";
+import { RoleGlyph } from "./RoleGlyph";
 export const roleLabel = (r: Role, mode: Mode) =>
   r === "Town"
     ? mode === "classic"
@@ -721,7 +723,15 @@ export function RoundWalkthrough() {
             aria-pressed={step === i}
             onClick={() => setStep(i)}
           >
-            <PhasePicture type={p.type} />
+            <span className="guide-phase-icon" aria-hidden="true">
+              {p.type === "night" ? (
+                <Moon />
+              ) : p.type === "day" ? (
+                <Sun />
+              ) : (
+                <Vote />
+              )}
+            </span>
             <span>
               <small>0{i + 1}</small>
               {p.name}
@@ -1025,13 +1035,17 @@ export function Guide({
             <RoundWalkthrough />
             <section className="objective-cards">
               <div className="objective town">
-                <RoleArt role="Town" />
+                <span className="guide-team-icon town">
+                  <Users aria-hidden="true" />
+                </span>
                 <span>THE TOWN</span>
                 <h3>Find the Mafia.</h3>
                 <p>{teamObjectives.Town}</p>
               </div>
               <div className="objective mafia">
-                <RoleArt role="Godfather" />
+                <span className="guide-team-icon mafia">
+                  <VenetianMask aria-hidden="true" />
+                </span>
                 <span>THE MAFIA</span>
                 <h3>Keep your cover.</h3>
                 <p>{teamObjectives.Mafia}</p>
@@ -1078,7 +1092,7 @@ export function Guide({
                     <RolePoster role={r} mode={activeMode} />
                   ) : (
                     <>
-                      <RoleArt role={r} />
+                      <RoleGlyph role={r} />
                       <h3>{roleLabel(r, activeMode)}</h3>
                     </>
                   )}

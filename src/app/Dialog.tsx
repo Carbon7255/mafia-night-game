@@ -3,7 +3,7 @@ export function Dialog({
   children,
   label,
   onClose,
-  className = "",
+  className = "noir-settings",
 }: {
   children: ReactNode;
   label: string;

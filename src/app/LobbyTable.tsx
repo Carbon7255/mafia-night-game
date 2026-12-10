@@ -115,7 +115,11 @@ export function LobbyTable({
         </div>
       </div>
       <div className="table-stage table-sixteen">
-        <img className="table-artwork" src="/art/lobby-table.jpg" alt="" />
+        <img
+          className="table-artwork"
+          src="/art/lobby-table-overhead.jpg"
+          alt=""
+        />
         <ol className="table-seats" aria-label="Players at the table">
           {seats.map(([x, y], i) => {
             const p = players[i];

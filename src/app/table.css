@@ -734,3 +734,21 @@
   min-height: 44px;
   padding: 0 8px;
 }
+/* Use the overhead artwork at its natural proportions; never stretch the table. */
+.table-stage.table-sixteen {
+  max-width: 560px;
+}
+.table-sixteen .table-artwork {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  mix-blend-mode: normal;
+  border-radius: 24px;
+  mask-image: radial-gradient(
+    ellipse 75% 85% at center,
+    #000 60%,
+    transparent 100%
+  );
+}

@@ -223,3 +223,80 @@
   > main.shell {
   padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
+/* Shared dark status badge, including Create, Join and How to Play. */
+.app > header .header-right .connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  min-height: 22px;
+  border: 1px solid #b69a6d35;
+  border-radius: 99px;
+  background: #211d19;
+  color: #dfcbae;
+  font-size: 9px;
+  line-height: 1;
+}
+.app > header .header-right .connection .status-dot {
+  background: #9cab83;
+  box-shadow: none;
+}
+.app > header .header-right .connection.offline {
+  background: #30211e;
+  color: #e0a38c;
+  border-color: #aa5a464d;
+}
+.app > header .header-right .connection.offline .status-dot {
+  background: #c77962;
+}
+.modal.noir-settings .credential {
+  display: block;
+  padding: 16px;
+  border: 1px solid #ad8d5e70;
+  border-radius: 12px;
+  background: #100f0e;
+  color: #f1d4a6;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.modal.noir-settings > svg.dialog-symbol,
+.modal.noir-settings > svg:first-child {
+  color: #d6b17b;
+}
+.modal.noir-settings .actions button {
+  color: #f5dfbf;
+  border: 1px solid #bc7660;
+  background: linear-gradient(110deg, #a3433e, #7f302b);
+  border-radius: 999px;
+}
+.modal.noir-settings .actions button.secondary {
+  background: #29221c;
+  border-color: #b69a6d70;
+  color: #eed8b8;
+}
+.modal.noir-settings .actions button:hover:not(:disabled) {
+  background: #9b463a;
+}
+.modal.noir-settings .actions button.secondary:hover:not(:disabled) {
+  background: #3b2f24;
+}
+.modal.noir-settings .notice {
+  background: #32241d;
+  color: #ead0ad;
+  border-color: #b8805a60;
+}
+.modal.noir-settings > .text-button {
+  color: #d9b98e;
+}
+.modal.noir-role-dialog {
+  background: #191817;
+}
+.modal.noir-role-dialog .role-deck {
+  border-color: #ab88585c;
+}
+.modal.noir-role-dialog > .modal-heading button {
+  color: #e9d2ae;
+  background: transparent;
+}

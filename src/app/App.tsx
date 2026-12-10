@@ -884,11 +884,7 @@ export default function App() {
       {panel && (
         <Dialog
           key={panel}
-          className={
-            ["menu", "profile", "recovery"].includes(panel)
-              ? "noir-settings"
-              : ""
-          }
+          className={`noir-settings ${panel === "role" ? "noir-role-dialog" : ""}`}
           label={
             panel === "role"
               ? "My private role"
