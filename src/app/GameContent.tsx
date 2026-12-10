@@ -237,7 +237,7 @@ export function GameContent({
 
   if (room.phase === "reveal")
     return (
-      <section className="card centered">
+      <section className="card centered role-reveal">
         <Shield size={40} />
         <h2>A secret worth keeping.</h2>
         <p>

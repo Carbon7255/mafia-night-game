@@ -22,6 +22,10 @@ import {
   type Mode,
   type Role,
 } from "../../shared/model";
+import { RolePoster, teamObjectives } from "./RolePoster";
+import { RoleDeck } from "./RoleDeck";
+import { currentRuleChapters } from "./ruleChapters";
+import "./playbook.css";
 import { RoleArt, PhasePicture } from "./RoleArt";
 export const roleLabel = (r: Role, mode: Mode) =>
   r === "Town"
@@ -395,12 +399,14 @@ export function RoleReference({
   mode,
   version = 8,
   compact = false,
+  notesOnly = false,
   analystAtNight = true,
 }: {
   role: Role;
   mode: Mode;
   version?: number;
   compact?: boolean;
+  notesOnly?: boolean;
   analystAtNight?: boolean;
 }) {
   const baseDetail =
@@ -522,7 +528,7 @@ export function RoleReference({
         timing: "Every night",
         facts: [
           "Join your Mafia teammates in choosing one Town player for the collective night attack.",
-          "You appear Town to Detective.",
+          "You appear Town to Detective and Interrogator.",
           "All living Mafia members can see each other's night choices and confirmations.",
           "The highest number of selections determines the target. Ties are resolved randomly.",
           "Mafia teammates cannot be targeted.",
@@ -585,6 +591,33 @@ export function RoleReference({
         ? previousDetail
         : (v8Details[role] ?? previousDetail)
       : previousDetail;
+  if (notesOnly)
+    return (
+      <section className="role-notes-content">
+        <span className="eyebrow">
+          {roleLabel(role, mode)} · {team(role)}
+        </span>
+        <h2>Keep in mind</h2>
+        {detail && (
+          <p className="notes-timing">
+            <Clock3 size={16} />
+            {detail.timing}
+          </p>
+        )}
+        <ul className="role-bullets">
+          {(detail
+            ? detail.facts.flatMap(ruleBullets)
+            : ruleBullets(roleSummary(role, mode, version))
+          ).map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+        <p className="notes-privacy">
+          Private reports stay on your screen. Eliminated players cannot act or
+          vote.
+        </p>
+      </section>
+    );
   return (
     <div className={`role-reference ${compact ? "compact" : ""}`}>
       {detail ? (
@@ -855,25 +888,27 @@ export function RuleSections({
   ];
   return (
     <div className="rule-sections">
-      {sections.map(({ title, sub, icon: Icon, points }) => (
-        <details className="reference-row" key={title}>
-          <summary>
-            <span className="small-icon">
-              <Icon size={18} />
-            </span>
-            <span>
-              <strong>{title}</strong>
-              <small>{sub}</small>
-            </span>
-            <ChevronDown size={16} />
-          </summary>
-          <ul className="rule-points">
-            {points.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </details>
-      ))}
+      {(version >= 8 ? currentRuleChapters(mode, online) : sections).map(
+        ({ title, sub, icon: Icon, points }) => (
+          <details className="reference-row" key={title}>
+            <summary>
+              <span className="small-icon">
+                <Icon size={18} />
+              </span>
+              <span>
+                <strong>{title}</strong>
+                <small>{sub}</small>
+              </span>
+              <ChevronDown size={16} />
+            </summary>
+            <ul className="rule-points">
+              {points.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          </details>
+        ),
+      )}
     </div>
   );
 }
@@ -918,36 +953,37 @@ export function Guide({
           <ArrowLeft size={16} />
           All roles
         </button>
-        <div className={`role-profile ${team(selectedRole).toLowerCase()}`}>
-          <RoleArt role={selectedRole} />
-          <span className="team-label">{team(selectedRole)} TEAM</span>
-          <h2>{roleLabel(selectedRole, activeMode)}</h2>
-          <span className="role-profile-mode">
-            {activeMode === "plus" ? "Mafia Plus" : "Classic Mafia"}
-          </span>
-        </div>
-        <RoleReference
-          role={selectedRole}
-          analystAtNight={analystAtNight}
-          mode={activeMode}
-          version={version}
-        />
+        <RoleDeck
+          key={`${activeMode}-${selectedRole}`}
+          label={`${roleLabel(selectedRole, activeMode)} role reference`}
+          notes={
+            <RoleReference
+              notesOnly
+              role={selectedRole}
+              analystAtNight={analystAtNight}
+              mode={activeMode}
+              version={version}
+            />
+          }
+        >
+          {version >= 8 || activeMode === "classic" ? (
+            <RolePoster role={selectedRole} mode={activeMode} />
+          ) : (
+            <RoleReference
+              role={selectedRole}
+              analystAtNight={analystAtNight}
+              mode={activeMode}
+              version={version}
+            />
+          )}
+        </RoleDeck>
       </div>
     );
   return (
     <div className="guide" ref={view}>
-      <div className="section-intro">
-        <span className="eyebrow">THE FIELD GUIDE</span>
-        <h2>
-          Know the game.
-          <br />
-          <em>Own the night.</em>
-        </h2>
-        <p>
-          A short introduction. A few useful secrets.
-          <br />
-          Your complete companion to the table.
-        </p>
+      <div className="playbook-heading">
+        <span className="eyebrow">THE PLAYBOOK</span>
+        <h2>Know the game.</h2>
       </div>
       {!locked && (
         <div className="segmented" aria-label="Guide game mode">
@@ -983,77 +1019,84 @@ export function Guide({
           </button>
         ))}
       </div>
-      {tab === "essentials" ? (
-        <>
-          <RoundWalkthrough />
-          <section className="objective-cards">
-            <div className="objective town">
-              <RoleArt role="Town" />
-              <span>THE TOWN</span>
-              <h3>Find the Mafia.</h3>
-              <p>Eliminate every Mafia-aligned player to win together.</p>
+      <div className="guide-content">
+        {tab === "essentials" ? (
+          <>
+            <RoundWalkthrough />
+            <section className="objective-cards">
+              <div className="objective town">
+                <RoleArt role="Town" />
+                <span>THE TOWN</span>
+                <h3>Find the Mafia.</h3>
+                <p>{teamObjectives.Town}</p>
+              </div>
+              <div className="objective mafia">
+                <RoleArt role="Godfather" />
+                <span>THE MAFIA</span>
+                <h3>Keep your cover.</h3>
+                <p>{teamObjectives.Mafia}</p>
+              </div>
+            </section>
+            <div className="reference-title">
+              <span className="eyebrow">WHEN YOU NEED THE DETAILS</span>
+              <h3>The finer points.</h3>
+              <p>Tap a chapter. Keep the rest for later.</p>
             </div>
-            <div className="objective mafia">
-              <RoleArt role="Godfather" />
-              <span>THE MAFIA</span>
-              <h3>Keep your cover.</h3>
-              <p>Match or outnumber the living Town to take the game.</p>
+            <RuleSections mode={activeMode} version={version} online={online} />
+          </>
+        ) : (
+          <>
+            <label className="search-field">
+              <Search size={17} />
+              <input
+                aria-label="Search roles"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Find a role or ability…"
+                type="search"
+              />
+            </label>
+            <div className="filter-row" aria-label="Filter role teams">
+              {["All", "Town", "Mafia"].map((f) => (
+                <button
+                  key={f}
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                >
+                  {f}
+                </button>
+              ))}
             </div>
-          </section>
-          <div className="reference-title">
-            <span className="eyebrow">WHEN YOU NEED THE DETAILS</span>
-            <h3>The finer points.</h3>
-            <p>Tap a chapter. Keep the rest for later.</p>
-          </div>
-          <RuleSections mode={activeMode} version={version} online={online} />
-        </>
-      ) : (
-        <>
-          <label className="search-field">
-            <Search size={17} />
-            <input
-              aria-label="Search roles"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find a role or ability…"
-              type="search"
-            />
-          </label>
-          <div className="filter-row" aria-label="Filter role teams">
-            {["All", "Town", "Mafia"].map((f) => (
-              <button
-                key={f}
-                aria-pressed={filter === f}
-                onClick={() => setFilter(f)}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-          <div className="role-library illustrated-library">
-            {roles.map((r) => (
-              <button
-                key={r}
-                className={`role-cover ${team(r).toLowerCase()}`}
-                onClick={() => setSelectedRole(r)}
-              >
-                <RoleArt role={r} />
-                <span className="team-label">{team(r)} TEAM</span>
-                <h3>{roleLabel(r, activeMode)}</h3>
-                <span className="role-cover-cta">
-                  Discover the role
-                  <ArrowUpRight size={13} />
-                </span>
-              </button>
-            ))}
-          </div>
-          {roles.length === 0 && (
-            <p className="empty-state">
-              No roles match. Try another name or ability.
-            </p>
-          )}
-        </>
-      )}
+            <div className="role-library illustrated-library">
+              {roles.map((r) => (
+                <button
+                  key={r}
+                  className={`role-cover ${team(r).toLowerCase()}`}
+                  onClick={() => setSelectedRole(r)}
+                >
+                  {version >= 8 || activeMode === "classic" ? (
+                    <RolePoster role={r} mode={activeMode} />
+                  ) : (
+                    <>
+                      <RoleArt role={r} />
+                      <h3>{roleLabel(r, activeMode)}</h3>
+                    </>
+                  )}
+                  <span className="role-cover-cta">
+                    Discover the role
+                    <ArrowUpRight size={13} />
+                  </span>
+                </button>
+              ))}
+            </div>
+            {roles.length === 0 && (
+              <p className="empty-state">
+                No roles match. Try another name or ability.
+              </p>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

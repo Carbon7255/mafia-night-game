@@ -1,0 +1,635 @@
+/* Fixed frames, scrollable reading windows. */
+.role-deck {
+  --ink: #f5e4cb;
+  --muted: #c0af97;
+  --line: #96774c66;
+  --paper: #08111a;
+  --raised: #14243a;
+  --accent: #d6b27d;
+  height: min(740px, calc(100dvh - 170px));
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #a28254;
+  border-radius: 18px;
+  background: #071019;
+  color: var(--ink);
+  text-align: left;
+}
+.role-deck-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 5px;
+  gap: 5px;
+  border-bottom: 1px solid #ad8c564d;
+  flex-shrink: 0;
+}
+.role-deck-tabs button {
+  border: 1px solid transparent;
+  color: #bfad94;
+  background: transparent;
+  min-height: 38px;
+  padding: 8px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+.role-deck-tabs button[aria-pressed="true"] {
+  border-color: #af8a54;
+  background: #c4a36a17;
+  color: #ffe2b0;
+}
+.role-deck-viewport {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.role-deck-viewport::-webkit-scrollbar {
+  display: none;
+}
+.role-deck-page {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #987a50 #09131f;
+}
+.role-deck-page:focus-visible {
+  outline: 2px solid #d2ad75;
+  outline-offset: -3px;
+}
+.role-deck-page > .noir-role-card {
+  min-height: 100%;
+  border-radius: 0;
+}
+.role-deck-notes {
+  padding: 20px 18px;
+  background:
+    radial-gradient(ellipse at 100% 0, #152b4770, transparent 70%), #08111a;
+}
+.role-notes-content h2 {
+  font:
+    400 30px/1.1 Georgia,
+    serif;
+  color: #f3dfbf;
+  margin: 8px 0 15px;
+}
+.role-notes-content .eyebrow {
+  color: #cead7a;
+  font-size: 10px;
+}
+.notes-timing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #a28b644d;
+  border-radius: 10px;
+  padding: 10px;
+  color: #dec69d;
+  font-size: 12px;
+}
+.role-deck-notes .role-bullets {
+  padding-left: 18px;
+  margin: 15px 0;
+}
+.role-deck-notes .role-bullets li {
+  color: #e1d2bb;
+  padding: 0 0 11px 4px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.role-deck-notes .notes-privacy {
+  color: #b9a68b;
+  border-top: 1px solid #ad8c564d;
+  padding-top: 13px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.role-deck-notes button {
+  color: #ead8bc;
+  border-color: #a28254;
+  background: #14243a;
+}
+.role-deck-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-top: 1px solid #ad8c564d;
+  flex-shrink: 0;
+}
+.role-deck-navigation button {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+  color: #f2d9af;
+  background: transparent;
+}
+.role-deck-navigation > span {
+  font-size: 9px;
+  color: #bcab92;
+}
+.role-deck-navigation b {
+  color: #ecd2a5;
+  margin-left: 8px;
+  font-weight: 500;
+}
+.role-poster-footer > span {
+  font-size: 9px;
+  color: #d3b782;
+}
+.modal:has(.role-deck),
+.modal:has(> .guide),
+.modal:has(> .game-info) {
+  height: min(900px, calc(100dvh - 20px));
+  max-height: calc(100dvh - 20px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px;
+  background: #0c141d;
+  color: #f3e0c1;
+  border: 1px solid #aa8857;
+}
+.modal:has(.role-deck) > .modal-heading,
+.modal:has(> .guide) > .modal-heading,
+.modal:has(> .game-info) > .modal-heading {
+  position: static;
+  flex-shrink: 0;
+  padding: 0 0 8px;
+  margin: 0;
+  background: transparent;
+}
+.modal:has(.role-deck) > .modal-heading button,
+.modal:has(> .guide) > .modal-heading button,
+.modal:has(> .game-info) > .modal-heading button {
+  color: #e6cdab;
+  background: transparent;
+}
+.modal > .role-deck {
+  flex: 1;
+  height: auto;
+}
+.modal > .guide,
+.modal > .game-info {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.guide {
+  --ink: #f0dfc5;
+  --muted: #bcab94;
+  --paper: #0c141d;
+  --card: #111d2a;
+  --raised: #18283c;
+  --line: #a3865a50;
+  --accent: #d1ad78;
+  color: var(--ink);
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 9px;
+}
+.playbook-heading h2 {
+  font:
+    400 26px/1.1 Georgia,
+    serif;
+  margin: 3px 0;
+  color: #f0dfc5;
+}
+.playbook-heading .eyebrow {
+  color: #c3a16d;
+  font-size: 9px;
+}
+.guide > .segmented,
+.guide > .guide-tabs {
+  margin: 0;
+  flex-shrink: 0;
+}
+.guide .guide-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.guide .guide-tabs button,
+.guide .segmented button {
+  min-height: 40px;
+  color: #bca98c;
+  background: #101b29;
+  border-color: #ad8c564d;
+  padding: 8px;
+  font-size: 12px;
+}
+.guide .guide-tabs button[aria-pressed="true"],
+.guide .segmented button[aria-pressed="true"] {
+  color: #ffe4b9;
+  background: #a4824b26;
+  border-color: #a4824b;
+}
+.guide-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: #9e8053 #0c141d;
+}
+.guide .illustrated-library {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.guide .role-cover {
+  padding: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #ad8c5666;
+  border-radius: 14px;
+  background: #06101b;
+  text-align: center;
+}
+.guide .role-cover .noir-role-card {
+  padding: 10px 7px;
+  border-radius: 0;
+}
+.guide .role-cover .role-poster-wordmark,
+.guide .role-cover .role-section-pill,
+.guide .role-cover .role-poster-identity > p,
+.guide .role-cover .role-poster-rule,
+.guide .role-cover .role-power-panel h3 {
+  display: none;
+}
+.guide .role-cover .role-poster-hero {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+.guide .role-cover .role-poster-art {
+  width: 100%;
+  height: 130px;
+}
+.guide .role-cover .role-poster-art > img {
+  object-position: center 25%;
+}
+.guide .role-cover .town-character {
+  height: 130px;
+  aspect-ratio: auto;
+  background-size: 400% 300%;
+}
+.guide .role-cover .town-civilian {
+  min-height: 130px;
+}
+.guide .role-cover .role-diamond {
+  width: 29px;
+  height: 29px;
+  bottom: 1px;
+  left: 10%;
+}
+.guide .role-cover .role-diamond svg {
+  width: 18px;
+  height: 18px;
+}
+.guide .role-cover .role-team-ribbon {
+  font-size: 8px;
+  padding: 3px 8px;
+}
+.guide .role-cover .role-team-ribbon svg {
+  width: 12px;
+  height: 12px;
+}
+.guide .role-cover .role-poster-identity {
+  width: 100%;
+  padding: 8px 0 0;
+}
+.guide .role-cover .role-poster-identity h2 {
+  font-size: 18px;
+  margin: 7px 0 0;
+}
+.guide .role-cover .role-power-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 6px 0;
+  margin: 0;
+  box-shadow: none;
+}
+.guide .role-cover .role-power-panel p {
+  font:
+    400 10px/1.45 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.guide .role-cover-cta {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  color: #d7b47e;
+  padding: 7px;
+  border-top: 1px solid #ad8c5633;
+  font-size: 9px;
+}
+.guide.role-detail-page > .back {
+  flex-shrink: 0;
+  margin: 0;
+  justify-content: flex-start;
+  min-height: 36px;
+  color: #e7c99c;
+}
+.guide.role-detail-page > .role-deck {
+  flex: 1;
+  height: auto;
+}
+.guide .search-field input {
+  color: #e6d4b7;
+  background: #101d2b;
+  border-color: #a3865a50;
+}
+.guide .search-field {
+  margin: 0 0 8px;
+}
+.guide .filter-row {
+  margin: 0 0 10px;
+}
+.guide .filter-row button {
+  background: #152237;
+  color: #cbb79a;
+  border-color: #a3865a50;
+}
+.guide .filter-row button[aria-pressed="true"] {
+  background: #a3865a30;
+  color: #ffe2ac;
+}
+.guide .reference-row,
+.game-info .reference-row {
+  background: #122031;
+  border: 1px solid #a3865a40;
+  border-radius: 12px;
+  margin: 8px 0;
+  color: #e6d2b2;
+}
+.guide .reference-row summary,
+.game-info .reference-row summary {
+  padding: 13px 10px;
+}
+.guide .reference-row summary strong,
+.game-info .reference-row summary strong {
+  color: #efdbb8;
+  font-size: 13px;
+}
+.guide .reference-row summary small,
+.game-info .reference-row summary small {
+  color: #bbaa90;
+  font-size: 10px;
+}
+.guide .rule-points,
+.game-info .rule-points {
+  padding: 0 18px 10px 30px;
+  margin: 0;
+}
+.guide .rule-points li,
+.game-info .rule-points li {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #d6c5ab;
+  margin: 0 0 9px;
+}
+.guide .small-icon {
+  color: #e3bd7c;
+  background: #a3865a20;
+}
+.guide .phase-story,
+.guide .story-note,
+.guide .objective,
+.guide .round-walkthrough {
+  background: #111e2e;
+  color: #e7d3b1;
+  border-color: #a3865a44;
+}
+.guide .phase-story h3,
+.guide .objective h3,
+.guide .reference-title h3,
+.guide .section-title h3 {
+  color: #f1dcbc;
+}
+.guide .phase-story p,
+.guide .objective p,
+.guide .reference-title p {
+  color: #c9b89b;
+}
+.guide .flow-picker button {
+  background: #0b1623;
+  color: #e1cbaa;
+  border-color: #a3865a44;
+}
+.guide .flow-picker button[aria-pressed="true"] {
+  background: #293449;
+  border-color: #c4a16c;
+}
+.game-info {
+  --ink: #f0dfc5;
+  --muted: #bcab94;
+  --paper: #0c141d;
+  --card: #111d2a;
+  --raised: #18283c;
+  --line: #a3865a50;
+  --accent: #d1ad78;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 4px;
+  color: #e4cfac;
+}
+.game-info .table-ticket {
+  padding: 8px 0;
+}
+.game-info .table-ticket > .phase-picture {
+  display: none;
+}
+.game-info .table-ticket h2 {
+  font:
+    400 28px Georgia,
+    serif;
+  color: #f4dfbd;
+}
+.game-info .info-stats {
+  margin: 10px 0 18px;
+  background: #132031;
+  border-color: #a3865a44;
+}
+.game-info .info-stats strong {
+  color: #f4dfbd;
+}
+.game-info .notice {
+  display: block;
+  background: #101c2a;
+  color: #e4cfac;
+  border-color: #a3865a44;
+  padding: 12px;
+}
+.game-info .notice h3 {
+  font:
+    400 18px Georgia,
+    serif;
+  color: #efdbbb;
+}
+.game-info .notice ul {
+  padding-left: 18px;
+  margin: 0;
+}
+.game-info .notice li {
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 0 0 8px;
+}
+.game-info .lineup-chips .chip {
+  background: #0b1828;
+  color: #ead5b2;
+  border-color: #a3865a44;
+}
+.game-info .timer-grid {
+  margin: 10px;
+}
+.game-info .timer-grid dt,
+.game-info .timer-grid dd {
+  color: #e0ccaa;
+}
+.app[data-screen="rules"] {
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0c141d;
+}
+.app[data-screen="rules"] > header {
+  flex-shrink: 0;
+}
+.app[data-screen="rules"] > main.shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 88px;
+}
+.app[data-screen="rules"] > main > .setup {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+}
+.app[data-screen="rules"] > main > .setup > .back {
+  flex-shrink: 0;
+  margin: 0;
+  align-self: flex-start;
+  min-height: 36px;
+  color: #e5cb9e;
+}
+.app[data-screen="rules"] > main > .setup > .eyebrow {
+  display: none;
+}
+.app[data-screen="rules"] > main > .setup > .card {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px;
+  overflow: hidden;
+  background: #0c141d;
+  border-color: #a3865a44;
+}
+.app[data-screen="rules"] > main > footer {
+  display: none;
+}
+.app[data-phase="reveal"] {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.app[data-phase="reveal"] > header {
+  height: 54px;
+  flex-shrink: 0;
+}
+.app[data-phase="reveal"] > main.shell {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 85px;
+}
+.app[data-phase="reveal"] .game-heading,
+.app[data-phase="reveal"] .game-tools,
+.app[data-phase="reveal"] .private-reports,
+.app[data-phase="reveal"] footer {
+  display: none;
+}
+.role-reveal {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  margin: 0;
+  background: #0c141d;
+  color: #e9d4b2;
+  border-color: #a3865a44;
+  gap: 7px;
+}
+.role-reveal > svg {
+  display: none;
+}
+.role-reveal > h2 {
+  margin: 0;
+  font:
+    400 20px Georgia,
+    serif;
+  color: #efdbb9;
+}
+.role-reveal > p {
+  margin: 0;
+  font-size: 10px;
+  color: #beac90;
+}
+.role-reveal > .role-deck {
+  flex: 1;
+  height: auto;
+}
+.role-reveal > button {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 8px;
+}
+@media (min-width: 700px) {
+  .guide .illustrated-library {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .role-deck-viewport {
+    scroll-behavior: auto;
+  }
+}
