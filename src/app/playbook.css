@@ -633,3 +633,9 @@
     scroll-behavior: auto;
   }
 }
+.card.role-reveal {
+  width: 100%;
+  max-width: 680px;
+  padding: 12px;
+  margin: 0 auto;
+}
