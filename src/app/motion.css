@@ -1,0 +1,71 @@
+/* Small, one-shot transitions. No looping effects or layout animation. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.app, .modal) button:not(.brand) {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      box-shadow 140ms ease,
+      opacity 120ms ease,
+      transform 120ms ease;
+  }
+  .noir-menu,
+  .create-noir,
+  .join-noir,
+  .noir-lobby,
+  .guide.role-detail-page,
+  .role-reveal {
+    animation: noir-soft-appear 200ms ease-out;
+  }
+  .modal-backdrop {
+    animation: noir-backdrop-appear 160ms ease-out;
+  }
+  .modal {
+    animation: noir-sheet-appear 180ms cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .guide .round-walkthrough .phase-story[data-active="true"] {
+    animation: noir-soft-appear 160ms ease-out;
+  }
+  :is(.guide, .game-info) .reference-row[open] > :not(summary) {
+    animation: noir-soft-appear 160ms ease-out;
+  }
+  .table-seat:not(.is-empty) .seat-avatar,
+  .table-seat:not(.is-empty) .seat-name {
+    animation: noir-soft-appear 220ms ease-out;
+  }
+  .guide .role-cover,
+  .role-deck-tabs button,
+  .guide .flow-picker button {
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      box-shadow 140ms ease;
+  }
+}
+@keyframes noir-soft-appear {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes noir-backdrop-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes noir-sheet-appear {
+  from {
+    opacity: 0.75;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
