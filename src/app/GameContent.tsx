@@ -13,6 +13,7 @@ import {
 import type { Room, Private, Panel } from "./types";
 import type { Role } from "../../shared/model";
 import { Dialog } from "./Dialog";
+import { LobbyTable } from "./LobbyTable";
 import { NightSignal } from "./NightSignal";
 
 const label = (r: Role, mode: string) =>
@@ -169,101 +170,16 @@ export function GameContent({
   if (room.phase === "lobby")
     return (
       <>
-        <div className="lobby-grid">
-          <section className="card">
-            <div className="eyebrow">
-              <Users size={14} /> THE GUEST LIST{" "}
-              <span>
-                {room.players.length} / {room.settings.size}
-              </span>
-            </div>
-            {playerList()}
-            <div className="notice">
-              <Radio size={17} />
-              <span>
-                New arrivals appear here automatically. Keep this tab open.
-              </span>
-            </div>
-          </section>
-
-          <section className="card">
-            <div className="eyebrow">PRIVATE ROOM</div>
-            <h2>Invite your suspects.</h2>
-            <p>
-              Share this room code with your friends. Your recovery credential
-              is private.
-            </p>
-
-            <button
-              className="room-code"
-              onClick={() =>
-                void navigator.clipboard
-                  .writeText(room.code)
-                  .catch(() => setError("Copy the room code shown here."))
-              }
-            >
-              {room.code}
-              <Copy size={20} />
-            </button>
-
-            {btn(
-              "Copy invitation link",
-              () => {
-                const url = new URL(location.origin);
-                url.searchParams.set("room", room.code);
-                void navigator.clipboard
-                  .writeText(url.toString())
-                  .catch(() => setError("Share the room code shown above."));
-              },
-              true,
-            )}
-
-            <p className="muted">
-              {room.settings.playingStyle === "online"
-                ? "Online · external voice chat"
-                : "In Person · devices only"}
-            </p>
-
-            <div className="divider" />
-
-            <p>
-              <strong>
-                {room.settings.mode === "plus" ? "Mafia Plus" : "Classic Mafia"}
-              </strong>{" "}
-              · {room.settings.size} players
-            </p>
-
-            <p className="muted">
-              Night {room.settings.night}s · Discussion{" "}
-              {room.settings.minDiscussion}–{room.settings.maxDiscussion}s
-            </p>
-
-            {host ? (
-              btn(
-                "Start the night",
-                () => void run("start"),
-                false,
-                room.players.length !== room.settings.size,
-              )
-            ) : (
-              <div className="notice">Waiting for the host to start.</div>
-            )}
-
-            <button className="text-button" onClick={() => setPanel("info")}>
-              {plusV8
-                ? "View possible roles & settings"
-                : "View lineup & settings"}{" "}
-              <ArrowRight size={15} />
-            </button>
-
-            <button
-              className="text-button lobby-exit"
-              onClick={() => setExitOpen(true)}
-            >
-              {host ? "Close lobby & start over" : "Leave this lobby"}
-            </button>
-          </section>
-        </div>
+        <LobbyTable
+          room={room}
+          host={host}
+          busy={busy}
+          me={me?.id}
+          onExit={() => setExitOpen(true)}
+          onSettings={() => setPanel("menu")}
+          onStart={() => void run("start")}
+          onError={setError}
+        />
 
         {exitOpen && (
           <Dialog

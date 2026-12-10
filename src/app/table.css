@@ -1,0 +1,682 @@
+/* Noir table lobby. Scoped to the lobby so the remaining phases keep their UI. */
+.app[data-phase="lobby"] {
+  background: #11100f;
+  color: #f4e4c9;
+  min-height: 100dvh;
+}
+.app[data-phase="lobby"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(133deg, #dbc3a3 0 9%, transparent 9.1% 90%, #812b27 90.1%),
+    radial-gradient(ellipse at 100% 0, #641b1c99, transparent 40%), #11100f;
+  z-index: 0;
+}
+.app[data-phase="lobby"] > header,
+.app[data-phase="lobby"] .game-heading,
+.app[data-phase="lobby"] .game-tools,
+.app[data-phase="lobby"] footer,
+.app[data-phase="lobby"] > .bottom-nav {
+  display: none;
+}
+.app[data-phase="lobby"] > main.shell {
+  position: relative;
+  padding: 0 16px;
+  width: 100%;
+  max-width: 800px;
+  margin: auto;
+}
+.noir-lobby {
+  height: 100dvh;
+  min-height: 540px;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(190px, 1fr) auto auto auto;
+  gap: clamp(7px, 1.2dvh, 14px);
+  padding: max(12px, env(safe-area-inset-top)) 0
+    max(16px, env(safe-area-inset-bottom));
+}
+.table-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.table-icon {
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c5a77e;
+  background: #11100f;
+  color: #f4e4c9;
+}
+.table-icon svg {
+  width: 23px;
+  height: 23px;
+}
+.table-wordmark {
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.45em;
+  line-height: 1.5;
+  padding-left: 0.45em;
+}
+.table-wordmark span {
+  display: block;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  margin-top: 4px;
+}
+.noir-lobby h1 {
+  font:
+    400 clamp(28px, 4.7dvh, 44px)/1 Georgia,
+    serif;
+  text-transform: uppercase;
+  text-align: center;
+  color: #f6e6ce;
+  margin: 0;
+  letter-spacing: 0.04em;
+}
+.table-room-strip {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+  border: 1px solid #ae8662;
+  border-radius: 18px;
+  padding: 10px 4px;
+  background: linear-gradient(110deg, #2b231c80, #0c0c0bc9, #621c1c45);
+}
+.table-room-strip > div,
+.table-room-strip > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 5px;
+  min-width: 0;
+  border: 0;
+  border-right: 1px solid #a38a6870;
+  color: #f4e4c9;
+  background: none;
+  border-radius: 0;
+  min-height: 34px;
+  box-shadow: none;
+}
+.table-room-strip > :last-child {
+  border-right: 0;
+}
+.table-room-strip svg {
+  width: 20px;
+  flex-shrink: 0;
+}
+.table-room-strip .table-copy {
+  width: 13px;
+}
+.table-room-strip .table-mode-icon {
+  color: #c62a32;
+}
+.table-room-strip small {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  text-align: left;
+}
+.table-room-strip strong {
+  display: block;
+  font:
+    600 clamp(11px, 3.5vw, 18px)/1.4 Georgia,
+    serif;
+  white-space: nowrap;
+}
+.table-stage {
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+  width: 100%;
+  max-width: 650px;
+  margin: auto;
+  height: 100%;
+}
+.table-artwork {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+.table-seats {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: absolute;
+  inset: 0;
+}
+.table-seat {
+  position: absolute;
+  left: var(--seat-x);
+  top: var(--seat-y);
+  transform: translate(-50%, -50%);
+  width: 22%;
+  max-width: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #f5e1c4;
+}
+.seat-chair {
+  position: absolute;
+  top: 28%;
+  width: 105%;
+  height: 90%;
+  background: linear-gradient(
+    100deg,
+    #130d0b,
+    #621b15 20%,
+    #1f100d 60%,
+    #090909
+  );
+  border-radius: 38% 38% 30% 30%;
+  border-top: 2px solid #973324;
+  box-shadow: inset 4px 0 8px #b438262b;
+  z-index: -1;
+}
+.seat-avatar {
+  display: grid;
+  place-items: center;
+  width: clamp(31px, 6.6dvh, 59px);
+  height: clamp(31px, 6.6dvh, 59px);
+  background: radial-gradient(ellipse, #36281e, #100e0c);
+  border: 1.5px solid #e3c3a0;
+  border-radius: 50%;
+  box-shadow: 0 0 7px #dfb48030;
+}
+.seat-avatar svg {
+  width: 48%;
+  height: 48%;
+  fill: #efd5b4;
+  stroke-width: 1;
+}
+.seat-name {
+  width: 100%;
+  text-align: center;
+  border: 1px solid #ad875f;
+  border-radius: 9px;
+  padding: 2px 4px;
+  background: #100d09ed;
+  font:
+    600 clamp(10px, 2.8vw, 16px)/1.3 Georgia,
+    serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seat-host {
+  font:
+    600 10px Georgia,
+    serif;
+  color: #1c1206;
+  background: linear-gradient(90deg, #bf8134, #ffe0a1, #bd7b28);
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: 1px 10px;
+  margin-top: -5px;
+  z-index: 1;
+}
+.is-host .seat-avatar {
+  color: #f4c567;
+  border-color: #f4c567;
+  box-shadow: 0 0 12px #ffb95680;
+}
+.seat-you {
+  font-size: 8px;
+  line-height: 1;
+  color: #e0b87b;
+}
+.table-stage[data-crowded="true"] .seat-avatar {
+  width: clamp(26px, 4.5dvh, 43px);
+  height: clamp(26px, 4.5dvh, 43px);
+}
+.table-stage[data-crowded="true"] .table-seat {
+  width: 18%;
+}
+.table-stage[data-crowded="true"] .seat-name {
+  font-size: clamp(9px, 2.5vw, 13px);
+}
+.table-flourish {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
+}
+.table-flourish span {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d8c6a5);
+  width: 35%;
+}
+.table-flourish span:last-child {
+  transform: rotate(180deg);
+}
+.table-waiting {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #a28b6c;
+  border-radius: 18px;
+  padding: 10px;
+  background: #141310b0;
+}
+.table-waiting > svg {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+.table-waiting strong {
+  display: block;
+  font:
+    600 clamp(16px, 3.4vw, 22px)/1.4 Georgia,
+    serif;
+}
+.table-waiting small {
+  display: block;
+  font-size: 10px;
+  color: #dccbb2;
+}
+.table-actions {
+  display: grid;
+  gap: 10px;
+  padding: 4px 8px;
+}
+.table-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+  color: #fbe8ca;
+}
+.table-start {
+  background: linear-gradient(110deg, #be312d, #9e2428);
+  border: 1px solid #eb6054;
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.table-start:disabled {
+  opacity: 0.55;
+}
+.table-invite {
+  background: #11100f;
+  border: 1px solid #c8ae8a;
+  font-size: 13px;
+}
+/* Role posters: ivory and gold, crimson Mafia, deep navy Town. */
+.noir-role-card {
+  --role-accent: #b91520;
+  --role-dark: #40050b;
+  --role-light: #ff6357;
+  color: #fff0d7;
+  background:
+    radial-gradient(ellipse at 100% 0, var(--role-dark), transparent 48%),
+    #030b10;
+  padding: 16px 12px;
+  border-radius: 18px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.noir-role-card.role-navy {
+  --role-accent: #173a63;
+  --role-dark: #081c36;
+  --role-light: #6d99c3;
+}
+.role-poster-wordmark {
+  letter-spacing: 0.35em;
+  font-size: 12px;
+  font-weight: 600;
+}
+.role-poster-wordmark > span {
+  display: block;
+  font-size: 21px;
+  line-height: 1.4;
+  color: #f9e5c1;
+  letter-spacing: 0;
+}
+.role-poster-hero {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  min-height: 180px;
+  align-items: center;
+  margin: 5px -5px 12px;
+}
+.role-poster-art {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+}
+.role-poster-art > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(#000 75%, transparent);
+}
+.role-poster-art > .role-art {
+  width: 100%;
+  height: auto;
+  filter: sepia(0.5) saturate(0.7);
+}
+.role-navy .role-poster-art {
+  background: radial-gradient(circle, #173656, #061324 68%, transparent 69%);
+}
+.role-navy .role-art > rect {
+  fill: #0b213c;
+}
+.role-diamond {
+  position: absolute;
+  bottom: 7px;
+  left: 15%;
+  transform: rotate(45deg);
+  border: 2px solid #e5bd76;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--role-dark), var(--role-accent));
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.role-diamond .role-glyph {
+  transform: rotate(-45deg);
+  color: #ffe8b7;
+}
+.role-diamond svg {
+  width: 25px;
+  height: 25px;
+}
+.role-poster-identity {
+  min-width: 0;
+  padding: 6px 0;
+}
+.role-team-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--role-light);
+  border-radius: 99px;
+  background: linear-gradient(var(--role-accent), var(--role-dark));
+  text-transform: uppercase;
+  font:
+    600 11px Georgia,
+    serif;
+  letter-spacing: 0.07em;
+}
+.role-team-ribbon svg {
+  width: 17px;
+  height: 17px;
+}
+.noir-role-card .role-poster-identity h2 {
+  color: #fff0d7;
+  font:
+    600 clamp(22px, 5.8vw, 40px)/1.06 Georgia,
+    serif;
+  text-transform: uppercase;
+  margin: 12px 0 6px;
+  overflow-wrap: anywhere;
+}
+.role-poster-rule {
+  color: var(--role-light);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin: 5px 0;
+}
+.role-poster-rule::before,
+.role-poster-rule::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #dabb7c);
+}
+.role-poster-rule::after {
+  transform: rotate(180deg);
+}
+.noir-role-card .role-section-pill {
+  display: inline-block;
+  font:
+    600 12px Georgia,
+    serif;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #fff0d7;
+  border: 1px solid var(--role-light);
+  border-radius: 99px;
+  padding: 4px 14px;
+  background: linear-gradient(var(--role-accent), var(--role-dark));
+  margin: 5px 0;
+}
+.noir-role-card .role-poster-identity p {
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 6px 0 0;
+  color: #fff0d7;
+}
+.role-power-panel,
+.role-cover-panel {
+  border: 2px solid #edc17f;
+  border-radius: 19px;
+  padding: 12px 10px 15px;
+  margin-top: 10px;
+  background:
+    radial-gradient(ellipse at 100% 100%, var(--role-accent), transparent 70%),
+    #020a0f;
+  box-shadow: inset 0 0 15px #f5c27f0b;
+}
+.noir-role-card .role-power-panel h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 82%;
+  margin: 0 auto 12px;
+  padding: 7px;
+  border: 1.5px solid var(--role-light);
+  border-radius: 99px;
+  background: linear-gradient(var(--role-accent), var(--role-dark));
+  font:
+    600 17px Georgia,
+    serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #fff0d7;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--role-light) 25%, transparent);
+}
+.role-power-panel h3 svg {
+  width: 22px;
+}
+.noir-role-card .role-power-panel p {
+  font:
+    600 clamp(19px, 4.8vw, 29px)/1.3 Georgia,
+    serif;
+  color: #fff0d7;
+  margin: 0;
+}
+.noir-role-card .role-cover-panel h3 {
+  border: 1px solid #f4dfb3;
+  border-radius: 99px;
+  padding: 7px;
+  font:
+    600 13px/1.3 Georgia,
+    serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+  color: #f7e7ca;
+}
+.role-cover-panel h3 span {
+  color: #efbb70;
+}
+.noir-role-card .role-cover-panel p {
+  color: #f8e8cc;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.role-cover-panel em {
+  display: block;
+  border-top: 1px solid #cba56c;
+  margin-top: 12px;
+  padding-top: 10px;
+  font-size: 12px;
+  color: #f8e8cc;
+}
+.role-team-private {
+  padding: 10px 0 0;
+}
+.noir-role-card .role-team-private h3 {
+  font:
+    600 11px Georgia,
+    serif;
+  color: #d2b787;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.role-team-private ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 5px 0;
+}
+.role-team-private li {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 11px;
+  border: 1px solid #a2845b70;
+  border-radius: 8px;
+  padding: 4px 7px;
+}
+.role-team-private li span {
+  color: #c5b59c;
+  font-size: 9px;
+}
+.noir-role-card .role-resource {
+  font-size: 11px;
+  color: #dfbf84;
+  margin: 9px 0 0;
+}
+.role-poster-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+.role-poster-footer small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  color: #c4b497;
+}
+.role-poster-footer button {
+  background: transparent;
+  color: #f7dfba;
+  border: 1px solid #a78b60;
+  border-radius: 99px;
+  padding: 7px 12px;
+  min-height: 36px;
+  font-size: 10px;
+}
+.modal:has(.noir-role-card) {
+  background: #030b10;
+  color: #f8e8cc;
+  padding: 10px;
+  border: 1px solid #bb985d;
+  max-width: 600px;
+}
+@media (min-width: 700px) {
+  .table-stage {
+    max-width: 600px;
+  }
+  .role-poster-hero {
+    min-height: 260px;
+  }
+  .noir-role-card {
+    padding: 22px;
+  }
+}
+@media (max-height: 650px) {
+  .noir-lobby {
+    gap: 6px;
+  }
+  .table-wordmark {
+    font-size: 10px;
+  }
+  .table-wordmark span {
+    font-size: 16px;
+  }
+  .table-room-strip {
+    padding: 7px 3px;
+  }
+  .table-waiting {
+    padding: 7px;
+  }
+  .table-actions {
+    gap: 7px;
+  }
+}
+.town-character {
+  width: 100%;
+  aspect-ratio: 1;
+  background-image: url("/art/town-role-portraits.jpg");
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(#000 75%, transparent);
+}
+.town-civilian {
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  color: #f7e5c7;
+}
+.town-civilian > svg {
+  width: 85px;
+  height: 85px;
+  stroke-width: 1;
+}
+.table-stage[data-crowded="true"] .table-seat {
+  width: 15%;
+}
+.modal:has(.noir-role-card) .modal-heading {
+  background: #030b10;
+  color: #f8e8cc;
+}
+.modal:has(.noir-role-card) .modal-heading button {
+  color: #f8e8cc;
+  background: #07121b;
+}
+.noir-lobby button:hover:not(:disabled) {
+  background: #302119;
+  color: #fff0d4;
+}
+.noir-lobby .table-start:hover:not(:disabled) {
+  background: #bd3530;
+}
+.noir-role-card button:hover:not(:disabled) {
+  background: #14243a;
+  color: #fff0d4;
+}

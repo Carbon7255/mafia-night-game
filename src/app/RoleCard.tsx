@@ -1,10 +1,12 @@
-import { KeyRound } from "lucide-react";
-import { team } from "../../shared/model";
+import { KeyRound, Users, Zap } from "lucide-react";
+import { team, type Role } from "../../shared/model";
+import "./table.css";
+import { RoleGlyph } from "./RoleGlyph";
 import { RoleArt } from "./RoleArt";
 import { RoleReference, roleLabel as label } from "./Guide";
 import type { Room, Private } from "./types";
 
-export function RoleCard({
+export function LegacyRoleCard({
   room,
   priv,
   onOpenGuide,
@@ -183,5 +185,182 @@ export function RoleCard({
         Open the complete game guide
       </button>
     </>
+  );
+}
+export const approvedPowers: Partial<Record<Role, string>> = {
+  Godfather: "Appears as Town to Detective and Interrogator.",
+  Mafia: "Kill one Town each night.",
+  Detective: "Investigate one player each night to know their team.",
+  Doctor: "Protect one player each night. Cannot repeat consecutively.",
+  Spy: "See whom the selected player visited each night.",
+  Mayor: "Your vote counts as two.",
+  Journalist: "Receive three names: Godfather and two Town players.",
+  Judge: "Once, cancel the next day’s voting elimination. Activate at night.",
+  Bodyguard: "Has one vest which will save from night kill once.",
+  Analyst: "Once, learn a voted-out player’s true team. Choose at night.",
+  Heir: "Inherit the first fallen Town teammate’s remaining powers. Appears Mafia.",
+  Lawyer:
+    "Once, protect another player from the next day’s vote-out. Choose at night.",
+  Interrogator: "Once, compare two players’ apparent teams: same or different.",
+  Informant: "Once, learn how many Mafia are alive.",
+  Town: "No special power.",
+};
+export function RoleCard(props: {
+  room: Room | null;
+  priv: Private | null;
+  onOpenGuide: () => void;
+}) {
+  const { room, priv, onOpenGuide } = props;
+  if (
+    !room ||
+    !priv?.role ||
+    (room.settings.mode === "plus" && (room.rulesVersion ?? 1) < 8)
+  )
+    return <LegacyRoleCard {...props} />;
+  const r = priv.heir ? "Heir" : priv.role;
+  const mafia = team(r) === "Mafia";
+  const classic = room.settings.mode === "classic";
+  const power =
+    classic && r === "Godfather"
+      ? "Appears as Town to Detective. Breaks tied Mafia night votes."
+      : classic && r === "Mafia"
+        ? "Choose a night target with your Mafia teammates. The most-selected target is attacked. Godfather breaks eligible ties; otherwise, ties are random."
+        : approvedPowers[r];
+  const teammates = priv.teammateRoles?.length
+    ? priv.teammateRoles.map((p) => ({ id: p.id, role: p.role }))
+    : priv.teammates.map((id) => ({ id, role: null }));
+  const name = (id: string) =>
+    room.players.find((p) => p.id === id)?.name ?? id;
+  const portraitRoles: Role[] = [
+    "Detective",
+    "Doctor",
+    "Spy",
+    "Mayor",
+    "Journalist",
+    "Judge",
+    "Bodyguard",
+    "Analyst",
+    "Heir",
+    "Lawyer",
+    "Interrogator",
+    "Informant",
+  ];
+  const portrait = portraitRoles.indexOf(r);
+  const oneUse = [
+    "Judge",
+    "Analyst",
+    "Lawyer",
+    "Interrogator",
+    "Informant",
+  ].includes(priv.inheritedRole ?? r);
+  return (
+    <article
+      className={`noir-role-card ${mafia ? "role-crimson" : "role-navy"}`}
+      aria-label={`Your private ${label(r, room.settings.mode)} role card`}
+    >
+      <div className="role-poster-wordmark">
+        MAFIA NIGHT<span aria-hidden="true">✦</span>
+      </div>
+      <div className="role-poster-hero">
+        <div className="role-poster-art">
+          {mafia ? (
+            <img src="/art/godfather-card.jpg" alt="" />
+          ) : portrait >= 0 ? (
+            <div
+              className="town-character"
+              style={{
+                backgroundPosition: `${((portrait % 4) * 100) / 3}% ${Math.floor(portrait / 4) * 50}%`,
+              }}
+            />
+          ) : (
+            <div className="town-civilian">
+              <Users />
+            </div>
+          )}
+          <span className="role-diamond">
+            <RoleGlyph role={r} />
+          </span>
+        </div>
+        <div className="role-poster-identity">
+          <span className="role-team-ribbon">
+            <Users />
+            {mafia ? "Mafia" : "Town"} Team
+          </span>
+          <h2>{label(r, room.settings.mode)}</h2>
+          <div className="role-poster-rule" aria-hidden="true">
+            ✦
+          </div>
+          <h3 className="role-section-pill">Objective</h3>
+          <p>
+            {mafia
+              ? "Work with other Mafia to eliminate Town and win."
+              : "Find and eliminate every Mafia member."}
+          </p>
+        </div>
+      </div>
+      <section className="role-power-panel">
+        <h3>
+          <Zap fill="currentColor" />
+          Role Power
+        </h3>
+        <p>{power}</p>
+      </section>
+      {mafia && priv.secretIdentity && !classic && (
+        <section className="role-cover-panel">
+          <h3>
+            Disguise (cover only){" "}
+            <span>— {label(priv.secretIdentity, "plus")}</span>
+          </h3>
+          <p>
+            <b>Role Power:</b> {approvedPowers[priv.secretIdentity]}
+          </p>
+          <em>This is a disguise role and you cannot use its powers.</em>
+        </section>
+      )}
+      {priv.heir && priv.inheritedRole && (
+        <section className="role-cover-panel">
+          <h3>
+            Inherited Power <span>— {label(priv.inheritedRole, "plus")}</span>
+          </h3>
+          <p>{approvedPowers[priv.inheritedRole]}</p>
+          <small>
+            From {name(priv.inheritedFrom!)} · Remaining powers only.
+          </small>
+        </section>
+      )}
+      {(oneUse || (priv.inheritedRole ?? r) === "Bodyguard") && (
+        <p className="role-resource">
+          {(priv.inheritedRole ?? r) === "Bodyguard"
+            ? priv.vests > 0
+              ? "Vest available"
+              : "Vest used"
+            : priv.used
+              ? "Power used"
+              : "Power available"}
+        </p>
+      )}
+      {teammates.length > 0 && (
+        <section className="role-team-private">
+          <h3>Your Mafia teammates</h3>
+          <ul>
+            {teammates.map((p) => (
+              <li key={p.id}>
+                <strong>{name(p.id)}</strong>
+                {p.role && <span>{label(p.role, room.settings.mode)}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div className="role-poster-footer">
+        <small>
+          <KeyRound size={11} />
+          For your eyes only
+        </small>
+        <button className="secondary" onClick={onOpenGuide}>
+          Full role rules
+        </button>
+      </div>
+    </article>
   );
 }
