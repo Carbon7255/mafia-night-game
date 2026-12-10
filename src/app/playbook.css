@@ -1086,3 +1086,9 @@
 .guide > .guide-tabs::after {
   content: none;
 }
+/* Both objective panels share the same warm charcoal surface. */
+.guide .objective-cards .objective.town,
+.guide .objective-cards .objective.mafia {
+  background:#211d19;
+  border-color:#a3865a44;
+}
