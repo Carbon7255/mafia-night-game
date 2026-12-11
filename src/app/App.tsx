@@ -767,7 +767,7 @@ export default function App() {
       {panel && (
         <Dialog
           key={panel}
-          className={`noir-settings ${panel === "role" ? "noir-role-dialog" : ""}`}
+          className={`noir-settings ${panel === "role" ? "noir-role-dialog role-fullscreen" : ""}`}
           label={
             panel === "role"
               ? "My private role"
@@ -779,24 +779,30 @@ export default function App() {
           }
           onClose={() => setPanel(null)}
         >
-          <div className="modal-heading">
-            <button
-              className="text-button"
-              onClick={() =>
-                panel === "menu" ? setPanel(null) : setPanel("menu")
-              }
-            >
-              <ArrowLeft size={16} /> Back to{" "}
-              {panel === "menu" ? "game" : "menu"}
-            </button>
-            <button
-              className="icon-button"
-              aria-label="Close menu"
-              onClick={() => setPanel(null)}
-            >
-              <X />
-            </button>
-          </div>
+          {panel === "role" ? (
+            <div className="role-fullscreen-toolbar">
+              <button onClick={() => setPanel(null)}>Hide role</button>
+            </div>
+          ) : (
+            <div className="modal-heading">
+              <button
+                className="text-button"
+                onClick={() =>
+                  panel === "menu" ? setPanel(null) : setPanel("menu")
+                }
+              >
+                <ArrowLeft size={16} /> Back to{" "}
+                {panel === "menu" ? "game" : "menu"}
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Close menu"
+                onClick={() => setPanel(null)}
+              >
+                <X />
+              </button>
+            </div>
+          )}
           {panel === "menu" ? (
             <>
               <span className="eyebrow">YOUR PRIVATE TABLE</span>

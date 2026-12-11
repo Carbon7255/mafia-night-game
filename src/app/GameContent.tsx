@@ -252,22 +252,30 @@ export function GameContent({
         <p className="phase-note">Thanks for playing. Trust no one.</p>
       </section>
     );
+  if (room.phase === "reveal" && showRole)
+    return (
+      <Dialog
+        label="Your private role"
+        className="noir-settings noir-role-dialog role-fullscreen"
+        onClose={() => setShowRole(false)}
+      >
+        <div className="role-fullscreen-toolbar">
+          <button onClick={() => setShowRole(false)}>Hide role</button>
+        </div>
+        {roleContent()}
+      </Dialog>
+    );
   if (room.phase === "reveal")
     return (
       <section className="card game-phase-card role-reveal">
         <p className="phase-note">For your eyes only</p>
-        {showRole ? (
-          roleContent()
-        ) : (
-          <div className="concealed-role">
-            <VenetianMask />
-            <span>Check your surroundings before revealing.</span>
-            {btn("Reveal my role", () => setShowRole(true))}
-          </div>
-        )}
+        <div className="concealed-role">
+          <VenetianMask />
+          <span>Check your surroundings before revealing.</span>
+          {btn("Reveal my role", () => setShowRole(true))}
+        </div>
         <div className="actions reveal-actions">
-          {showRole && btn("Hide role", () => setShowRole(false), true)}
-          {btn("I’m ready", () => void run("ready"))}
+          {btn("I'm ready", () => void run("ready"))}
         </div>
         <p className="phase-note">
           The first night starts when everyone is ready or the reveal timer

@@ -256,3 +256,117 @@
   border-color: #bd9466;
   color: #f5dfbf;
 }
+/* Mafia portraits use the Town portraits' square, chest-up composition. */
+.mafia-character {
+  width: 100%;
+  aspect-ratio: 1;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center top;
+  mask-image: linear-gradient(#000 75%, transparent);
+}
+.portrait-godfather {
+  background-image: url("/art/godfather-patriarch.jpg");
+}
+.portrait-mafia {
+  background-image: url("/art/godfather-card.jpg");
+}
+:is(.game-phase-card.role-reveal, .modal.noir-role-dialog)
+  .role-crimson
+  .role-poster-hero {
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 0;
+}
+:is(.game-phase-card.role-reveal, .modal.noir-role-dialog)
+  .role-crimson
+  .role-poster-identity
+  h2 {
+  font-size: clamp(23px, 6.4vw, 38px);
+}
+:is(.game-phase-card.role-reveal, .modal.noir-role-dialog)
+  .role-crimson
+  .role-poster-rule {
+  display: block;
+}
+:is(.game-phase-card.role-reveal, .modal.noir-role-dialog)
+  .role-crimson
+  .role-section-pill {
+  display: inline-block;
+}
+/* Full-screen private reveal has one persistent close control, no game chrome. */
+.modal.noir-role-dialog.role-fullscreen:has(.role-deck) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  background: #080d12;
+  gap: 8px;
+  overflow: hidden;
+}
+.role-fullscreen-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.modal.role-fullscreen .role-fullscreen-toolbar button {
+  width: auto;
+  min-height: 36px;
+  padding: 8px 16px;
+  border: 1px solid #b4976d70;
+  border-radius: 999px;
+  background: #241e19;
+  color: #efddc0;
+  font-size: 12px;
+}
+.modal.role-fullscreen > .role-deck {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 680px;
+  align-self: center;
+}
+.modal.role-fullscreen .role-deck-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.modal.role-fullscreen .noir-role-card {
+  padding: clamp(12px, 2.5dvh, 24px);
+  gap: clamp(8px, 1.6dvh, 16px);
+}
+.modal.role-fullscreen .role-poster-hero {
+  flex: 1 1 160px;
+  min-height: 120px;
+}
+.modal.role-fullscreen .role-poster-art {
+  align-content: center;
+}
+.modal.role-fullscreen .role-poster-identity p {
+  font-size: clamp(13px, 1.9dvh, 17px);
+}
+.modal.role-fullscreen .role-power-panel {
+  padding: clamp(10px, 2dvh, 20px);
+}
+.modal.role-fullscreen .role-power-panel p {
+  font-size: clamp(19px, 2.8dvh, 28px);
+}
+.modal.role-fullscreen .role-cover-panel p {
+  font-size: clamp(13px, 1.8dvh, 16px);
+}
+.modal.role-fullscreen .role-cover-panel em {
+  font-size: 12px;
+}
+.modal.role-fullscreen .role-deck-notes {
+  overflow-y: auto;
+}
+.game-phase-card.role-reveal .reveal-actions:has(> button:only-child) {
+  grid-template-columns: 1fr;
+}

@@ -51,13 +51,9 @@ const portraitRoles: Role[] = [
 export function RolePortrait({ role }: { role: Role }) {
   const portrait = portraitRoles.indexOf(role);
   return team(role) === "Mafia" ? (
-    <img
-      src={
-        role === "Godfather"
-          ? "/art/godfather-patriarch.jpg"
-          : "/art/godfather-card.jpg"
-      }
-      alt=""
+    <div
+      className={`mafia-character ${role === "Godfather" ? "portrait-godfather" : "portrait-mafia"}`}
+      aria-hidden="true"
     />
   ) : portrait >= 0 ? (
     <div
