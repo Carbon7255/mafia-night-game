@@ -414,9 +414,7 @@ export default function App() {
         {screen !== "game" && (
           <button
             className="brand"
-            onClick={() => {
-              if (screen !== "game") setScreen("home");
-            }}
+            onClick={() => setScreen("home")}
           >
             <span className="brand-mark">
               <Moon size={21} />
