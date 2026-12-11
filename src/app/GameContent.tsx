@@ -311,7 +311,10 @@ export function GameContent({
 
   if (room.phase === "night")
     return (
-      <section className="card game-phase-card night-screen">
+      <section
+        className="card game-phase-card night-screen"
+        data-view={nightTab}
+      >
         <p className="phase-note">Keep your choices private.</p>
         {priv.signal?.enabled && (
           <div className="phase-tabs">

@@ -394,18 +394,36 @@ export default function App() {
       data-phase={screen === "game" ? room?.phase : "home"}
     >
       <header>
-        <button
-          className="brand"
-          onClick={() => {
-            if (screen !== "game") setScreen("home");
-          }}
-        >
-          <span className="brand-mark">
-            <Moon size={21} />
-          </span>
-          MAFIA <b>NIGHT</b>
-          <span className="edition">THE SOCIAL DEDUCTION GAME</span>
-        </button>
+        {screen === "game" && room && room.phase !== "lobby" && (
+          <nav className="game-top-actions" aria-label="Game navigation">
+            <button
+              aria-pressed={panel === "role"}
+              onClick={() => setPanel("role")}
+            >
+              My reveal
+            </button>
+            <button
+              aria-pressed={panel === "menu"}
+              onClick={() => setPanel("menu")}
+            >
+              More
+            </button>
+          </nav>
+        )}
+        {screen !== "game" && (
+          <button
+            className="brand"
+            onClick={() => {
+              if (screen !== "game") setScreen("home");
+            }}
+          >
+            <span className="brand-mark">
+              <Moon size={21} />
+            </span>
+            MAFIA <b>NIGHT</b>
+            <span className="edition">THE SOCIAL DEDUCTION GAME</span>
+          </button>
+        )}
         <div className="header-right">
           <span
             className={`connection ${online && (!active || connected) ? "" : "offline"}`}
@@ -432,22 +450,6 @@ export default function App() {
         </div>
       </header>
       <main className={screen === "game" ? "shell screen-game" : "shell"}>
-        {screen === "game" && room && room.phase !== "lobby" && (
-          <nav className="game-top-actions" aria-label="Game navigation">
-            <button
-              aria-pressed={panel === "role"}
-              onClick={() => setPanel("role")}
-            >
-              My reveal
-            </button>
-            <button
-              aria-pressed={panel === "menu"}
-              onClick={() => setPanel("menu")}
-            >
-              More
-            </button>
-          </nav>
-        )}
         {error && (
           <div className="error" role="alert">
             {error}

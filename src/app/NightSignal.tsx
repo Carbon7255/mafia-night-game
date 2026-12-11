@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Radio, LockKeyhole, Check } from "lucide-react";
+import { Radio, Check } from "lucide-react";
 import {
   connectedSignal,
   rotateTile,
@@ -114,44 +114,27 @@ export function NightSignal({
   );
   return (
     <section className="night-signal">
-      <div className="eyebrow">
-        <Radio size={16} /> NIGHT SIGNAL
-      </div>
       <h3>
         {signal.used
-          ? "Your voice is in the town."
+          ? "Whisper sent"
           : signal.earned
             ? "Your anonymous whisper"
-            : "Rotate the tiles. Connect the signal."}
+            : "Connect the signal"}
       </h3>
-      <p>
-        Earn one anonymous whisper each night. Tell the truth, raise a
-        suspicion, or bluff. No extra role powers.
-      </p>
       {signal.used ? (
         <p className="signal-status">
-          <Check size={18} /> Your whisper for this night has been published.
+          <Check size={18} /> Published anonymously.
         </p>
       ) : !signal.earned ? (
         <>
           {signal.direct ? (
             <>
-              <p>
-                Your night choice is saved. You can unlock your optional whisper
-                without the puzzle.
-              </p>
               <button disabled={busy} onClick={() => void run("signalStart")}>
                 Unlock my whisper
               </button>
             </>
           ) : (
             <>
-              {signal.actionable && (
-                <p className="muted">
-                  Save your role choice or no action for direct access; confirm
-                  after composing. Or play the puzzle below.
-                </p>
-              )}
               {!tiles ? (
                 <button
                   disabled={busy || opening}
@@ -161,10 +144,7 @@ export function NightSignal({
                 </button>
               ) : (
                 <>
-                  <p>
-                    Tap tiles to rotate them. Connect every tile from{" "}
-                    <strong>IN</strong> to <strong>OUT</strong>.
-                  </p>
+                  <p>Tap to rotate. Connect IN to OUT through every tile.</p>
                   <div className="signal-puzzle">
                     <span className="signal-in">IN →</span>
                     <div className="signal-grid">
@@ -215,86 +195,85 @@ export function NightSignal({
         </>
       ) : (
         <>
-          <p className="signal-status">
-            <LockKeyhole size={16} /> Whisper unlocked for tonight. Queue your
-            claim before night ends.
-          </p>
-          <label>
-            Your claim
-            <select
-              value={template}
-              disabled={busy}
-              onChange={(e) => setTemplate(Number(e.target.value))}
+          <div className="whisper-composer">
+            <div
+              className={`whisper-fields ${template === 2 || template === 4 ? "has-extra" : ""}`}
             >
-              {whisperTemplates.map((text, i) => (
-                <option key={text} value={i}>
-                  {text}…
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {template === 2 ? "First player" : "Player"}
-            {nameSelect(first, setFirst)}
-          </label>
-          {template === 2 && (
-            <label>Second player{nameSelect(second, setSecond, first)}</label>
-          )}
-          {template === 4 && (
-            <label>
-              Claimed team
-              <select
-                value={alignment}
-                disabled={busy}
-                onChange={(e) =>
-                  setAlignment(e.target.value as "Town" | "Mafia")
+              <label>
+                Your claim
+                <select
+                  value={template}
+                  disabled={busy}
+                  onChange={(e) => setTemplate(Number(e.target.value))}
+                >
+                  {whisperTemplates.map((text, i) => (
+                    <option key={text} value={i}>
+                      {text}…
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {template === 2 ? "First player" : "Player"}
+                {nameSelect(first, setFirst)}
+              </label>
+              {template === 2 && (
+                <label>
+                  Second player{nameSelect(second, setSecond, first)}
+                </label>
+              )}
+              {template === 4 && (
+                <label>
+                  Claimed team
+                  <select
+                    value={alignment}
+                    disabled={busy}
+                    onChange={(e) =>
+                      setAlignment(e.target.value as "Town" | "Mafia")
+                    }
+                  >
+                    <option>Town</option>
+                    <option>Mafia</option>
+                  </select>
+                </label>
+              )}
+            </div>
+            <div className="whisper-preview" title={preview}>
+              <p>{preview}</p>
+            </div>
+            <div className="actions">
+              <button
+                disabled={busy || !valid}
+                onClick={() =>
+                  void run("whisper", {
+                    whisper: {
+                      template,
+                      targets: template === 2 ? [first, second] : [first],
+                      alignment,
+                    },
+                  })
                 }
               >
-                <option>Town</option>
-                <option>Mafia</option>
-              </select>
-            </label>
-          )}
-          <div className="whisper-preview">
-            <small>Preview · no author will be shown</small>
-            <p>{preview}</p>
-          </div>
-          <div className="actions">
-            <button
-              disabled={busy || !valid}
-              onClick={() =>
-                void run("whisper", {
-                  whisper: {
-                    template,
-                    targets: template === 2 ? [first, second] : [first],
-                    alignment,
-                  },
-                })
-              }
-            >
-              {signal.draft ? "Update queued whisper" : "Queue my whisper"}
-            </button>
-            {signal.draft && (
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => void run("whisper", { whisper: null })}
-              >
-                Withdraw · save for later
+                {signal.draft ? "Update whisper" : "Queue whisper"}
               </button>
+              {signal.draft && (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => void run("whisper", { whisper: null })}
+                >
+                  Withdraw whisper
+                </button>
+              )}
+            </div>
+            {signal.draft && (
+              <p className="whisper-queued" role="status">
+                Queued. Publishes anonymously at discussion.
+              </p>
             )}
           </div>
-          {signal.draft && (
-            <p role="status">
-              Queued privately. You may edit or withdraw before night ends. It
-              publishes at discussion even if you die tonight.
-            </p>
-          )}
         </>
       )}
-      <p className="muted">
-        Optional. No public completion status. The night timer keeps running.
-      </p>
     </section>
   );
 }
