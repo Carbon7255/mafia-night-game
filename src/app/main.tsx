@@ -8,6 +8,7 @@ import "./results.css";
 import "./depth.css";
 import "./motion.css";
 import "./phases.css";
+import "./interaction.css";
 class Boundary extends React.Component<
   { children: React.ReactNode },
   { error: boolean }

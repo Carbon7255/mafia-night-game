@@ -101,6 +101,8 @@ export function GameContent({
       ),
     [room?.day, room?.phase, priv?.id],
   );
+  const [mafiaView, setMafiaView] = useState<"targets" | "team">("targets");
+  useEffect(() => setMafiaView("targets"), [room?.day, room?.phase]);
   const [abilityTarget, setAbilityTarget] = useState("");
   const [exitOpen, setExitOpen] = useState(false);
   const [pairFirst, setPairFirst] = useState("");
@@ -430,6 +432,29 @@ export function GameContent({
             </>
           )}
 
+          {priv.collective.length > 0 && (
+            <div
+              className="phase-tabs mafia-action-tabs"
+              aria-label="Mafia night views"
+            >
+              <button
+                aria-pressed={mafiaView === "targets"}
+                onClick={() => setMafiaView("targets")}
+              >
+                Choose target
+              </button>
+              <button
+                aria-pressed={mafiaView === "team"}
+                onClick={() => setMafiaView("team")}
+              >
+                Team choices{" "}
+                <small>
+                  {priv.collective.filter((v) => v.confirmed).length}/
+                  {priv.collective.length}
+                </small>
+              </button>
+            </div>
+          )}
           {priv.kind === "target" &&
             (priv.role === "Analyst" && room.analystAtNight ? (
               <label>
@@ -463,7 +488,10 @@ export function GameContent({
                 </span>
               </label>
             ) : (
-              <div className="name-scroll target-grid-window">
+              <div
+                className="name-scroll target-grid-window"
+                hidden={priv.collective.length > 0 && mafiaView !== "targets"}
+              >
                 {playerList(true, priv.targets)}
               </div>
             ))}
@@ -577,7 +605,10 @@ export function GameContent({
           )}
 
           {priv.collective.length > 0 && (
-            <div className="notice collective-panel">
+            <div
+              className="notice collective-panel"
+              hidden={mafiaView !== "team"}
+            >
               <h3>
                 {room.settings.mode === "classic" ||
                 (room.rulesVersion ?? 1) >= 5
