@@ -35,8 +35,8 @@ export function advanceBots(g: Game, now: number, random: Random) {
   // A bot may complete reveal or voting and enter another phase. Bound the
   // work; never move clocks, skip results or extend an existing deadline.
   for (let pass = 0; pass < 8; pass++) {
-    const phase = g.phase,
-      version = g.version;
+    const phase: Game["phase"] = g.phase;
+    const version: number = g.version;
     const bots = g.players.filter((p) => p.bot && p.alive);
     for (const p of bots) {
       if (g.phase !== phase || g.version !== version) break;
@@ -99,3 +99,4 @@ export function advanceBots(g: Game, now: number, random: Random) {
     if (g.phase === phase && g.version === version) break;
   }
 }
+
