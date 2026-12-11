@@ -64,6 +64,15 @@ export function NightSignal({
     rotateTile(tile, rotations[i]),
   );
   const players = room.players.filter((p) => p.alive);
+  const firstName = players.find((p) => p.id === first)?.name ?? "…";
+  const secondName = players.find((p) => p.id === second)?.name ?? "…";
+  const preview = [
+    `I suspect ${firstName}.`,
+    `I believe ${firstName} is Town.`,
+    `Watch the connection between ${firstName} and ${secondName}.`,
+    `Consider investigating ${firstName}.`,
+    `My information suggests ${firstName} is ${alignment}.`,
+  ][template];
   const valid = !!first && (template !== 2 || (!!second && first !== second));
   const nameSelect = (
     value: string,
@@ -93,7 +102,7 @@ export function NightSignal({
       <h3>
         {signal.used
           ? "Your voice is in the town."
-          : "A little influence. No signature."}
+          : signal.earned ? "Your anonymous whisper" : "Rotate the tiles. Connect the signal."}
       </h3>
       <p>
         Earn one anonymous whisper per match. Tell the truth, raise a suspicion,
@@ -174,7 +183,7 @@ export function NightSignal({
                     disabled={busy || !connectedSignal(tiles)}
                     onClick={() => void run("signalSolve", { rotations })}
                   >
-                    Connect signal · earn whisper
+                    Check circuit
                   </button>
                 </>
               )}
@@ -223,6 +232,10 @@ export function NightSignal({
               </select>
             </label>
           )}
+          <div className="whisper-preview">
+            <small>Preview · no author will be shown</small>
+            <p>{preview}</p>
+          </div>
           <div className="actions">
             <button
               disabled={busy || !valid}
@@ -278,11 +291,10 @@ export function WhisperBoard({ room }: { room: Room | null }) {
       <div className="eyebrow">
         <Radio size={16} /> THE TOWN'S WHISPERS
       </div>
-      <h3>No names attached. No guarantees.</h3>
-      <p>
-        Anonymous player claims · unverified. Messages may be true or
-        deliberately misleading.
-      </p>
+      <h3>
+        Night whispers{" "}
+        <span className="unverified-badge">Unverified claims</span>
+      </h3>
       <div className="whisper-list">
         {messages.map((message, i) => (
           <blockquote key={i}>{message}</blockquote>

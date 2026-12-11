@@ -345,13 +345,6 @@ export function UIStudio() {
             </section>
           ) : (
             <>
-              <MorningBriefing room={room} priv={priv} />
-              {["results", "over"].includes(phase) && (
-                <section className="card">
-                  <VoteResults room={room} rounds={room.voteResults} />
-                </section>
-              )}
-              <WhisperBoard room={room} />
               <GameContent
                 key={`${mode}-${phase}-${role}-${state}`}
                 busy={false}

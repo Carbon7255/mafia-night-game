@@ -27,7 +27,8 @@ export function MorningBriefing({ room, priv }: { room: Room; priv: Private }) {
             MORNING {room.day} <span>·</span> THE TOWN REPORT
           </span>
         </div>
-        <h2>{room.result}</h2>
+        <h2>{room.phase === "discussion" ? "Last night" : "The town wakes."}</h2>
+        <p className="morning-outcome">{room.result}</p>
         <span className="briefing-public-label">
           Visible to everyone at the table
         </span>

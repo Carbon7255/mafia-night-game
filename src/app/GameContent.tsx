@@ -9,8 +9,14 @@ import {
   Shield,
   ArrowRight,
   Copy,
+  EyeOff,
+  VenetianMask,
 } from "lucide-react";
 import type { Room, Private, Panel } from "./types";
+import { FinalRoles, TablePlayers } from "./PhasePanels";
+import { MorningBriefing } from "./MorningBriefing";
+import { VoteResults } from "./VoteResults";
+import { WhisperBoard } from "./NightSignal";
 import type { Role } from "../../shared/model";
 import { Dialog } from "./Dialog";
 import { LobbyTable } from "./LobbyTable";
@@ -55,6 +61,8 @@ interface Props {
   roleContent: () => ReactNode;
   names: (ids: string[]) => string;
   restartLobby: () => Promise<boolean>;
+  revealRoles?: boolean;
+  setRevealRoles?: (value: boolean) => void;
 }
 
 export function GameContent({
@@ -80,7 +88,11 @@ export function GameContent({
   roleContent,
   names,
   restartLobby,
+  revealRoles = false,
+  setRevealRoles,
 }: Props) {
+  const [nightTab, setNightTab] = useState<"action" | "signal">("action");
+  useEffect(() => setNightTab(priv?.kind === "none" && priv?.signal?.enabled ? "signal" : "action"), [room?.day, room?.phase, priv?.id]);
   const [abilityTarget, setAbilityTarget] = useState("");
   const [exitOpen, setExitOpen] = useState(false);
   const [pairFirst, setPairFirst] = useState("");
@@ -208,78 +220,122 @@ export function GameContent({
 
   if (room.phase === "over")
     return (
-      <section className="card centered">
-        <Crown size={48} />
-        <div className="eyebrow">
-          {room.closedLobby ? "LOBBY CLOSED" : "GAME OVER"}
-        </div>
+      <section
+        className={`card game-phase-card game-over ${room.winner === "Mafia" ? "mafia-victory" : "town-victory"}`}
+      >
+        <Crown className="victory-emblem" />
         <h2>
-          {room.closedLobby
-            ? "See you at the next table."
-            : `${room.winner} wins.`}
+          {room.closedLobby ? "The table is closed." : `${room.winner} wins`}
         </h2>
-        <p>{room.result}</p>
-        {!room.closedLobby && (
-          <div className="players">
-            {room.players.map((p) => (
-              <div className="player" key={p.id}>
-                <span>{p.name}</span>
-                <strong>
-                  {"role" in p ? label(p.role as Role, room.settings.mode) : ""}
-                </strong>
-              </div>
-            ))}
-          </div>
-        )}
-        {btn("Return to home", () => void run("leaveFinished"))}
+        <p className="phase-subtitle">
+          {room.closedLobby
+            ? room.result
+            : room.winner === "Mafia"
+              ? "The Mafia now equal or outnumber the Town."
+              : "Every Mafia member has been eliminated."}
+        </p>
+        {!room.closedLobby && <FinalRoles room={room} />}
+        {btn("Return home", () => void run("leaveFinished"))}
+        <p className="phase-note">Thanks for playing. Trust no one.</p>
       </section>
     );
-
   if (room.phase === "reveal")
     return (
-      <section className="card centered role-reveal">
-        <Shield size={40} />
-        <h2>A secret worth keeping.</h2>
-        <p>
-          Find out who you are. When everyone is ready, the first night begins.
+      <section className="card game-phase-card role-reveal">
+        <p className="phase-note">For your eyes only</p>
+        {showRole ? (
+          roleContent()
+        ) : (
+          <div className="concealed-role">
+            <VenetianMask />
+            <span>Check your surroundings before revealing.</span>
+            {btn("Reveal my role", () => setShowRole(true))}
+          </div>
+        )}
+        <div className="actions reveal-actions">
+          {showRole && btn("Hide role", () => setShowRole(false), true)}
+          {btn("I’m ready", () => void run("ready"))}
+        </div>
+        <p className="phase-note">
+          The first night starts when everyone is ready or the reveal timer
+          ends.
         </p>
-
-        {showRole
-          ? roleContent()
-          : btn("Reveal my role", () => setShowRole(true))}
-
-        {showRole && btn("Hide role", () => setShowRole(false), true)}
-
-        {btn("I’m ready", () => void run("ready"), true)}
       </section>
     );
-
   if (!me?.alive)
     return (
-      <section className="card">
-        <Skull size={40} />
-        <h2>You are eliminated.</h2>
-        <p>
-          You remain part of the room and win with your team. Watch the current
-          phase and public history. Stay muted in your external call and do not
-          share revealed roles with living players.
+      <section className="card game-phase-card spectator-screen">
+        <div className="phase-outcome">
+          <Skull />
+          <h2>You have been eliminated</h2>
+          <p>Watch the discussion. Stay silent.</p>
+        </div>
+        <p className="private-report-strip">
+          Your role: {label(priv.role!, room.settings.mode)}
         </p>
-        <p>{room.result}</p>
-        {playerList()}
+        <p className="phase-note">{room.result}</p>
+        {!!priv.spectatorRoles?.length && (
+          <label className="checkline spectator-toggle">
+            <input
+              type="checkbox"
+              checked={revealRoles}
+              onChange={(e) => setRevealRoles?.(e.target.checked)}
+            />
+            Reveal all roles · Only you
+          </label>
+        )}
+        <TablePlayers room={room} priv={priv} revealRoles={revealRoles} />
       </section>
     );
 
   if (room.phase === "night")
     return (
-      <section className="card">
-        <div className="eyebrow">
-          <Moon size={16} /> NIGHT {room.day} · PRIVATE ACTION
-        </div>
-
-        <h2>Stay in the shadows.</h2>
-        <details className="night-role-action" key={`${room.day}-${priv.id}`}>
-          <summary>Your private night instructions</summary>
-
+      <section className="card game-phase-card night-screen">
+        <p className="phase-note">Keep your choices private.</p>
+        {priv.signal?.enabled && (
+          <div className="phase-tabs">
+            <button
+              aria-pressed={nightTab === "action"}
+              onClick={() => setNightTab("action")}
+            >
+              Your night
+            </button>
+            <button
+              aria-pressed={nightTab === "signal"}
+              onClick={() => setNightTab("signal")}
+            >
+              Night Signal
+            </button>
+          </div>
+        )}
+        <section
+          className="night-role-action"
+          data-kind={priv.kind}
+          data-collective={priv.collective.length > 0}
+          hidden={nightTab !== "action"}
+          key={`${room.day}-${priv.id}`}
+        >
+          <span className="eyebrow">
+            ONLY YOU ·{" "}
+            {label(priv.heir ? "Heir" : priv.role!, room.settings.mode)}
+          </span>
+          <h2>
+            {priv.kind === "none"
+              ? "The town is asleep."
+              : priv.kind === "pair"
+                ? "Compare two players"
+                : priv.role === "Detective"
+                  ? "Choose who to investigate"
+                  : priv.role === "Doctor"
+                    ? "Choose who to protect"
+                    : priv.role === "Lawyer"
+                      ? "Choose your client"
+                      : priv.role === "Analyst"
+                        ? "Inspect a vote elimination"
+                        : priv.kind === "toggle"
+                          ? "Your night power"
+                          : "Choose the night target"}
+          </h2>
           {plusV8 && priv.role === "Bodyguard" && (
             <div className="private notice">
               <h3>
@@ -313,40 +369,55 @@ export function GameContent({
             </div>
           )}
 
-          <p>
-            {priv.kind === "none"
-              ? plusV8 && priv.role === "Bodyguard"
-                ? "Your ability is passive. Watch the countdown while the town sleeps."
-                : "You have no available night action. Watch the countdown while the town sleeps."
-              : priv.kind === "select"
-                ? (room.rulesVersion ?? 1) >= 5
-                  ? "Your team makes a collective target choice. No attacker selection is needed."
-                  : room.rulesVersion === 4
-                    ? "Select Killer to execute their submitted night attack. You cannot see their target."
-                    : (room.rulesVersion ?? 1) >= 2
-                      ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
-                      : "Choose an anonymous killer. Their identity and target are hidden."
-                : priv.kind === "toggle"
-                  ? priv.role === "Judge"
-                    ? plusV8
-                      ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting."
-                      : "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
-                    : priv.role === "Informant"
-                      ? "Use your one report tonight to learn the true number of Mafia alive after the night attack, including Godfather. You must survive to receive it. Or save your ability."
-                      : "Activate your ability for the following day, or save it."
+          {plusV8 ? (
+            <p className="night-action-hint">
+              {priv.collective.length
+                ? "One collective attack. Decide together."
+                : priv.kind === "none"
+                  ? "No target selection is required tonight."
                   : priv.kind === "pair"
-                    ? "Compare two different living players once per game. The result uses Detective appearances: Godfather reads Town and Heir reads Mafia. You learn only same team or different teams. Spy can see both visits."
-                    : priv.role === "Lawyer"
-                      ? "Choose one other living client tonight to save from tomorrow’s final voting elimination, including a runoff. Or select no action to save your one use. Everyone still votes normally."
-                      : (room.settings.mode === "classic" ||
-                            (room.rulesVersion ?? 1) >= 5) &&
-                          priv.collective.length
-                        ? (room.rulesVersion ?? 1) >= 5 &&
-                          room.settings.mode === "plus"
-                          ? "Choose one Town target together. Your Mafia teammates see each draft choice and confirmation in real time. Most selections win; ties are random. Only one night kill is attempted."
-                          : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
-                        : "Select your target. Your choice is private."}
-          </p>
+                    ? "Same apparent team or different teams. One use."
+                    : "Choose an action, or save your power with no action."}
+            </p>
+          ) : (
+            <>
+              {" "}
+              <p>
+                {priv.kind === "none"
+                  ? plusV8 && priv.role === "Bodyguard"
+                    ? "Your ability is passive. Watch the countdown while the town sleeps."
+                    : "You have no available night action. Watch the countdown while the town sleeps."
+                  : priv.kind === "select"
+                    ? (room.rulesVersion ?? 1) >= 5
+                      ? "Your team makes a collective target choice. No attacker selection is needed."
+                      : room.rulesVersion === 4
+                        ? "Select Killer to execute their submitted night attack. You cannot see their target."
+                        : (room.rulesVersion ?? 1) >= 2
+                          ? "Choose one of the unlabeled attacker names. You cannot see their target or role."
+                          : "Choose an anonymous killer. Their identity and target are hidden."
+                    : priv.kind === "toggle"
+                      ? priv.role === "Judge"
+                        ? plusV8
+                          ? "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting."
+                          : "Choose tonight whether to cancel tomorrow’s vote elimination, or save your one use. Everyone still votes and sees the results. If activated, no one is eliminated by voting; daytime gunshots still work."
+                        : priv.role === "Informant"
+                          ? "Use your one report tonight to learn the true number of Mafia alive after the night attack, including Godfather. You must survive to receive it. Or save your ability."
+                          : "Activate your ability for the following day, or save it."
+                      : priv.kind === "pair"
+                        ? "Compare two different living players once per game. The result uses Detective appearances: Godfather reads Town and Heir reads Mafia. You learn only same team or different teams. Spy can see both visits."
+                        : priv.role === "Lawyer"
+                          ? "Choose one other living client tonight to save from tomorrow’s final voting elimination, including a runoff. Or select no action to save your one use. Everyone still votes normally."
+                          : (room.settings.mode === "classic" ||
+                                (room.rulesVersion ?? 1) >= 5) &&
+                              priv.collective.length
+                            ? (room.rulesVersion ?? 1) >= 5 &&
+                              room.settings.mode === "plus"
+                              ? "Choose one Town target together. Your Mafia teammates see each draft choice and confirmation in real time. Most selections win; ties are random. Only one night kill is attempted."
+                              : "Select your target. Your Mafia teammates see each draft choice and its confirmation status."
+                            : "Select your target. Your choice is private."}
+              </p>
+            </>
+          )}
 
           {priv.kind === "target" &&
             (priv.role === "Analyst" && room.analystAtNight ? (
@@ -381,7 +452,9 @@ export function GameContent({
                 </span>
               </label>
             ) : (
-              playerList(true, priv.targets)
+              <div className="name-scroll target-grid-window">
+                {playerList(true, priv.targets)}
+              </div>
             ))}
 
           {priv.kind === "pair" && (
@@ -492,9 +565,49 @@ export function GameContent({
             </label>
           )}
 
+          {priv.collective.length > 0 && (
+            <div className="notice collective-panel">
+              <h3>
+                {room.settings.mode === "classic" ||
+                (room.rulesVersion ?? 1) >= 5
+                  ? "Live Mafia choices"
+                  : "Mafia kill votes"}
+              </h3>
+
+              <div className="name-scroll collective-choices">
+                {priv.collective.map((v) => (
+                  <p key={v.id}>
+                    <strong>{names([v.id])}:</strong>{" "}
+                    {v.target
+                      ? `${v.confirmed ? "confirmed" : "selecting"} ${names([v.target])}`
+                      : v.confirmed
+                        ? "confirmed no action"
+                        : "not selected"}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
           {priv.kind !== "none" && (
             <>
-              <div className="actions">
+              <div className="actions night-action-buttons">
+                {btn(
+                  "Save choice",
+                  () =>
+                    void run("night", {
+                      action: {
+                        target:
+                          (priv.kind === "pair" ? pairFirst : target) || null,
+                        ...(priv.kind === "pair"
+                          ? { secondTarget: pairSecond || null }
+                          : {}),
+                        active: toggle,
+                        confirmed: false,
+                      },
+                    }),
+                  true,
+                  priv.kind === "pair" && !!pairFirst && !pairSecond,
+                )}
                 {btn(
                   priv.action?.confirmed
                     ? "Confirmed · waiting for others"
@@ -547,30 +660,10 @@ export function GameContent({
               </p>
             </>
           )}
-
-          {priv.collective.length > 0 && (
-            <div className="notice">
-              <h3>
-                {room.settings.mode === "classic" ||
-                (room.rulesVersion ?? 1) >= 5
-                  ? "Live Mafia choices"
-                  : "Mafia kill votes"}
-              </h3>
-
-              {priv.collective.map((v) => (
-                <p key={v.id}>
-                  <strong>{names([v.id])}:</strong>{" "}
-                  {v.target
-                    ? `${v.confirmed ? "confirmed" : "selecting"} ${names([v.target])}`
-                    : v.confirmed
-                      ? "confirmed no action"
-                      : "not selected"}
-                </p>
-              ))}
-            </div>
-          )}
-        </details>
-        <NightSignal room={room} priv={priv} busy={busy} run={run} />
+        </section>
+        <div className="signal-tab-content" hidden={nightTab !== "signal"}>
+          <NightSignal room={room} priv={priv} busy={busy} run={run} />
+        </div>
         <div className="notice">
           {room.confirmed} / {room.required} actions confirmed{" "}
           {room.finalDeadline && "· Final countdown"}
@@ -580,28 +673,15 @@ export function GameContent({
 
   if (room.phase === "discussion")
     return (
-      <section className="card">
-        <div className="eyebrow">
-          <Sun size={16} /> DAY {room.day}
-        </div>
-
-        <h2>Who’s telling the truth?</h2>
-
+      <section className="card game-phase-card discussion-screen">
+        <MorningBriefing room={room} priv={priv} />
+        <WhisperBoard room={room} />
         {priv.silenced && (
           <p className="notice">
             You are silenced for this entire discussion. You can still vote. Do
             not speak until voting begins, including in your external call.
           </p>
         )}
-
-        <p>
-          {room.settings.playingStyle === "online"
-            ? "Use your preferred external call app to talk. "
-            : "Talk with your friends in person. "}
-          Compare stories, ask questions, and watch what goes unsaid.
-        </p>
-
-        {playerList()}
 
         <div className="notice">
           {now < room.started + room.settings.minDiscussion * 1000
@@ -659,25 +739,25 @@ export function GameContent({
       .map((p) => p.id);
 
     return (
-      <section className="card">
-        <div className="eyebrow">
-          {room.round ? "ONE TIE-BREAKER ROUND" : "DAYTIME VOTING"}
-        </div>
-
+      <section className="card game-phase-card voting-screen">
         <h2>
           {seconds === 0
-            ? "Waiting for every vote."
-            : "Who should face the verdict?"}
+            ? "Waiting for votes"
+            : room.round
+              ? "One final vote."
+              : "Cast your vote."}
         </h2>
-
-        <p>
-          Every living player must confirm. Choices stay private until this
-          round finishes.{" "}
+        <p className="phase-subtitle">
           {room.round
-            ? "Only tied candidates are eligible. A second tie means no elimination."
-            : "Choose another living player."}
+            ? "Choose between the tied players."
+            : "Choose one player. Keep your choice private."}
         </p>
-
+        <div className="vote-progress">
+          <progress max={room.required || 1} value={room.confirmed} />
+          <span>
+            {room.confirmed} / {room.required} confirmed
+          </span>
+        </div>
         {!!priv.fixerTargets?.length && (
           <div className="private notice">
             <h3>Secret vote cancellation · one use</h3>
@@ -714,12 +794,19 @@ export function GameContent({
           </p>
         )}
 
-        {playerList(true, candidates)}
+        <div className="name-scroll target-grid-window">
+          {playerList(true, candidates)}
+        </div>
+        <p className="private-choice">
+          Your choice:{" "}
+          <strong>{target ? names([target]) : "Not selected"}</strong>
+          {priv.vote?.confirmed && " · Confirmed"}
+        </p>
 
         {btn(
           priv.vote?.confirmed
             ? "Vote confirmed · change above"
-            : "Confirm my vote",
+            : "Confirm vote",
           () =>
             void run("vote", {
               action: {
@@ -767,20 +854,30 @@ export function GameContent({
   }
 
   return (
-    <section className="card centered">
-      <Sun size={40} />
-
-      <div className="eyebrow">
-        {room.phase === "morning" ? `MORNING ${room.day}` : "PUBLIC VERDICT"}
-      </div>
-
-      <h2>{room.phase === "morning" ? "At the table" : room.result}</h2>
-
+    <section
+      className={`card game-phase-card outcome-screen ${room.phase === "morning" ? "morning-screen" : "verdict-screen"}`}
+    >
+      {room.phase === "morning" ? (
+        <MorningBriefing room={room} priv={priv} />
+      ) : (
+        <>
+          <div className="phase-outcome">
+            <h2>{room.result}</h2>
+          </div>
+          <div className="name-scroll resolved-votes-window">
+            <VoteResults
+              room={room}
+              rounds={room.voteResults.filter((r) => r.day === room.day)}
+            />
+          </div>
+        </>
+      )}
       {room.phase === "morning" && !plusV8 && shotControl()}
-
-      <p>The next phase begins automatically.</p>
-
-      {playerList()}
+      <p className="phase-next">
+        {room.phase === "morning"
+          ? "Discussion begins shortly"
+          : "Night begins shortly"}
+      </p>
     </section>
   );
 }

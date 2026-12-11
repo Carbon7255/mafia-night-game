@@ -3,6 +3,8 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import {
   Moon,
+  IdCard,
+  Ellipsis,
   Sun,
   ArrowLeft,
   ArrowRight,
@@ -44,6 +46,7 @@ import {
 import type { Room, Private, Panel } from "./types";
 import { GameContent } from "./GameContent";
 import { RoleCard } from "./RoleCard";
+import { TablePlayers } from "./PhasePanels";
 import { GameHeading } from "./GameHeading";
 import { WhisperBoard } from "./NightSignal";
 import { Home } from "./Home";
@@ -420,7 +423,7 @@ export default function App() {
               className="icon-button"
               onClick={() => setPanel("menu")}
             >
-              <Menu />
+              <Settings2 />
             </button>
           ) : (
             <button
@@ -458,73 +461,6 @@ export default function App() {
         ) : screen === "game" ? (
           <>
             <GameHeading room={room} code={active} seconds={seconds} />
-            {room &&
-              me &&
-              !me.alive &&
-              room.phase !== "over" &&
-              !!priv?.spectatorRoles?.length && (
-                <section className="card spectator-panel">
-                  <label className="checkline">
-                    <input
-                      type="checkbox"
-                      checked={showAllRoles}
-                      onChange={(e) => setShowAllRoles(e.target.checked)}
-                    />{" "}
-                    Reveal all roles
-                  </label>
-                  <p className="muted">
-                    Eliminated players only. Keep this information private from
-                    living players and stay muted.
-                  </p>
-                </section>
-              )}
-            {room &&
-              ["results", "over", ...(room.round ? ["voting"] : [])].includes(
-                room.phase,
-              ) &&
-              !!room.voteResults?.some((r) => r.day === room.day) && (
-                <section className="card">
-                  <VoteResults
-                    room={room}
-                    rounds={room.voteResults.filter((r) => r.day === room.day)}
-                  />
-                </section>
-              )}
-            {host && room && room.phase !== "over" && (
-              <div className="game-tools">
-                <button
-                  className="text-button end-game-button"
-                  disabled={busy}
-                  onClick={() => setEndGameOpen(true)}
-                >
-                  <LogOut size={15} /> End game
-                </button>
-              </div>
-            )}
-            {room && priv && <MorningBriefing room={room} priv={priv} />}
-            {priv?.heir &&
-              priv.inheritedRole &&
-              room &&
-              !["lobby", "over"].includes(room.phase) && (
-                <section className="card personal-effect">
-                  <span className="eyebrow">
-                    <KeyRound size={12} /> ONLY YOU · INHERITANCE
-                  </span>
-                  <h3>You inherited {label(priv.inheritedRole, "plus")}.</h3>
-                  <p>
-                    {names([priv.inheritedFrom!])} was the first Town teammate
-                    killed. You receive their remaining powers, not their
-                    private reports. You still appear Mafia to Detective.
-                  </p>
-                  <button
-                    className="text-button"
-                    onClick={() => setPanel("role")}
-                  >
-                    Read your inherited ability <ArrowRight size={14} />
-                  </button>
-                </section>
-              )}
-            <WhisperBoard room={room} />
             <GameContent
               {...{
                 busy,
@@ -549,40 +485,10 @@ export default function App() {
                 roleContent,
                 names,
                 restartLobby,
+                revealRoles: showAllRoles,
+                setRevealRoles: setShowAllRoles,
               }}
             />
-            {priv && room?.phase !== "lobby" && (
-              <details className="card private-reports">
-                <summary>Your report history ({priv.reports.length})</summary>
-                {priv.reports.length ? (
-                  priv.reports.map((r, i) => (
-                    <p key={i}>
-                      <strong>Night {r.night}</strong> · {r.text}
-                    </p>
-                  ))
-                ) : (
-                  <p>No private reports yet.</p>
-                )}
-              </details>
-            )}
-            {!!priv?.voteIntel?.length && (
-              <details className="card private-reports">
-                <summary>My private Vote Intelligence</summary>
-                {priv.voteIntel.map((round, i) => (
-                  <section key={i}>
-                    <h3>
-                      Day {round.day} ·{" "}
-                      {round.round ? "runoff" : "initial vote"}
-                    </h3>
-                    {round.votes.map((v) => (
-                      <p key={v.voter}>
-                        {names([v.voter])} → {names([v.target])}
-                      </p>
-                    ))}
-                  </section>
-                ))}
-              </details>
-            )}
           </>
         ) : (
           <div className="setup">
@@ -780,12 +686,12 @@ export default function App() {
             aria-pressed={panel === "role"}
             onClick={() => setPanel("role")}
           >
-            <Shield />
+            <IdCard />
             <span>My role</span>
           </button>
           <button
-            aria-pressed={panel === "info"}
-            onClick={() => setPanel("info")}
+            aria-pressed={panel === "players"}
+            onClick={() => setPanel("players")}
           >
             <Users />
             <span>The table</span>
@@ -801,7 +707,7 @@ export default function App() {
             aria-pressed={panel === "menu"}
             onClick={() => setPanel("menu")}
           >
-            <Menu />
+            <Ellipsis />
             <span>More</span>
           </button>
         </nav>
@@ -920,8 +826,19 @@ export default function App() {
               <h2>Game settings</h2>
               {(
                 [
-                  ["role", "My Role", Shield],
-                  ["info", "Game Info", Users],
+                  ["role", "My Role", IdCard],
+                  ["players", "Players", Users],
+                  ["info", "Game Info", Settings2],
+                  ["reports", "My Reports", KeyRound],
+                  ...(priv?.voteIntel?.length
+                    ? [
+                        [
+                          "vote-record",
+                          "My Vote Intelligence",
+                          BookOpen,
+                        ] as const,
+                      ]
+                    : []),
                   ["rules", "Roles & Rules", BookOpen],
                   ["profile", "My Profile", UserRound],
                   ["recovery", "Seat Recovery", KeyRound],
@@ -947,6 +864,19 @@ export default function App() {
                 <LogOut size={18} />
                 Leave Game Screen <ArrowRight size={16} />
               </button>
+              {host && room && room.phase !== "over" && (
+                <button
+                  className="menu-item end-game-button"
+                  onClick={() => {
+                    setPanel(null);
+                    setEndGameOpen(true);
+                  }}
+                >
+                  <LogOut size={18} />
+                  End game
+                  <ArrowRight size={16} />
+                </button>
+              )}
               <p className="muted">
                 Leaving the screen keeps your seat and all saved actions.
               </p>
@@ -968,6 +898,52 @@ export default function App() {
               </label>
               {btn("Save name", saveName)}
             </>
+          ) : panel === "players" ? (
+            room && (
+              <TablePlayers
+                room={room}
+                priv={priv}
+                revealRoles={showAllRoles}
+              />
+            )
+          ) : panel === "reports" ? (
+            <section className="report-history-panel">
+              <span className="eyebrow">ONLY YOU</span>
+              <h2>Your reports</h2>
+              <div className="name-scroll">
+                {priv?.reports.length ? (
+                  priv.reports
+                    .slice()
+                    .reverse()
+                    .map((r, i) => (
+                      <p key={i}>
+                        <strong>Night {r.night}</strong> · {r.text}
+                      </p>
+                    ))
+                ) : (
+                  <p>No private reports yet.</p>
+                )}
+              </div>
+            </section>
+          ) : panel === "vote-record" ? (
+            <section className="report-history-panel">
+              <span className="eyebrow">ONLY YOU</span>
+              <h2>Vote intelligence</h2>
+              <div className="name-scroll">
+                {priv?.voteIntel?.map((r, i) => (
+                  <section key={i}>
+                    <h3>
+                      Day {r.day} · {r.round ? "Runoff" : "First vote"}
+                    </h3>
+                    {r.votes.map((v) => (
+                      <p key={v.voter}>
+                        {names([v.voter])} → {names([v.target])}
+                      </p>
+                    ))}
+                  </section>
+                ))}
+              </div>
+            </section>
           ) : panel === "info" ? (
             <GameInfo
               room={room}

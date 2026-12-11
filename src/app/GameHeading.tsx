@@ -1,25 +1,5 @@
+import { Moon, Sun, Vote, IdCard, Trophy } from "lucide-react";
 import type { Room } from "./types";
-const phaseNames: Record<string, string> = {
-  lobby: "At the table",
-  reveal: "Your secret role",
-  night: "Night actions",
-  morning: "Morning report",
-  discussion: "Day discussion",
-  voting: "Cast your vote",
-  results: "The verdict",
-  over: "Game over",
-};
-const phaseHints: Record<string, string> = {
-  lobby: "Your people. Your private table.",
-  reveal: "Your identity stays between us.",
-  night: "Make your move before the town wakes.",
-  morning: "A new day. A different story.",
-  discussion: "Compare stories. Follow your instincts.",
-  voting: "Every choice matters. Every living player votes.",
-  results: "The town has spoken.",
-  over: "One story ends. Another night awaits.",
-};
-
 export function GameHeading({
   room,
   code,
@@ -29,35 +9,50 @@ export function GameHeading({
   code: string;
   seconds: number;
 }) {
+  if (!room || room.phase === "lobby") return null;
+  const p = room.phase;
+  const title =
+    p === "night"
+      ? `Night ${room.day}`
+      : p === "morning"
+        ? `Morning ${room.day}`
+        : p === "discussion"
+          ? `Day ${room.day} · Discussion`
+          : p === "voting"
+            ? `Day ${room.day} · ${room.round ? "Runoff" : "Voting"}`
+            : p === "results"
+              ? `Day ${room.day} · The verdict`
+              : p === "reveal"
+                ? "Your secret role"
+                : "The final reveal";
+  const Icon =
+    p === "night"
+      ? Moon
+      : p === "reveal"
+        ? IdCard
+        : p === "over"
+          ? Trophy
+          : p === "voting" || p === "results"
+            ? Vote
+            : Sun;
   return (
-    <div className="game-heading">
-      <div>
-        <div className="eyebrow">
-          <span className="mode-pill">
-            {room?.settings.mode === "classic" ? "Classic Mafia" : "Mafia Plus"}
-          </span>
-          <span className="room-tag">ROOM {code}</span>
-        </div>
-        <h1>{phaseNames[room?.phase || "lobby"]}</h1>
-        <p className="phase-caption">{phaseHints[room?.phase || "lobby"]}</p>
+    <div className={`game-heading noir-phase-heading heading-${p}`}>
+      <div className="phase-heading-title">
+        <Icon aria-hidden="true" />
+        <h1>{title}</h1>
       </div>
-      {room?.deadline && room.phase !== "over" && (
-        <div className={`timer ${seconds <= 5 ? "urgent" : ""}`}>
-          <span>
-            {room.finalDeadline
-              ? "FINAL COUNTDOWN"
-              : room.phase === "voting" && seconds === 0
-                ? "WAITING FOR VOTES"
-                : "PHASE REMAINING"}
-          </span>
+      {room.deadline && p !== "over" && (
+        <div
+          className={`timer ${seconds <= 5 ? "urgent" : ""}`}
+          aria-label={`${room.finalDeadline ? "Final countdown" : "Phase remaining"} ${seconds} seconds`}
+        >
           <strong>
-            {Math.floor(seconds / 60)
-              .toString()
-              .padStart(2, "0")}
-            :{(seconds % 60).toString().padStart(2, "0")}
+            {String(Math.floor(seconds / 60)).padStart(2, "0")}:
+            {String(seconds % 60).padStart(2, "0")}
           </strong>
         </div>
       )}
+      <span className="sr-only">Room {code}</span>
     </div>
   );
 }

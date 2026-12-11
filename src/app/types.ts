@@ -7,4 +7,13 @@ export type Private = ReturnType<typeof privateView> & {
   >;
 };
 export type Panel =
-  "menu" | "role" | "info" | "rules" | "profile" | "recovery" | null;
+  | "menu"
+  | "role"
+  | "info"
+  | "rules"
+  | "profile"
+  | "recovery"
+  | "players"
+  | "reports"
+  | "vote-record"
+  | null;
