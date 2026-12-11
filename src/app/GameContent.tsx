@@ -15,7 +15,7 @@ import {
 import type { Room, Private, Panel } from "./types";
 import { FinalRoles, TablePlayers } from "./PhasePanels";
 import { MorningBriefing } from "./MorningBriefing";
-import { VoteResults } from "./VoteResults";
+import { VoteResults, voteOutcomeText } from "./VoteResults";
 import { WhisperBoard } from "./NightSignal";
 import type { Role } from "../../shared/model";
 import { Dialog } from "./Dialog";
@@ -286,7 +286,7 @@ export function GameContent({
         <p className="private-report-strip">
           Your role: {label(priv.role!, room.settings.mode)}
         </p>
-        <p className="phase-note">{room.result}</p>
+        <p className="phase-note">{voteOutcomeText(room.result)}</p>
         {!!priv.spectatorRoles?.length && (
           <label className="checkline spectator-toggle">
             <input
@@ -727,12 +727,6 @@ export function GameContent({
               ? "One final vote."
               : "Cast your vote."}
         </h2>
-        <div className="vote-progress">
-          <progress max={room.required || 1} value={room.confirmed} />
-          <span>
-            {room.confirmed} / {room.required} confirmed
-          </span>
-        </div>
         {!!priv.fixerTargets?.length && (
           <div className="private notice">
             <h3>Secret vote cancellation · one use</h3>
@@ -794,12 +788,6 @@ export function GameContent({
           !target,
         )}
 
-        <div className="notice">
-          {room.confirmed} / {room.required} votes confirmed.{" "}
-          {seconds === 0 &&
-            "The target timer ended. Missing votes are still required."}
-        </div>
-
         {seconds === 0 &&
           host &&
           btn(
@@ -837,7 +825,7 @@ export function GameContent({
       ) : (
         <>
           <div className="phase-outcome">
-            <h2>{room.result}</h2>
+            <h2>{voteOutcomeText(room.result)}</h2>
           </div>
           <div className="name-scroll resolved-votes-window">
             <VoteResults

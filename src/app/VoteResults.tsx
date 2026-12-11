@@ -1,6 +1,15 @@
 import type { Room } from "./types";
 import { Vote } from "lucide-react";
 
+// Keep the stored verdict intact; only shorten the visible outcome headline.
+export function voteOutcomeText(result: string) {
+  if (/Judge cancel(?:ed|led) the vote/i.test(result))
+    return "Voting was cancelled.";
+  if (/Lawyer.s protection saved them/i.test(result))
+    return "The voted-out player was saved.";
+  return result;
+}
+
 export function VoteResults({
   room,
   rounds,

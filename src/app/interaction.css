@@ -731,3 +731,16 @@
   color: #e8c596;
   border-color: #bd946688;
 }
+/* Override the old light .selected rule, including its !important declarations. */
+:is(.app, .modal) button.selected,
+:is(.app, .modal) button.selected:hover,
+:is(.app, .modal) button.selected:focus,
+:is(.app, .modal) button.selected:active {
+  background: #4a2924 !important;
+  color: #f1ddbf !important;
+  border-color: #bc8a65 !important;
+}
+:is(.app, .modal) button.selected .avatar {
+  background: #2d211b;
+  color: #eed4aa;
+}
