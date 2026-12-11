@@ -27,7 +27,9 @@ export function MorningBriefing({ room, priv }: { room: Room; priv: Private }) {
             MORNING {room.day} <span>·</span> THE TOWN REPORT
           </span>
         </div>
-        <h2>{room.phase === "discussion" ? "Last night" : "The town wakes."}</h2>
+        <h2>
+          {room.phase === "discussion" ? "Last night" : "The town wakes."}
+        </h2>
         <p className="morning-outcome">{room.result}</p>
         <span className="briefing-public-label">
           Visible to everyone at the table
@@ -81,9 +83,6 @@ export function MorningBriefing({ room, priv }: { room: Room; priv: Private }) {
             No new private report for you this morning.
           </p>
         )}
-        <p className="briefing-note">
-          This update belongs to your seat. Other players see their own update.
-        </p>
       </div>
     </section>
   );

@@ -402,6 +402,7 @@ export default function App() {
             >
               My reveal
             </button>
+            <span className="game-header-wordmark">MAFIA NIGHT</span>
             <button
               aria-pressed={panel === "menu"}
               onClick={() => setPanel("menu")}

@@ -101,8 +101,6 @@ export function GameContent({
       ),
     [room?.day, room?.phase, priv?.id],
   );
-  const [mafiaView, setMafiaView] = useState<"targets" | "team">("targets");
-  useEffect(() => setMafiaView("targets"), [room?.day, room?.phase]);
   const [abilityTarget, setAbilityTarget] = useState("");
   const [exitOpen, setExitOpen] = useState(false);
   const [pairFirst, setPairFirst] = useState("");
@@ -249,7 +247,6 @@ export function GameContent({
         </p>
         {!room.closedLobby && <FinalRoles room={room} />}
         {btn("Return home", () => void run("leaveFinished"))}
-        <p className="phase-note">Thanks for playing. Trust no one.</p>
       </section>
     );
   if (room.phase === "reveal" && showRole)
@@ -268,7 +265,6 @@ export function GameContent({
   if (room.phase === "reveal")
     return (
       <section className="card game-phase-card role-reveal">
-        <p className="phase-note">For your eyes only</p>
         <div className="concealed-role">
           <VenetianMask />
           <span>Check your surroundings before revealing.</span>
@@ -277,10 +273,6 @@ export function GameContent({
         <div className="actions reveal-actions">
           {btn("I'm ready", () => void run("ready"))}
         </div>
-        <p className="phase-note">
-          The first night starts when everyone is ready or the reveal timer
-          ends.
-        </p>
       </section>
     );
   if (!me?.alive)
@@ -315,7 +307,6 @@ export function GameContent({
         className="card game-phase-card night-screen"
         data-view={nightTab}
       >
-        <p className="phase-note">Keep your choices private.</p>
         {priv.signal?.enabled && (
           <div className="phase-tabs">
             <button
@@ -339,10 +330,6 @@ export function GameContent({
           hidden={nightTab !== "action"}
           key={`${room.day}-${priv.id}`}
         >
-          <span className="eyebrow">
-            ONLY YOU ·{" "}
-            {label(priv.heir ? "Heir" : priv.role!, room.settings.mode)}
-          </span>
           <h2>
             {priv.kind === "none"
               ? "The town is asleep."
@@ -393,17 +380,7 @@ export function GameContent({
             </div>
           )}
 
-          {plusV8 ? (
-            <p className="night-action-hint">
-              {priv.collective.length
-                ? "One collective attack. Decide together."
-                : priv.kind === "none"
-                  ? "No target selection is required tonight."
-                  : priv.kind === "pair"
-                    ? "Same apparent team or different teams. One use."
-                    : "Choose an action, or save your power with no action."}
-            </p>
-          ) : (
+          {plusV8 ? null : (
             <>
               {" "}
               <p>
@@ -443,29 +420,6 @@ export function GameContent({
             </>
           )}
 
-          {priv.collective.length > 0 && (
-            <div
-              className="phase-tabs mafia-action-tabs"
-              aria-label="Mafia night views"
-            >
-              <button
-                aria-pressed={mafiaView === "targets"}
-                onClick={() => setMafiaView("targets")}
-              >
-                Choose target
-              </button>
-              <button
-                aria-pressed={mafiaView === "team"}
-                onClick={() => setMafiaView("team")}
-              >
-                Team choices{" "}
-                <small>
-                  {priv.collective.filter((v) => v.confirmed).length}/
-                  {priv.collective.length}
-                </small>
-              </button>
-            </div>
-          )}
           {priv.kind === "target" &&
             (priv.role === "Analyst" && room.analystAtNight ? (
               <label>
@@ -499,10 +453,7 @@ export function GameContent({
                 </span>
               </label>
             ) : (
-              <div
-                className="name-scroll target-grid-window"
-                hidden={priv.collective.length > 0 && mafiaView !== "targets"}
-              >
+              <div className="name-scroll target-grid-window">
                 {playerList(true, priv.targets)}
               </div>
             ))}
@@ -615,32 +566,6 @@ export function GameContent({
             </label>
           )}
 
-          {priv.collective.length > 0 && (
-            <div
-              className="notice collective-panel"
-              hidden={mafiaView !== "team"}
-            >
-              <h3>
-                {room.settings.mode === "classic" ||
-                (room.rulesVersion ?? 1) >= 5
-                  ? "Live Mafia choices"
-                  : "Mafia kill votes"}
-              </h3>
-
-              <div className="name-scroll collective-choices">
-                {priv.collective.map((v) => (
-                  <p key={v.id}>
-                    <strong>{names([v.id])}:</strong>{" "}
-                    {v.target
-                      ? `${v.confirmed ? "confirmed" : "selecting"} ${names([v.target])}`
-                      : v.confirmed
-                        ? "confirmed no action"
-                        : "not selected"}
-                  </p>
-                ))}
-              </div>
-            </div>
-          )}
           {priv.kind !== "none" && (
             <>
               <div className="actions night-action-buttons">
@@ -723,10 +648,6 @@ export function GameContent({
             run={run}
           />
         </div>
-        <div className="notice">
-          {room.confirmed} / {room.required} actions confirmed{" "}
-          {room.finalDeadline && "· Final countdown"}
-        </div>
       </section>
     );
 
@@ -806,11 +727,6 @@ export function GameContent({
               ? "One final vote."
               : "Cast your vote."}
         </h2>
-        <p className="phase-subtitle">
-          {room.round
-            ? "Choose between the tied players."
-            : "Choose one player. Keep your choice private."}
-        </p>
         <div className="vote-progress">
           <progress max={room.required || 1} value={room.confirmed} />
           <span>

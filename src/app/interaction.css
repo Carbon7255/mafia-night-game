@@ -499,3 +499,235 @@
 .app[data-screen="game"]:not([data-phase="lobby"]) > header .connection {
   font-size: 9px;
 }
+/* One compact header row: private controls, centered title and connection. */
+.app[data-screen="game"]:not([data-phase="lobby"]) > header {
+  height: 42px;
+  flex-basis: 42px;
+  gap: 6px;
+  padding: 0 10px;
+}
+.app[data-screen="game"] > header .game-top-actions {
+  display: contents;
+}
+.app[data-screen="game"] > header .game-top-actions button {
+  min-height: 30px;
+  padding: 5px 9px;
+  font-size: 10px;
+  line-height: 1.2;
+  border-radius: 999px;
+}
+.app[data-screen="game"] > header .game-top-actions button:first-child {
+  margin-right: auto;
+}
+.game-header-wordmark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #e6d3b6;
+  font:
+    500 9px/1.3 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+.app[data-screen="game"]:not([data-phase="lobby"]) > header .header-right {
+  position: static;
+  transform: none;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.app[data-screen="game"]:not([data-phase="lobby"]) > header .connection {
+  min-height: 24px;
+  padding: 3px 6px;
+  gap: 4px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+/* Put names and live choices ahead of nested frames and repeated instructions. */
+.app[data-screen="game"]:not([data-phase="lobby"]) > main.shell {
+  gap: 5px;
+}
+.app[data-screen="game"] .noir-phase-heading {
+  min-height: 37px;
+  padding: 5px 9px;
+  border-radius: 12px;
+}
+.app[data-screen="game"] .noir-phase-heading h1 {
+  font-size: 19px;
+  margin: 0;
+}
+.app[data-screen="game"] .game-heading .timer {
+  font-size: 22px;
+  padding: 3px 10px;
+}
+.app[data-screen="game"] .game-phase-card {
+  padding: 9px;
+  gap: 6px;
+}
+.game-phase-card .phase-tabs {
+  padding: 2px;
+  gap: 3px;
+}
+.game-phase-card .phase-tabs button {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.game-phase-card .night-role-action,
+.game-phase-card .night-role-action[data-collective="true"] {
+  padding: 6px;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+}
+.game-phase-card .night-role-action > h2 {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.app[data-screen="game"] .night-role-action[data-collective="true"] .player {
+  min-height: 44px;
+  padding: 7px 4px;
+  gap: 0;
+}
+.app[data-screen="game"]
+  .night-role-action[data-collective="true"]
+  .player
+  > .avatar {
+  display: none;
+}
+.app[data-screen="game"]
+  .night-role-action[data-collective="true"]
+  .player-title {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.app[data-screen="game"] .night-role-action[data-collective="true"] .players {
+  gap: 5px;
+}
+.game-phase-card
+  .night-role-action[data-collective="true"]
+  .target-grid-window {
+  flex: 1 1 100px;
+  min-height: 55px;
+}
+.game-phase-card .collective-panel:not([hidden]) {
+  flex: 0 1 auto;
+  min-height: 40px;
+  max-height: 124px;
+  padding: 6px 8px;
+  gap: 4px;
+  border-radius: 9px;
+}
+.game-phase-card .collective-panel h3 {
+  font-size: 12px;
+  margin: 0;
+}
+.game-phase-card .collective-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 9px;
+  max-height: 90px;
+}
+.game-phase-card .collective-choices > p {
+  padding: 3px 0;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.game-phase-card .night-action-buttons,
+.game-phase-card .actions {
+  gap: 5px;
+}
+.game-phase-card .night-action-buttons button,
+.game-phase-card
+  .night-role-action[data-collective="true"]
+  .night-action-buttons
+  button {
+  min-height: 35px;
+  padding: 6px 8px !important;
+  font-size: 11px;
+}
+.game-phase-card .night-action-buttons button:last-child {
+  min-height: 28px;
+  padding: 4px !important;
+}
+/* Normalize both the glyph wrapper and SVG, including inherited line height. */
+.noir-role-card .role-cover-panel .cover-identity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.noir-role-card .role-cover-panel .cover-identity .role-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  transform: none;
+}
+.noir-role-card .role-cover-panel .cover-identity .role-glyph svg {
+  display: block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  transform: none;
+}
+/* Put private live Mafia choices directly beneath each eligible target. */
+.app[data-screen="game"] .night-role-action[data-collective="true"] .players {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.app[data-screen="game"] .night-role-action[data-collective="true"] .player {
+  align-items: stretch;
+  min-height: 36px;
+  padding: 7px 10px;
+  text-align: left;
+  border-radius: 9px;
+}
+.app[data-screen="game"]
+  .night-role-action[data-collective="true"]
+  .player.selected {
+  padding: 6px 9px;
+}
+.app[data-screen="game"]
+  .night-role-action[data-collective="true"]
+  .player-title {
+  font:
+    500 13px/1.25 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  padding-right: 16px;
+}
+.mafia-target-voters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  margin-top: 4px;
+  color: #c4ab89;
+  font:
+    400 10px/1.3 ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.mafia-target-voters > span {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 2px 5px;
+  border: 1px solid #967a5550;
+  border-radius: 4px;
+  background: #271f19;
+}
+.mafia-target-voters > span[data-confirmed="true"] {
+  color: #e8c596;
+  border-color: #bd946688;
+}

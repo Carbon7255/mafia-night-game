@@ -69,6 +69,12 @@ export function PlayerList({
               const selection = option ?? p.id;
               const selected = target === selection;
               const eligible = p.alive && (!ids || ids.includes(p.id));
+              const mafiaChoices =
+                selectable && room.phase === "night" && me?.alive
+                  ? (priv?.collective ?? []).filter(
+                      (choice) => choice.target === p.id,
+                    )
+                  : [];
               return (
                 <button
                   type="button"
@@ -118,6 +124,24 @@ export function PlayerList({
                           ? "Host"
                           : "In the room"}
                     </small>
+                    {mafiaChoices.length > 0 && (
+                      <span
+                        className="mafia-target-voters"
+                        aria-label="Mafia choosing this player"
+                      >
+                        {mafiaChoices.map((choice) => (
+                          <span
+                            key={choice.id}
+                            data-confirmed={choice.confirmed}
+                            title={choice.confirmed ? "Confirmed" : "Draft"}
+                          >
+                            {room.players.find(
+                              (player) => player.id === choice.id,
+                            )?.name ?? "Teammate"}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                     {roles.has(p.id) && (
                       <small className="spectator-role">
                         {roleLabel(roles.get(p.id)!, room.settings.mode)}
