@@ -35,12 +35,16 @@ export function PlayerList({
       : [],
   );
   const groups = room ? playerGroups(room, priv, revealRoles) : [];
+  // Older Godfather selectors retain the full roster beneath their opaque options.
+  const showOtherPlayers =
+    selectable && room?.phase === "night" && priv?.kind === "select";
   return (
     <div className="players">
       {groups
         .filter(
           (group) =>
             !selectable ||
+            showOtherPlayers ||
             !ids ||
             group.players.some((p) => ids.includes(p.id)),
         )
@@ -52,7 +56,10 @@ export function PlayerList({
               </div>
             )}
             {group.players.map((p, i) => {
-              if (!room || (selectable && ids && !ids.includes(p.id)))
+              if (
+                !room ||
+                (selectable && !showOtherPlayers && ids && !ids.includes(p.id))
+              )
                 return null;
               const option =
                 selectable && room.phase === "night" && priv?.kind === "select"
