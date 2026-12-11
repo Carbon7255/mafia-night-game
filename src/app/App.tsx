@@ -432,6 +432,22 @@ export default function App() {
         </div>
       </header>
       <main className={screen === "game" ? "shell screen-game" : "shell"}>
+        {screen === "game" && room && room.phase !== "lobby" && (
+          <nav className="game-top-actions" aria-label="Game navigation">
+            <button
+              aria-pressed={panel === "role"}
+              onClick={() => setPanel("role")}
+            >
+              My reveal
+            </button>
+            <button
+              aria-pressed={panel === "menu"}
+              onClick={() => setPanel("menu")}
+            >
+              More
+            </button>
+          </nav>
+        )}
         {error && (
           <div className="error" role="alert">
             {error}
@@ -673,38 +689,6 @@ export default function App() {
           </button>
         </footer>
       </main>
-      {screen === "game" && (
-        <nav className="bottom-nav" aria-label="Game navigation">
-          <button
-            aria-pressed={panel === "role"}
-            onClick={() => setPanel("role")}
-          >
-            <IdCard />
-            <span>My role</span>
-          </button>
-          <button
-            aria-pressed={panel === "players"}
-            onClick={() => setPanel("players")}
-          >
-            <Users />
-            <span>The table</span>
-          </button>
-          <button
-            aria-pressed={panel === "rules"}
-            onClick={() => setPanel("rules")}
-          >
-            <BookOpen />
-            <span>Guide</span>
-          </button>
-          <button
-            aria-pressed={panel === "menu"}
-            onClick={() => setPanel("menu")}
-          >
-            <Ellipsis />
-            <span>More</span>
-          </button>
-        </nav>
-      )}
 
       {endGameOpen && room && host && room.phase !== "over" && (
         <Dialog

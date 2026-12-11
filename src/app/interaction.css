@@ -221,3 +221,38 @@
     padding: 9px;
   }
 }
+/* Compact text navigation frees the bottom of the game screen. */
+.app[data-screen="game"]:not([data-phase="lobby"]) > main.shell {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+.game-top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  gap: 12px;
+  padding: 0 2px 2px;
+}
+.app[data-screen="game"] .game-top-actions button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 34px;
+  padding: 7px 14px;
+  border: 1px solid #987b5559;
+  border-radius: 999px;
+  background: #211b17;
+  color: #e5ccaa;
+  font:
+    500 12px/1.2 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  box-shadow:
+    inset 0 1px 0 #c9a87412,
+    0 2px 3px #0003 !important;
+}
+.app[data-screen="game"] .game-top-actions button[aria-pressed="true"] {
+  background: #4b3026;
+  border-color: #bd9466;
+  color: #f5dfbf;
+}
