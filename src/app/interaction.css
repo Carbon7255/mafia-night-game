@@ -744,3 +744,53 @@
   background: #2d211b;
   color: #eed4aa;
 }
+/* The night casualty is the primary public morning result. */
+.game-phase-card .morning-public:has(.morning-casualty) {
+  background: linear-gradient(145deg, #3c1c1a, #1c1614);
+  border-color: #ab6452;
+}
+.morning-casualty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 4px;
+  text-align: center;
+}
+.morning-casualty > svg {
+  color: #d58a72;
+  flex-shrink: 0;
+}
+.morning-casualty > strong {
+  display: block;
+  width: 100%;
+  max-height: 130px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  color: #ffe5be;
+  font:
+    600 clamp(28px, 7.5vw, 42px)/1.12 Georgia,
+    serif;
+}
+.morning-casualty > span {
+  color: #d7ab91;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.discussion-screen .morning-casualty {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  padding: 2px;
+  text-align: left;
+}
+.discussion-screen .morning-casualty > strong {
+  flex: 1;
+  width: auto;
+  max-height: 65px;
+  font-size: 22px;
+}
+.discussion-screen .morning-casualty > span {
+  flex-basis: 100%;
+}

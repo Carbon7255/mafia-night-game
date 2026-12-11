@@ -1,4 +1,4 @@
-import { LockKeyhole, Sun, Sparkles } from "lucide-react";
+import { LockKeyhole, Sun, Sparkles, Skull } from "lucide-react";
 import type { Room, Private } from "./types";
 
 // Accept only the current player's private projection; never fetch other seats.
@@ -11,6 +11,10 @@ export function MorningBriefing({ room, priv }: { room: Room; priv: Private }) {
   const reports = priv.reports.filter((report) => report.night === room.day);
   const godfatherReveal =
     room.rulesVersion === 2 && room.day === 1 && priv.role === "Godfather";
+  const deathSuffix = " died during the night.";
+  const nightDeaths = room.result.endsWith(deathSuffix)
+    ? room.result.slice(0, -deathSuffix.length)
+    : null;
   const playerName = (id: string) =>
     room.players.find((p) => p.id === id)?.name || "Former player";
   return (
@@ -27,10 +31,24 @@ export function MorningBriefing({ room, priv }: { room: Room; priv: Private }) {
             MORNING {room.day} <span>·</span> THE TOWN REPORT
           </span>
         </div>
-        <h2>
-          {room.phase === "discussion" ? "Last night" : "The town wakes."}
-        </h2>
-        <p className="morning-outcome">{room.result}</p>
+        {nightDeaths ? (
+          <div
+            className="morning-casualty"
+            role="status"
+            aria-label={room.result}
+          >
+            <Skull size={24} aria-hidden="true" />
+            <strong>{nightDeaths}</strong>
+            <span>Eliminated last night</span>
+          </div>
+        ) : (
+          <>
+            <h2>
+              {room.phase === "discussion" ? "Last night" : "The town wakes."}
+            </h2>
+            <p className="morning-outcome">{room.result}</p>
+          </>
+        )}
         <span className="briefing-public-label">
           Visible to everyone at the table
         </span>
