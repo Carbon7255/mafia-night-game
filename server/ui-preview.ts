@@ -205,10 +205,11 @@ export function uiPreview(data: any) {
     : [];
   if (g.phase === "night" && p.alive) {
     openSignal(g, p, now, false, (n) => n - 1);
-    if (data.state === "signal-earned") g.nightSignal!.earned.push(p.id);
+    if (data.state === "signal-earned")
+      g.nightSignal!.earned.push(`${g.day}:${p.id}`);
     if (data.state === "signal-used") {
-      g.nightSignal!.earned.push(p.id);
-      g.nightSignal!.used.push(p.id);
+      g.nightSignal!.earned.push(`${g.day}:${p.id}`);
+      g.nightSignal!.used.push(`${g.day}:${p.id}`);
     }
   }
   return {

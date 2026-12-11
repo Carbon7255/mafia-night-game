@@ -69,7 +69,7 @@ export function NightSignal({
     signal.enabled &&
     !signal.used &&
     !signal.earned &&
-    !signal.puzzle &&
+    signal.direct &&
     !!room.players.find((p) => p.id === priv.id && p.alive);
   useEffect(() => {
     if (!canOpen || busy || started.current === key) return;
@@ -125,12 +125,12 @@ export function NightSignal({
             : "Rotate the tiles. Connect the signal."}
       </h3>
       <p>
-        Earn one anonymous whisper per match. Tell the truth, raise a suspicion,
-        or bluff. No extra role powers.
+        Earn one anonymous whisper each night. Tell the truth, raise a
+        suspicion, or bluff. No extra role powers.
       </p>
       {signal.used ? (
         <p className="signal-status">
-          <Check size={18} /> Your one whisper has been published.
+          <Check size={18} /> Your whisper for this night has been published.
         </p>
       ) : !signal.earned ? (
         <>
@@ -216,8 +216,8 @@ export function NightSignal({
       ) : (
         <>
           <p className="signal-status">
-            <LockKeyhole size={16} /> Whisper unlocked. Save it for another
-            night, or send one now.
+            <LockKeyhole size={16} /> Whisper unlocked for tonight. Queue your
+            claim before night ends.
           </p>
           <label>
             Your claim

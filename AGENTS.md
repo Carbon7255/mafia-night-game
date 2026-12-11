@@ -26,9 +26,9 @@
 - New rooms opt into `analystAtNight` and `nightSignal`; do not retrofit assigned
   rooms. Analyst inspects a previous vote elimination at night, spends at resolution,
   and reports true team next morning only if alive. No active daytime role ability.
-- Night Signal is shared by both modes: one anonymous templated whisper per match.
+- Night Signal is shared by both modes: one anonymous templated whisper per living player each night.
   Save an available role choice/no-action for direct earned access; otherwise
-  solve a server-validated circuit locally. Earned access can be saved. Queue/edit/
+  solve a prebuilt, server-validated circuit locally. Access resets each night. Queue/edit/
   withdraw at night. Publish shuffled text only at discussion, including night-dead
   authors; never reveal authors, unlock method, order or timing. Never extend timers.
 - Preserve already assigned rooms and their saved actions/timers. Pinned v1–v7

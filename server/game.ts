@@ -32,7 +32,7 @@ const code = () =>
     { length: 6 },
     () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
   ).join("");
-const PROJECTION_VERSION = 7;
+const PROJECTION_VERSION = 8;
 type ServerGame = Game & {
   projectionVersion?: number;
   credentials: Record<string, string>;

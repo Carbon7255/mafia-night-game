@@ -81,12 +81,12 @@ export function currentRuleChapters(mode: Mode, online: boolean) {
     },
     {
       title: "Night Signal",
-      sub: "One anonymous whisper per match.",
+      sub: "One anonymous whisper each night.",
       icon: Radio,
       points: [
         "Without an available role action, solve the optional circuit to earn a whisper.",
         "With an available action, save a valid choice or no action to unlock the whisper directly. You may write before confirming.",
-        "Automatic or spent powers use the puzzle. Earned access can be saved for a later night.",
+        "Automatic or spent powers use the ready-to-play puzzle. Access resets each night for living players.",
         "Use preset claims and player names. Queue, edit or withdraw during the night; no custom text.",
         "Queued claims appear together at discussion, shuffled and anonymous—even if their author died that night.",
         "Claims are unverified: they may be true, mistaken or lies. No extra powers, votes or protection are awarded.",

@@ -64,6 +64,21 @@ export function connectedSignal(tiles: number[]) {
   }
   return seen.size === 9;
 }
+// Ready-made circuits: each is a scrambled rotation of the same valid path.
+// Selection is stable across refreshes; no setup request or generated solution.
+const readyCircuits = [
+  [5, 10, 9, 12, 5, 6, 6, 10, 5],
+  [10, 5, 3, 9, 10, 12, 12, 5, 10],
+  [5, 5, 6, 3, 5, 3, 9, 5, 5],
+];
+const nightlyKey = (g: Game, id: string) => `${g.day}:${id}`;
+function readyPuzzle(g: Game, p: Player) {
+  const seed = [...`${g.code}:${p.id}:${g.day}`].reduce(
+    (sum, c) => sum + c.charCodeAt(0),
+    0,
+  );
+  return { day: g.day, tiles: [...readyCircuits[seed % readyCircuits.length]] };
+}
 export function openSignal(
   g: Game,
   p: Player,
@@ -72,17 +87,17 @@ export function openSignal(
   rand: Random,
 ) {
   const s = requireSignal(g, p, now);
-  if (s.used.includes(p.id) || s.earned.includes(p.id)) return;
+  if (
+    s.used.includes(nightlyKey(g, p.id)) ||
+    s.earned.includes(nightlyKey(g, p.id))
+  )
+    return;
   if (direct) {
-    s.earned.push(p.id);
+    s.earned.push(nightlyKey(g, p.id));
     return;
   }
   if (s.puzzles[p.id]?.day === g.day) return;
-  const tiles = [10, 10, 12, 6, 10, 9, 3, 10, 10].map((tile) =>
-    rotateTile(tile, rand(4)),
-  );
-  if (connectedSignal(tiles)) tiles[0] = rotateTile(tiles[0], 1);
-  s.puzzles[p.id] = { day: g.day, tiles };
+  s.puzzles[p.id] = readyPuzzle(g, p);
 }
 export function solveSignal(
   g: Game,
@@ -91,8 +106,13 @@ export function solveSignal(
   rotations: unknown,
 ) {
   const s = requireSignal(g, p, now),
-    puzzle = s.puzzles[p.id];
-  if (s.used.includes(p.id) || s.earned.includes(p.id)) return;
+    puzzle =
+      s.puzzles[p.id]?.day === g.day ? s.puzzles[p.id] : readyPuzzle(g, p);
+  if (
+    s.used.includes(nightlyKey(g, p.id)) ||
+    s.earned.includes(nightlyKey(g, p.id))
+  )
+    return;
   if (
     !puzzle ||
     puzzle.day !== g.day ||
@@ -104,11 +124,14 @@ export function solveSignal(
     )
   )
     throw Error("Connect every tile from IN to OUT, then try again.");
-  s.earned.push(p.id);
+  s.earned.push(nightlyKey(g, p.id));
 }
 export function saveWhisper(g: Game, p: Player, now: number, data: unknown) {
   const s = requireSignal(g, p, now);
-  if (!s.earned.includes(p.id) || s.used.includes(p.id))
+  if (
+    !s.earned.includes(nightlyKey(g, p.id)) ||
+    s.used.includes(nightlyKey(g, p.id))
+  )
     throw Error("Earn your whisper first.");
   if (data === null) {
     delete s.drafts[p.id];
@@ -139,7 +162,7 @@ export function publishWhispers(g: Game, rand: Random) {
   if (!s || s.batches.some((b) => b.day === g.day)) return;
   const messages: string[] = [];
   for (const [id, d] of Object.entries(s.drafts)) {
-    if (d.day !== g.day || s.used.includes(id)) continue;
+    if (d.day !== g.day || s.used.includes(nightlyKey(g, id))) continue;
     const names = d.targets.map(
       (target) => g.players.find((p) => p.id === target)!.name,
     );
@@ -152,7 +175,7 @@ export function publishWhispers(g: Game, rand: Random) {
         `My information suggests ${names[0]} is ${d.alignment}.`,
       ][d.template],
     );
-    s.used.push(id);
+    s.used.push(nightlyKey(g, id));
     delete s.drafts[id];
   }
   // Only text leaves the trusted game state: never publish author IDs or timing.
@@ -162,11 +185,20 @@ export function signalView(g: Game, p: Player, actionable: boolean) {
   const s = g.nightSignal;
   return {
     enabled: !!s,
-    earned: s?.earned.includes(p.id) ?? false,
-    used: s?.used.includes(p.id) ?? false,
+    earned: s?.earned.includes(nightlyKey(g, p.id)) ?? false,
+    used: s?.used.includes(nightlyKey(g, p.id)) ?? false,
     direct: actionable && directSignalAccess(g, p),
     actionable,
-    puzzle: s?.puzzles[p.id]?.day === g.day ? s.puzzles[p.id] : null,
+    puzzle:
+      s &&
+      g.phase === "night" &&
+      p.alive &&
+      !s.earned.includes(nightlyKey(g, p.id)) &&
+      !s.used.includes(nightlyKey(g, p.id))
+        ? s.puzzles[p.id]?.day === g.day
+          ? s.puzzles[p.id]
+          : readyPuzzle(g, p)
+        : null,
     draft: s?.drafts[p.id]?.day === g.day ? s.drafts[p.id] : null,
   };
 }

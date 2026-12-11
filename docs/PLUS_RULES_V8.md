@@ -163,8 +163,8 @@ Players without an available action complete a small 3×3 circuit puzzle. Automa
 powers, spent one-use powers and Heir without an actionable inheritance use the
 puzzle. Analyst uses the puzzle until a prior vote elimination becomes eligible.
 
-- One anonymous whisper per player per match. Earned access may be saved for a
-  later night; it never grants role powers, votes, protection or verified information.
+- One anonymous whisper per living player each night. A prebuilt circuit loads
+  immediately; earned access is for the current night and resets next night. It never grants role powers, votes, protection or verified information.
 - Preset claims with living-player name slots only, including suspect, trust,
   connection, investigate and claimed-team messages. No custom text.
 - Queue, edit or withdraw during night. Withdrawal preserves the earned use.

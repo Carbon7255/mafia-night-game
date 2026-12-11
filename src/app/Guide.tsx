@@ -817,7 +817,7 @@ export function RuleSections({
         "Select/confirm your action, or explicitly confirm no action. All required confirmations start a five-second final countdown, bounded by the original deadline.",
         "Editing a confirmed choice cancels the countdown and requires confirmation again. At the deadline, the last valid submitted choice executes even if unconfirmed.",
         "An absent selection does nothing. No invented targets. Refreshing/rejoining never restarts a timer.",
-        "New rooms include Night Signal: an optional circuit puzzle earns one anonymous whisper per match. Save a valid role choice or no action for direct access without the puzzle; you can compose before confirming. Automatic and spent powers use the puzzle. Earned access can be saved for a later night.",
+        "New rooms include Night Signal: a ready-to-play circuit puzzle earns one anonymous whisper each night for every living player. Save a valid role choice or no action for direct access without the puzzle; you can compose before confirming. Automatic and spent powers use the puzzle. Whisper access resets each night.",
         "Whispers use preset claims with player names. Queue, edit or withdraw during night; queued claims appear together, shuffled and unverified, when discussion begins—even if the author died that night. They grant no role powers, and never delay the night timer.",
         ...(mode === "plus" && version >= 8
           ? [
