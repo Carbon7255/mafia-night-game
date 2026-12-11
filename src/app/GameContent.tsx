@@ -35,6 +35,7 @@ const label = (r: Role, mode: string) =>
 
 interface Props {
   busy: boolean;
+  owner?: boolean;
   setError: (v: string) => void;
   setScreen: (v: "home") => void;
   room: Room | null;
@@ -67,6 +68,7 @@ interface Props {
 
 export function GameContent({
   busy,
+  owner = false,
   setError,
   setScreen,
   room,
@@ -92,7 +94,13 @@ export function GameContent({
   setRevealRoles,
 }: Props) {
   const [nightTab, setNightTab] = useState<"action" | "signal">("action");
-  useEffect(() => setNightTab(priv?.kind === "none" && priv?.signal?.enabled ? "signal" : "action"), [room?.day, room?.phase, priv?.id]);
+  useEffect(
+    () =>
+      setNightTab(
+        priv?.kind === "none" && priv?.signal?.enabled ? "signal" : "action",
+      ),
+    [room?.day, room?.phase, priv?.id],
+  );
   const [abilityTarget, setAbilityTarget] = useState("");
   const [exitOpen, setExitOpen] = useState(false);
   const [pairFirst, setPairFirst] = useState("");
@@ -191,6 +199,9 @@ export function GameContent({
           onSettings={() => setPanel("menu")}
           onStart={() => void run("start")}
           onError={setError}
+          owner={owner}
+          onFillBots={() => void run("fillBots")}
+          onRemoveBots={() => void run("removeBots")}
         />
 
         {exitOpen && (

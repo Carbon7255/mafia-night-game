@@ -448,6 +448,8 @@ export function validateSettings(
 }
 
 export interface Player {
+  // Server-created test seat; never accepted from client player data.
+  bot?: boolean;
   // Private cover identity assigned to Mafia
   // players in Version 8. Grants no abilities.
   secretIdentity?: Role;

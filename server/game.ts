@@ -21,7 +21,8 @@ import {
   saveWhisper,
   directSignalAccess,
 } from "../shared/signal.js";
-import { ownerUid } from "./owner.js";
+import { ownerUid, requireOwner } from "./owner.js";
+import { advanceBots, fillBotSeats } from "./bots.js";
 const random = (n: number) => randomInt(n);
 const token = () => randomBytes(24).toString("base64url");
 const hash = (value: string) =>
@@ -31,7 +32,7 @@ const code = () =>
     { length: 6 },
     () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
   ).join("");
-const PROJECTION_VERSION = 6;
+const PROJECTION_VERSION = 7;
 type ServerGame = Game & {
   projectionVersion?: number;
   credentials: Record<string, string>;
@@ -233,6 +234,21 @@ async function executeLocked(
               "The phase changed. Try again from the current screen.",
             );
           switch (op) {
+            case "fillBots":
+            case "removeBots":
+              requireOwner(uid, owner);
+              assert(
+                g.host === p.id,
+                "Only the room host can change test seats.",
+              );
+              assert(
+                g.phase === "lobby",
+                "Test seats can only change before the game starts.",
+              );
+              if (op === "fillBots") fillBotSeats(g, now);
+              else g.players = g.players.filter((player) => !player.bot);
+              g.version++;
+              break;
             case "closeLobby":
               assert(g.host === p.id, "Host only.");
               assert(
@@ -341,6 +357,7 @@ async function executeLocked(
               );
               const t = g.players.find((x) => x.id === d.seat);
               assert(t, "Seat not found.");
+              assert(!t.bot, "Test bot seats cannot be transferred.");
               assert(
                 t.id !== g.host || t.uid !== owner || r.uid === owner,
                 "Owner administration cannot transfer to a guest.",
@@ -374,13 +391,16 @@ async function executeLocked(
         }
       }
       assert(g, "Missing game.");
+      advanceBots(g, now, random);
       const revokedUser = revoked
         ? await tx.get(db.doc(`usersV2/${revoked}`))
         : null;
       const lobbyUsers =
         op === "closeLobby"
           ? await Promise.all(
-              g.players.map((p) => tx.get(db.doc(`usersV2/${p.uid}`))),
+              g.players
+                .filter((p) => !p.bot)
+                .map((p) => tx.get(db.doc(`usersV2/${p.uid}`))),
             )
           : [];
       g.requests = Object.fromEntries(
@@ -405,6 +425,7 @@ async function executeLocked(
       )
         tx.set(db.doc(`roomsV2/${c}`), engine.publicView(g));
       for (const p of g.players) {
+        if (p.bot) continue;
         const previous = before?.players.find(
           (x) => x.id === p.id && x.uid === p.uid,
         );

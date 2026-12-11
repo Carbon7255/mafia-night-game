@@ -21,6 +21,9 @@ export function LobbyTable({
   onSettings,
   onStart,
   onError,
+  owner = false,
+  onFillBots,
+  onRemoveBots,
 }: {
   room: Room;
   host: boolean;
@@ -30,6 +33,9 @@ export function LobbyTable({
   onSettings: () => void;
   onStart: () => void;
   onError: (message: string) => void;
+  owner?: boolean;
+  onFillBots?: () => void;
+  onRemoveBots?: () => void;
 }) {
   const full = room.players.length === room.settings.size;
   const players = [...room.players].sort(
@@ -150,12 +156,38 @@ export function LobbyTable({
                 )}
                 <strong className="seat-name">{p?.name ?? "Empty"}</strong>
                 {p && p.id === me && <span className="seat-you">You</span>}
+                {p?.bot && <span className="seat-you">Test bot</span>}
               </li>
             );
           })}
         </ol>
       </div>
       <div className="table-actions">
+        {owner && host && (
+          <div className="test-bot-controls">
+            {!full && (
+              <button
+                className="table-invite"
+                disabled={busy}
+                onClick={onFillBots}
+              >
+                Fill empty seats with bots
+              </button>
+            )}
+            {room.players.some((p) => p.bot) && (
+              <button
+                className="table-invite"
+                disabled={busy}
+                onClick={onRemoveBots}
+              >
+                Remove test bots
+              </button>
+            )}
+            <small>
+              Test bots ready up and choose randomly. Normal timers apply.
+            </small>
+          </div>
+        )}
         {host && (
           <button
             className="table-start"

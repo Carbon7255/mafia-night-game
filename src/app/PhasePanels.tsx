@@ -41,7 +41,9 @@ export function TablePlayers({
               <UserRound aria-hidden="true" />
               <strong title={p.name}>{p.name}</strong>
               <small>
-                {p.id === room.host ? (
+                {p.bot ? (
+                  "Test bot"
+                ) : p.id === room.host ? (
                   <>
                     <Crown size={10} />
                     Host
@@ -72,7 +74,7 @@ export function TablePlayers({
   );
 }
 export function FinalRoles({ room }: { room: Room }) {
-  if(room.phase!=="over" || room.closedLobby) return null;
+  if (room.phase !== "over" || room.closedLobby) return null;
   return (
     <section className="final-reveal-roster">
       <h3>Behind Every Alibi</h3>

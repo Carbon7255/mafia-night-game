@@ -878,6 +878,7 @@ export function publicView(g: Game) {
     deadline: g.deadline,
     finalDeadline: g.finalDeadline,
     players: g.players.map((p) => ({
+      ...(p.bot ? { bot: true } : {}),
       id: p.id,
       name: p.name,
       alive: p.alive,

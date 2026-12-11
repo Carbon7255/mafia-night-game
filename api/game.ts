@@ -65,6 +65,14 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
         );
       }
       await checkOwnerSession(db, identity);
+      if (["fillBots", "removeBots"].includes(op || "")) {
+        requireOwner(identity.uid, await ownerUid(db));
+        if (identity.firebase?.sign_in_provider === "anonymous")
+          throw new GameError(
+            "permission-denied",
+            "Sign in as the owner to manage test bots.",
+          );
+      }
       if (op === "uiPreview") {
         requireOwner(identity.uid, await ownerUid(db));
         if (identity.firebase?.sign_in_provider === "anonymous")

@@ -464,6 +464,7 @@ export default function App() {
             <GameContent
               {...{
                 busy,
+                owner: isOwner,
                 setError,
                 setScreen,
                 room,
