@@ -417,15 +417,7 @@ export default function App() {
                 ? "Reconnecting"
                 : "Live"}
           </span>
-          {screen === "game" ? (
-            <button
-              aria-label="Open game menu"
-              className="icon-button"
-              onClick={() => setPanel("menu")}
-            >
-              <Settings2 />
-            </button>
-          ) : (
+          {screen !== "game" && (
             <button
               aria-label={
                 name ? `Open profile for ${name}` : "Open your profile"

@@ -92,7 +92,7 @@ export function RolePoster({
         : approvedPowers[role];
   return (
     <article
-      className={`noir-role-card ${mafia ? "role-crimson" : "role-navy"}`}
+      className={`noir-role-card ${mafia ? "role-crimson" : "role-navy"} ${mafia && cover && mode === "plus" ? "has-disguise" : ""}`}
       aria-label={`${posterLabel(role, mode)} role card`}
     >
       <div className="role-poster-wordmark">
@@ -128,7 +128,11 @@ export function RolePoster({
       {mafia && cover && mode === "plus" && (
         <section className="role-cover-panel">
           <h3>
-            Disguise (cover only) <span>— {posterLabel(cover, mode)}</span>
+            <span className="cover-heading">Disguise - cover only</span>
+            <span className="cover-identity">
+              <RoleGlyph role={cover} />
+              {posterLabel(cover, mode)}
+            </span>
           </h3>
           <p>
             <b>Role Power:</b> {approvedPowers[cover]}

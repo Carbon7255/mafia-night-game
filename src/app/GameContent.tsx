@@ -673,7 +673,13 @@ export function GameContent({
           )}
         </section>
         <div className="signal-tab-content" hidden={nightTab !== "signal"}>
-          <NightSignal room={room} priv={priv} busy={busy} run={run} />
+          <NightSignal
+            room={room}
+            priv={priv}
+            busy={busy}
+            active={nightTab === "signal"}
+            run={run}
+          />
         </div>
         <div className="notice">
           {room.confirmed} / {room.required} actions confirmed{" "}

@@ -230,6 +230,19 @@ export function RoleCard(props: {
           />
         </section>
       )}
+      {teammates.length > 0 && (
+        <section className="role-team-private">
+          <h3>Your Mafia teammates</h3>
+          <ul>
+            {teammates.map((p) => (
+              <li key={p.id}>
+                <strong>{name(p.id)}</strong>
+                {p.role && <span>{label(p.role, room.settings.mode)}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <button className="secondary full-width" onClick={onOpenGuide}>
         Complete game rules
       </button>
@@ -272,19 +285,6 @@ export function RoleCard(props: {
                   ? "Power used"
                   : "Power available"}
             </p>
-          )}
-          {teammates.length > 0 && (
-            <section className="role-team-private">
-              <h3>Your Mafia teammates</h3>
-              <ul>
-                {teammates.map((p) => (
-                  <li key={p.id}>
-                    <strong>{name(p.id)}</strong>
-                    {p.role && <span>{label(p.role, room.settings.mode)}</span>}
-                  </li>
-                ))}
-              </ul>
-            </section>
           )}
           <div className="role-poster-footer">
             <small>

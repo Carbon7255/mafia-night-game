@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Radio, LockKeyhole, Check } from "lucide-react";
 import {
   connectedSignal,
@@ -12,11 +12,13 @@ export function NightSignal({
   room,
   priv,
   busy,
+  active = true,
   run,
 }: {
   room: Room;
   priv: Private;
   busy: boolean;
+  active?: boolean;
   run: (op: string, extra?: Record<string, unknown>) => Promise<any>;
 }) {
   const signal = priv.signal ?? {
@@ -59,6 +61,22 @@ export function NightSignal({
     signal.draft?.targets.join(","),
     signal.draft?.alignment,
   ]);
+  const started = useRef("");
+  const [opening, setOpening] = useState(false);
+  const canOpen =
+    active &&
+    room.phase === "night" &&
+    signal.enabled &&
+    !signal.used &&
+    !signal.earned &&
+    !signal.puzzle &&
+    !!room.players.find((p) => p.id === priv.id && p.alive);
+  useEffect(() => {
+    if (!canOpen || busy || started.current === key) return;
+    started.current = key;
+    setOpening(true);
+    void run("signalStart").finally(() => setOpening(false));
+  }, [canOpen, busy, key, run]);
   if (!signal.enabled) return null;
   const tiles = signal.puzzle?.tiles.map((tile, i) =>
     rotateTile(tile, rotations[i]),
@@ -102,7 +120,9 @@ export function NightSignal({
       <h3>
         {signal.used
           ? "Your voice is in the town."
-          : signal.earned ? "Your anonymous whisper" : "Rotate the tiles. Connect the signal."}
+          : signal.earned
+            ? "Your anonymous whisper"
+            : "Rotate the tiles. Connect the signal."}
       </h3>
       <p>
         Earn one anonymous whisper per match. Tell the truth, raise a suspicion,
@@ -133,8 +153,11 @@ export function NightSignal({
                 </p>
               )}
               {!tiles ? (
-                <button disabled={busy} onClick={() => void run("signalStart")}>
-                  Restore the signal
+                <button
+                  disabled={busy || opening}
+                  onClick={() => void run("signalStart")}
+                >
+                  {opening ? "Opening your puzzle�" : "Open night puzzle"}
                 </button>
               ) : (
                 <>
